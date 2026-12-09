@@ -96,6 +96,10 @@ Accuracy is hits divided by hits plus misses, and only Down calls are judged. Do
 
 The scored population is `boardRows`. That is the active roster, with starters included only on short rest. The spec's "expired rests" is a what-changed bucket, not a scorecard outcome.
 
+## What changed
+
+`/board` compares the card with the club's previous game date. Off days and postponed or cancelled games are skipped, so 2024-06-18 compares with 2024-06-17. Three buckets. More available means the state improved, and the reason is the rule that no longer applies. Less available means the state worsened, and the reason is the new rule. Roster changes are arms added to or removed from the active roster between those dates, with the status description. A rest that expires and makes the arm more available is the first bucket. A starter who falls off the board because the last start is no longer short rest, and who is still on the active roster, is not a roster change.
+
 ## Failure modes
 
 The feed can be down, rate-limit, or time out. The client retries four times and then throws `MlbGiveUpError`. A later run with the same URL reads the cache and does not call the network. Tests never depend on the feed.

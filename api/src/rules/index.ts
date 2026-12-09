@@ -12,6 +12,14 @@ export {
   venueLocalDate,
 } from "./availability.js";
 export { type BoardPitcher, type BoardRole, type BoardRow, boardRows } from "./board.js";
+export {
+  activeRosterDelta,
+  type ChangeBucket,
+  type ChangeRow,
+  diffBoards,
+  previousClubDate,
+  type RosterChange,
+} from "./changed.js";
 export { defaultRules, parseRules, type Rules, RulesError } from "./defaults.js";
 export { type Freshness, freshness } from "./freshness.js";
 export {

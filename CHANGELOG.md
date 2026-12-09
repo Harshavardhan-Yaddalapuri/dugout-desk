@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-09 D31
+
+- `/board` opens with what changed since the club's previous game. Off days and postponed games are skipped.
+- The three buckets are more available, less available, and roster changes. An expired rest is more available.
+
 ## 2026-12-09 D30
 
 - `pnpm scorecard --from <date> --to <date>` recomputes pre-game verdicts for final games and upserts `scorecard_entries` (migration `0006_scorecard`).

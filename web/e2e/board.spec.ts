@@ -1,5 +1,25 @@
 import { expect, test } from "@playwright/test";
 
+test("what changed names the previous game and a reason", async ({ page }) => {
+  await page.route("**/*", (route) => {
+    const url = route.request().url();
+    if (url.startsWith("http://127.0.0.1") || url.startsWith("http://localhost")) {
+      return route.continue();
+    }
+    return route.abort();
+  });
+  await page.goto("/board");
+  const section = page.getByRole("region", { name: "What changed" });
+  await expect(section).toContainText("Compared with 2024-06-17.");
+  await expect(section).toContainText(
+    "Bea: pitched in another game today, start order unknown",
+  );
+  await expect(section).toContainText("Cy: 30 or more pitches yesterday");
+  await expect(section.getByRole("heading", { name: "More available" })).toBeVisible();
+  await expect(section.getByRole("heading", { name: "Less available" })).toBeVisible();
+  await expect(section.getByRole("heading", { name: "Roster changes" })).toBeVisible();
+});
+
 test("fixed date lists pitchers in order with reasons and no zero for an empty row", async ({
   page,
 }) => {

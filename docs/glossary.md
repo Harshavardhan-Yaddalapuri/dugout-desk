@@ -21,3 +21,6 @@ These words are the product's, not MLB's. The cutoffs are in `api/src/rules/defa
 | Miss | A Down call, and the pitcher did appear. |
 | Unjudged | An Available or Limited call. It is recorded, and it is not a hit or a miss. |
 | Driving rule | The first rule id on the verdict. Available has none. |
+| More available | The state improved since the previous game. The reason is the rule that no longer applies. An expired rest is this bucket. |
+| Less available | The state worsened since the previous game. The reason is the new rule. |
+| Roster change | Added to or removed from the active roster between the two game dates, with the status text. |

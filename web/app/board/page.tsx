@@ -2,18 +2,35 @@ import { CLUB_TEAM_ID, DESK_BOARD_DATE } from "@dugout-desk/api/config";
 import type { TraceHit } from "@dugout-desk/api/rules";
 import {
   boardRows,
+  type ChangeRow,
   defaultRules,
   freshness,
   resolveAsOf,
   traceAppearances,
 } from "@dugout-desk/api/rules";
-import { loadBoardPitchers, loadHeaderGames } from "../../lib/desk";
+import { loadBoardPitchers, loadHeaderGames, loadWhatChanged } from "../../lib/desk";
 import styles from "../board.module.css";
 import { BoardTable } from "../board-table";
 
 export const dynamic = "force-dynamic";
 
 const METRICS = ["daysRest", "pitches3d", "pitches7d", "battersFaced3d", "battersFaced7d"] as const;
+
+function ChangeList({ rows, bucket }: { rows: readonly ChangeRow[]; bucket: ChangeRow["bucket"] }) {
+  const mine = rows.filter((row) => row.bucket === bucket);
+  if (mine.length === 0) {
+    return <p>None.</p>;
+  }
+  return (
+    <ul>
+      {mine.map((row) => (
+        <li key={`${row.bucket}-${row.personId}`}>
+          {row.name}: {row.reason}
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 export default async function BoardPage() {
   const [loaded, games] = await Promise.all([
@@ -36,6 +53,7 @@ export default async function BoardPage() {
       traces[`${row.personId}:${metric}`] = traceAppearances(pitcher, ids);
     }
   }
+  const changed = await loadWhatChanged(DESK_BOARD_DATE, rows);
   const generatedAt = loaded.stamp?.finishedAt ?? new Date().toISOString();
   const stamp = freshness({ generatedAt, now: new Date().toISOString() });
   const label = loaded.stamp?.label ?? "fixtures";
@@ -53,6 +71,18 @@ export default async function BoardPage() {
           {stamp.banner}
         </p>
       ) : null}
+      <section aria-label="What changed">
+        <h2>What changed</h2>
+        <p>
+          {changed.previousDate ? `Compared with ${changed.previousDate}.` : "No previous game."}
+        </p>
+        <h3>More available</h3>
+        <ChangeList rows={changed.rows} bucket="more" />
+        <h3>Less available</h3>
+        <ChangeList rows={changed.rows} bucket="less" />
+        <h3>Roster changes</h3>
+        <ChangeList rows={changed.rows} bucket="roster" />
+      </section>
       <BoardTable rows={rows} traces={traces} />
     </main>
   );

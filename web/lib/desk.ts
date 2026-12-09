@@ -1,6 +1,17 @@
-import { CLUB_TEAM_ID } from "@dugout-desk/api/config";
+import { CLUB_TEAM_ID, SEASON_MIN } from "@dugout-desk/api/config";
 import { createRepository } from "@dugout-desk/api/repository";
-import type { BoardPitcher, HeaderGame } from "@dugout-desk/api/rules";
+import {
+  activeRosterDelta,
+  type BoardPitcher,
+  type BoardRow,
+  boardRows,
+  type ChangeRow,
+  defaultRules,
+  diffBoards,
+  type HeaderGame,
+  previousClubDate,
+  resolveAsOf,
+} from "@dugout-desk/api/rules";
 import { loadClubPitchers } from "@dugout-desk/api/scorecard";
 
 export async function loadHeaderGames(date: string): Promise<HeaderGame[]> {
@@ -43,4 +54,45 @@ export async function loadBoardPitchers(asOf: string): Promise<{
   const repo = createRepository();
   const pitchers = await loadClubPitchers(repo, CLUB_TEAM_ID, asOf);
   return { pitchers, stamp: await repo.latestIngest() };
+}
+
+export async function loadWhatChanged(
+  today: string,
+  todayRows: readonly BoardRow[],
+): Promise<{ previousDate: string | null; rows: ChangeRow[] }> {
+  const repo = createRepository();
+  const games = await repo.listTeamGames(CLUB_TEAM_ID, `${SEASON_MIN}-01-01`, today);
+  const previousDate = previousClubDate(games, CLUB_TEAM_ID, today);
+  if (previousDate === null) {
+    return { previousDate: null, rows: [] };
+  }
+  const [pitchers, header, todayStints, previousStints] = await Promise.all([
+    loadClubPitchers(repo, CLUB_TEAM_ID, previousDate),
+    loadHeaderGames(previousDate),
+    repo.listRosterStints(CLUB_TEAM_ID, today),
+    repo.listRosterStints(CLUB_TEAM_ID, previousDate),
+  ]);
+  const previousRows = boardRows(
+    pitchers,
+    resolveAsOf(previousDate, CLUB_TEAM_ID, header),
+    defaultRules,
+  );
+  const names = new Map<number, string>();
+  for (const stint of [...todayStints, ...previousStints]) {
+    if (names.has(stint.personId)) {
+      continue;
+    }
+    const person = await repo.getPerson(stint.personId);
+    names.set(stint.personId, person?.fullName ?? `Person ${stint.personId}`);
+  }
+  const delta = activeRosterDelta(previousStints, todayStints, names);
+  return {
+    previousDate,
+    rows: diffBoards({
+      today: todayRows,
+      previous: previousRows,
+      added: delta.added,
+      removed: delta.removed,
+    }),
+  };
 }

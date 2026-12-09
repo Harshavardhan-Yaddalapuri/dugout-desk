@@ -197,6 +197,16 @@ sequenceDiagram
   browser->>browser: dialog lists hits and gameday links
 ```
 
+## What changed
+
+```typescript
+previousClubDate(games, clubId, today): string | null
+diffBoards({ today, previous, added, removed }): ChangeRow[]
+activeRosterDelta(previous, today, names): { added, removed }
+```
+
+`previousClubDate` returns the latest club game before `today` whose status does not contain `postpon` or `cancel`. `diffBoards` puts a state improvement in `more` and a worsening in `less`. The reason is the rule text that was added or dropped. Roster adds and removes are `roster`, and those person ids are left out of the state buckets. `/board` renders the three lists above the table.
+
 ## Scorecard
 
 ```typescript

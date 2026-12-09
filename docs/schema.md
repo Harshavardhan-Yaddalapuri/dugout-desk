@@ -1,6 +1,6 @@
 # Schema
 
-Generated from `db/migrations/0001_init.up.sql`, `0002_roster_status.up.sql`, and `0003_ingest_runs.up.sql`. Those SQL files are the source of truth for CHECK constraints and foreign keys. `api/src/db/schema.ts` maps the columns and indexes the query code uses. It does not restate those checks or foreign keys. Each `down.sql` reverses its own `up.sql`. `0001` was not edited. `0002` adds roster status columns. That is a deliberate contract extension for roster sync. `schema_migrations` is the runner's bookkeeping table and is not part of the model.
+Generated from `db/migrations/0001_init.up.sql` through `0004_integrity.up.sql`. Those SQL files are the source of truth for CHECK constraints and foreign keys. `api/src/db/schema.ts` maps the columns the query code uses, including `ingest_runs` and `roster_snapshots`. The writer still inserts `ingest_runs` with SQL. Each `down.sql` reverses its own `up.sql`. `0001`, `0002`, and `0003` were not edited for the p1.1 checks. `0002` added roster status columns. `0004` adds non-negative checks, the roster overlap exclusion, and `roster_snapshots`. `schema_migrations` is the runner's bookkeeping table and is not part of the model.
 
 `games.season` is checked to 2023 through 2025. That is the product window. Person ids and team ids are the feed's ids. An appearance is unique per `(game_pk, person_id)`.
 
@@ -122,7 +122,20 @@ Added in `0003_ingest_runs`. One row per successful backfill or refresh.
 | finished_at | timestamptz | not null. The freshness timestamp |
 | ok | boolean | not null |
 
-There is no secondary index. The freshness check reads `max(finished_at)`.
+There is no secondary index. The freshness check reads `max(finished_at)`. `ingestRuns` in `api/src/db/schema.ts` is the Drizzle model. `PostgresWriter.recordRun` inserts the row with SQL.
+
+`roster_stints` also has `roster_stints_no_overlap`, a `gist` exclusion on `(person_id, roster_type, daterange(from_date, to_date))`, from `0004_integrity`. `appearances.pitches`, `batters_faced`, `runs`, and `earned_runs` must be null or at least 0. The same is true of `pitches.spin_rate`, `zone`, `balls`, and `strikes`.
+
+## roster_snapshots
+
+Added in `0004_integrity`. One row per team, roster type, and date. `syncRoster` replaces that row and rebuilds stints from every stored snapshot of the roster type, sorted by date.
+
+| Column | Type | Key |
+| --- | --- | --- |
+| team_id | integer | not null, references teams. Primary key with the next two columns |
+| roster_type | text | not null |
+| snapshot_date | date | not null |
+| players | jsonb | not null. The players on that snapshot |
 
 ## Dropped from the c1 migration
 

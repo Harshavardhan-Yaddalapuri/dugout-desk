@@ -72,13 +72,12 @@ describe("backfill and refresh", () => {
 describe("database size", () => {
   it("scales sample bytes by the season game count", () => {
     const estimate = estimateSize({
-      sampleGames: 2,
-      sampleBytes: 2000,
+      bytesAfterEachGame: [1000, 2000],
       seasonGames: 7000,
       pitchesIncluded: true,
     });
     expect(estimate.bytesPerGame).toBe(1000);
-    expect(estimate.estimatedBytes).toBe(7_000_000);
+    expect(estimate.estimatedBytes).toBe(1000 + 1000 * 6999);
     expect(estimate.percentOf1Gb).toBeCloseTo((7_000_000 / 1024 ** 3) * 100);
     expect(estimate.pitchesIncluded).toBe(true);
   });

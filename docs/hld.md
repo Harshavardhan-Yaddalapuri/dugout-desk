@@ -62,15 +62,15 @@ flowchart LR
 
 `doubleheader_flag` stores the feed's `doubleHeader` (`N`, `S`, or `Y`). Both legs stay, because each has its own `game_pk`. Leg order is `start_time_utc`. There is no `game_number` column.
 
-Pitches are stored when the feed body is already in `.cache/mlb` or `fixtures/ingest`. The run did not live-fetch a feed for every game. Game 778443's feed was 980,767 bytes. Doing that for every game would pass the 60-request cap.
+Pitches are stored only when `MlbClient.peek` finds the live feed in `.cache/mlb` or `fixtures/ingest`. A miss increments `feedsMissing` and does not call the transport, including when `--live` is set. The game and its appearances are still written. Game 778443's feed was 980,767 bytes.
 
-Roster sync builds stints from a dated snapshot. A player who leaves is closed on the day before the snapshot. A team change closes the old stint and opens a new one. Overlap is checked per person and roster type. Active and 40-man cover the same days on purpose. Handedness comes from a cached people response. A missing hand stays null.
+Roster sync stores each snapshot and rebuilds stints from that history sorted by date, so replaying a snapshot or applying dates out of order leaves one set of rows. A player who leaves is closed on the day before the snapshot. A team change on a later day closes the old stint the day before and opens the new one that day. A team change on the same day keeps the earlier stint closed on that date (`from_date` = `to_date`) and opens the new team on the next day, so the ranges do not overlap. Overlap is per person and roster type, and `0004_integrity` rejects it in Postgres. Active and 40-man cover the same days on purpose. Handedness comes from a cached people response. A missing hand stays null. A pitch whose pitcher has no appearance is counted as `pitchesUnmatched` and skipped. The rest of the batch commits.
 
 `optionState` maps the codes this feed has shown. `A` is `active`. `RM` is `reassigned-to-minors`. `D10`, `D15`, and `D60` are `injured-list`. Any other code, and a missing code, is `unknown`. It is never `eligible`. The raw code and description are columns on `roster_stints`, added by migration `0002`. That migration is a deliberate extension of the Phase 0 contract. `0001` was not edited.
 
 `pnpm integrity` prints a table and exits non-zero when a check fails. `pnpm verify` runs it. `pnpm backfill` and `pnpm refresh` write `ingest_runs.finished_at`. Without `--live` they skip a date whose schedule is not cached. The refresh workflow is `workflow_dispatch` only and does not pass `--live`.
 
-The size estimate is `results/db-size.json`. Four regular-season games, pitches included, are about 24.5% of 1 GB when the marginal page growth is applied to the 7,409 games on the 2023, 2024, and 2025 regular-season schedules. The method is in that file. One game alone was 243% of 1 GB because empty tables already occupy pages, and that figure is not the estimate.
+`pnpm db:size` prints live table sizes and computes the estimate from `results/season-game-counts.json`: the first measured total plus the mean step times the remaining games. The schedules were requested with `gameType=R`. Every game in those responses has `gameType` R, so 7,409 is the regular-season count. Four games, pitches included, estimate to about 24.5% of 1 GB. One game is 352,256 bytes, which is 0.0328% of 1 GB. That single total is not multiplied by 7,409, because empty tables already occupy pages.
 
 ## Failure modes
 

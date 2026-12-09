@@ -1,7 +1,7 @@
 import type pg from "pg";
 import type { Game, Person, Team } from "../domain/types.js";
-import type { StintRow } from "../ingest/stints.js";
-import { applySnapshot } from "../ingest/stints.js";
+import type { RosterPlayerChange } from "../ingest/stints.js";
+import { stintsFromHistory } from "../ingest/stints.js";
 import type {
   AppearanceWrite,
   IngestBatch,
@@ -14,7 +14,7 @@ import type {
 export class PostgresWriter implements StatsWriter {
   constructor(private readonly pool: pg.Pool) {}
 
-  async writeBatch(batch: IngestBatch): Promise<void> {
+  async writeBatch(batch: IngestBatch): Promise<{ pitchesUnmatched: number }> {
     const client = await this.pool.connect();
     try {
       await client.query("BEGIN");
@@ -46,17 +46,21 @@ export class PostgresWriter implements StatsWriter {
       for (const row of batch.appearances) {
         grouped.set(`${row.gamePk}:${row.personId}`, []);
       }
+      let pitchesUnmatched = 0;
       for (const pitch of batch.pitches) {
-        const key = `${pitch.gamePk}:${pitch.personId}`;
-        const list = grouped.get(key) ?? [];
+        const list = grouped.get(`${pitch.gamePk}:${pitch.personId}`);
+        if (!list) {
+          pitchesUnmatched += 1;
+          continue;
+        }
         list.push(pitch);
-        grouped.set(key, list);
       }
       for (const [key, list] of grouped) {
         const [gamePk, personId] = key.split(":");
         await replacePitches(client, Number(gamePk), Number(personId), list);
       }
       await client.query("COMMIT");
+      return { pitchesUnmatched };
     } catch (error) {
       await client.query("ROLLBACK");
       throw error;
@@ -73,35 +77,39 @@ export class PostgresWriter implements StatsWriter {
       for (const person of input.people) {
         await upsertPerson(client, person);
       }
+      await client.query(
+        `INSERT INTO roster_snapshots (team_id, roster_type, snapshot_date, players)
+         VALUES ($1, $2, $3, $4::jsonb)
+         ON CONFLICT (team_id, roster_type, snapshot_date) DO UPDATE
+           SET players = EXCLUDED.players`,
+        [
+          input.snapshot.teamId,
+          input.snapshot.rosterType,
+          input.snapshot.date,
+          JSON.stringify(input.snapshot.players),
+        ],
+      );
       const loaded = await client.query<{
-        person_id: number;
         team_id: number;
-        from_date: string;
-        to_date: string | null;
         roster_type: string;
-        position: string;
-        status_code: string | null;
-        status_description: string | null;
+        snapshot_date: string;
+        players: RosterPlayerChange[];
       }>(
-        `SELECT person_id, team_id,
-                to_char(from_date, 'YYYY-MM-DD') AS from_date,
-                to_char(to_date, 'YYYY-MM-DD') AS to_date,
-                roster_type, position, status_code, status_description
-         FROM roster_stints
+        `SELECT team_id, roster_type,
+                to_char(snapshot_date, 'YYYY-MM-DD') AS snapshot_date,
+                players
+         FROM roster_snapshots
          WHERE roster_type = $1`,
         [input.snapshot.rosterType],
       );
-      const existing: StintRow[] = loaded.rows.map((row) => ({
-        personId: row.person_id,
-        teamId: row.team_id,
-        fromDate: row.from_date,
-        toDate: row.to_date,
-        rosterType: row.roster_type,
-        position: row.position,
-        statusCode: row.status_code,
-        statusDescription: row.status_description,
-      }));
-      const next = applySnapshot(existing, input.snapshot);
+      const next = stintsFromHistory(
+        loaded.rows.map((row) => ({
+          teamId: row.team_id,
+          rosterType: row.roster_type,
+          date: row.snapshot_date,
+          players: row.players,
+        })),
+      );
       await client.query("DELETE FROM roster_stints WHERE roster_type = $1", [
         input.snapshot.rosterType,
       ]);

@@ -21,7 +21,7 @@ export async function ingestDate(
   date: string,
   client: MlbClient,
   writer: StatsWriter,
-): Promise<{ games: number; appearances: number; pitches: number }> {
+): Promise<{ games: number; appearances: number; pitches: number; feedsMissing: number }> {
   assertSeasonDate(date);
   const schedule = await client.get(scheduleByDateUrl(date));
   const parsedGames = parseSchedule(schedule.body);
@@ -30,6 +30,7 @@ export async function ingestDate(
   const games: Game[] = [];
   const appearances: AppearanceWrite[] = [];
   const pitches: PitchWrite[] = [];
+  let feedsMissing = 0;
 
   for (const parsed of parsedGames) {
     const box = await client.get(boxscoreUrl(parsed.gamePk));
@@ -57,11 +58,13 @@ export async function ingestDate(
         earnedRuns: row.earnedRuns,
       });
     }
-    const feed = await client.get(liveFeedUrl(parsed.gamePk));
-    if (feed.status >= 200 && feed.status < 300) {
+    const feed = await client.peek(liveFeedUrl(parsed.gamePk));
+    if (feed && feed.status >= 200 && feed.status < 300) {
       for (const pitch of parseLiveFeed(feed.body)) {
         pitches.push({ gamePk: parsed.gamePk, ...pitch });
       }
+    } else {
+      feedsMissing += 1;
     }
     const home = requireTeam(teams.get(parsed.home.id), parsed.gamePk);
     const away = requireTeam(teams.get(parsed.away.id), parsed.gamePk);
@@ -88,7 +91,12 @@ export async function ingestDate(
     pitches,
   };
   await writer.writeBatch(batch);
-  return { games: games.length, appearances: appearances.length, pitches: pitches.length };
+  return {
+    games: games.length,
+    appearances: appearances.length,
+    pitches: pitches.length,
+    feedsMissing,
+  };
 }
 
 function mergeTeam(teams: Map<number, ParsedTeam>, parsed: ParsedTeam): void {

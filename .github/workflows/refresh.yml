@@ -27,6 +27,7 @@ jobs:
           --health-retries 30
     env:
       DATABASE_URL: postgresql://dugout:dugout@localhost:5432/dugout
+      DATE: ${{ inputs.date }}
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -38,4 +39,4 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm migrate
-      - run: pnpm refresh -- --date ${{ inputs.date }}
+      - run: pnpm refresh -- --date "$DATE"

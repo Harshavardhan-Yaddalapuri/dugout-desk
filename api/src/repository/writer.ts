@@ -50,7 +50,7 @@ export type IngestRunWrite = {
 };
 
 export interface StatsWriter {
-  writeBatch(batch: IngestBatch): Promise<void>;
+  writeBatch(batch: IngestBatch): Promise<{ pitchesUnmatched: number }>;
   syncRoster(input: RosterSync): Promise<void>;
   recordRun(run: IngestRunWrite): Promise<void>;
 }

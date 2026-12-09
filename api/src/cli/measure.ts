@@ -119,32 +119,32 @@ try {
      WHERE n.nspname = 'public' AND c.relkind = 'r'
      ORDER BY c.relname`,
   );
-  const first = sizes[0] ?? 0;
-  const last = sizes[sizes.length - 1] ?? first;
   const marginals: number[] = [];
   for (let index = 1; index < sizes.length; index += 1) {
     marginals.push((sizes[index] ?? 0) - (sizes[index - 1] ?? 0));
   }
-  const marginal =
-    marginals.length === 0
-      ? 0
-      : marginals.reduce((sum, value) => sum + value, 0) / marginals.length;
   const seasonGames = Object.values(bySeason).reduce((sum, row) => sum + row.games, 0);
-  const estimatedBytes = first + marginal * Math.max(seasonGames - 1, 0);
   const estimate = estimateSize({
-    sampleGames: sizes.length,
-    sampleBytes: last,
+    bytesAfterEachGame: sizes,
     seasonGames,
     pitchesIncluded: pitchRows > 0,
   });
-  estimate.bytesPerGame = marginal;
-  estimate.estimatedBytes = estimatedBytes;
-  estimate.percentOf1Gb = (estimatedBytes / 1024 ** 3) * 100;
   const results = path.join(repoRoot(), "results");
   mkdirSync(results, { recursive: true });
   writeFileSync(
     path.join(results, "season-game-counts.json"),
-    `${JSON.stringify({ source: "cache", seasons: bySeason, games: seasonGames }, null, 2)}\n`,
+    `${JSON.stringify(
+      {
+        source: "cache",
+        gameType: "R",
+        seasons: bySeason,
+        games: seasonGames,
+        bytesAfterEachGame: sizes,
+        note: "Schedule URLs request gameType=R. bytesAfterEachGame is pg_total_relation_size after each loaded game.",
+      },
+      null,
+      2,
+    )}\n`,
   );
   writeFileSync(
     path.join(results, "db-size.json"),

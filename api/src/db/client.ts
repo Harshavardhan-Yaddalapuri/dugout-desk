@@ -1,0 +1,46 @@
+import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
+import pg from "pg";
+import { STATEMENT_TIMEOUT_MS } from "../config.js";
+import { ErrorCode, graphqlError } from "../graphql/guards.js";
+import * as schema from "./schema.js";
+
+export type Database = NodePgDatabase<typeof schema>;
+
+export function createPool(
+  databaseUrl: string,
+  options?: { statementTimeoutMs?: number; connectionTimeoutMs?: number },
+): pg.Pool {
+  return new pg.Pool({
+    connectionString: databaseUrl,
+    statement_timeout: options?.statementTimeoutMs ?? STATEMENT_TIMEOUT_MS,
+    connectionTimeoutMillis: options?.connectionTimeoutMs ?? 5000,
+    max: 4,
+  });
+}
+
+export function createDatabase(pool: pg.Pool): Database {
+  return drizzle(pool, { schema });
+}
+
+export function mapDatabaseError(error: unknown): never {
+  if (isStatementTimeout(error)) {
+    throw graphqlError(
+      ErrorCode.StatementTimeout,
+      "the database canceled the query (statement timeout)",
+    );
+  }
+  throw error;
+}
+
+function isStatementTimeout(error: unknown): boolean {
+  return typeof error === "object" && error !== null && "code" in error && error.code === "57014";
+}
+
+export async function ping(pool: pg.Pool): Promise<"ok" | "down"> {
+  try {
+    await pool.query("SELECT 1");
+    return "ok";
+  } catch {
+    return "down";
+  }
+}

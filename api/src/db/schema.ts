@@ -1,0 +1,100 @@
+import {
+  bigint,
+  boolean,
+  date,
+  index,
+  integer,
+  numeric,
+  pgTable,
+  primaryKey,
+  smallint,
+  text,
+  timestamp,
+  unique,
+} from "drizzle-orm/pg-core";
+
+export const teams = pgTable("teams", {
+  id: integer("id").primaryKey(),
+  abbreviation: text("abbreviation").notNull(),
+  league: text("league").notNull(),
+  division: text("division").notNull(),
+});
+
+export const people = pgTable("people", {
+  id: integer("id").primaryKey(),
+  fullName: text("full_name").notNull(),
+  bats: text("bats"),
+  throws: text("throws"),
+  primaryPosition: text("primary_position"),
+  debut: date("debut", { mode: "string" }),
+});
+
+export const games = pgTable(
+  "games",
+  {
+    gamePk: bigint("game_pk", { mode: "number" }).primaryKey(),
+    officialDate: date("official_date", { mode: "string" }).notNull(),
+    season: smallint("season").notNull(),
+    gameType: text("game_type").notNull(),
+    homeTeamId: integer("home_team_id").notNull(),
+    awayTeamId: integer("away_team_id").notNull(),
+    startTimeUtc: timestamp("start_time_utc", {
+      withTimezone: true,
+      mode: "string",
+    }),
+    venueId: integer("venue_id"),
+    status: text("status").notNull(),
+    doubleheaderFlag: text("doubleheader_flag").notNull(),
+    resumedFromPk: bigint("resumed_from_pk", { mode: "number" }),
+  },
+  (table) => [index("games_official_date_idx").on(table.officialDate)],
+);
+
+export const appearances = pgTable(
+  "appearances",
+  {
+    id: bigint("id", { mode: "number" }).primaryKey().generatedByDefaultAsIdentity(),
+    gamePk: bigint("game_pk", { mode: "number" }).notNull(),
+    personId: integer("person_id").notNull(),
+    teamId: integer("team_id").notNull(),
+    sequence: smallint("sequence").notNull(),
+    isStarter: boolean("is_starter").notNull(),
+    innings: numeric("innings", { precision: 4, scale: 1 }),
+    battersFaced: integer("batters_faced"),
+    pitches: integer("pitches"),
+    runs: integer("runs"),
+    earnedRuns: integer("earned_runs"),
+  },
+  (table) => [unique("appearances_game_person_unique").on(table.gamePk, table.personId)],
+);
+
+export const rosterStints = pgTable(
+  "roster_stints",
+  {
+    id: bigint("id", { mode: "number" }).primaryKey().generatedByDefaultAsIdentity(),
+    personId: integer("person_id").notNull(),
+    teamId: integer("team_id").notNull(),
+    fromDate: date("from_date", { mode: "string" }).notNull(),
+    toDate: date("to_date", { mode: "string" }),
+    rosterType: text("roster_type").notNull(),
+    position: text("position").notNull(),
+  },
+  (table) => [index("roster_stints_team_from_idx").on(table.teamId, table.fromDate)],
+);
+
+export const pitches = pgTable(
+  "pitches",
+  {
+    appearanceId: bigint("appearance_id", { mode: "number" }).notNull(),
+    pitchNumber: smallint("pitch_number").notNull(),
+    isPitch: boolean("is_pitch").notNull(),
+    pitchType: text("pitch_type"),
+    velocity: numeric("velocity", { precision: 4, scale: 1 }),
+    spinRate: integer("spin_rate"),
+    zone: smallint("zone"),
+    result: text("result"),
+    balls: smallint("balls"),
+    strikes: smallint("strikes"),
+  },
+  (table) => [primaryKey({ columns: [table.appearanceId, table.pitchNumber] })],
+);

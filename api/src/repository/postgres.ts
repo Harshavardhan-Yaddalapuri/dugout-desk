@@ -1,0 +1,178 @@
+import { and, asc, eq, gte, isNull, lte, max, or } from "drizzle-orm";
+import type pg from "pg";
+import { createDatabase, mapDatabaseError, ping } from "../db/client.js";
+import { appearances, games, people, pitches, rosterStints, teams } from "../db/schema.js";
+import type { Appearance, Game, Hand, Person, Pitch, RosterStint, Team } from "../domain/types.js";
+import type { StatsRepository } from "./stats.js";
+
+export class PostgresRepository implements StatsRepository {
+  private readonly db;
+
+  constructor(private readonly pool: pg.Pool) {
+    this.db = createDatabase(pool);
+  }
+
+  async ping(): Promise<"ok" | "down"> {
+    return ping(this.pool);
+  }
+
+  async dataVersion(): Promise<string | null> {
+    return this.run(async () => {
+      const rows = await this.db.select({ officialDate: max(games.officialDate) }).from(games);
+      return rows[0]?.officialDate ?? null;
+    });
+  }
+
+  async listTeams(): Promise<Team[]> {
+    return this.run(async () => {
+      const rows = await this.db.select().from(teams).orderBy(asc(teams.id));
+      return rows.map((row) => ({
+        id: row.id,
+        abbreviation: row.abbreviation,
+        league: row.league,
+        division: row.division,
+      }));
+    });
+  }
+
+  async getPerson(id: number): Promise<Person | null> {
+    return this.run(async () => {
+      const rows = await this.db.select().from(people).where(eq(people.id, id)).limit(1);
+      const row = rows[0];
+      if (!row) {
+        return null;
+      }
+      return {
+        id: row.id,
+        fullName: row.fullName,
+        bats: asHand(row.bats),
+        throws: asHand(row.throws),
+        primaryPosition: row.primaryPosition,
+        debut: row.debut,
+      };
+    });
+  }
+
+  async getGame(gamePk: number): Promise<Game | null> {
+    return this.run(async () => {
+      const rows = await this.db.select().from(games).where(eq(games.gamePk, gamePk)).limit(1);
+      const row = rows[0];
+      return row ? mapGame(row) : null;
+    });
+  }
+
+  async listGamesByDate(officialDate: string): Promise<Game[]> {
+    return this.run(async () => {
+      const rows = await this.db
+        .select()
+        .from(games)
+        .where(eq(games.officialDate, officialDate))
+        .orderBy(asc(games.gamePk));
+      return rows.map((row) => mapGame(row));
+    });
+  }
+
+  async listAppearances(gamePk: number): Promise<Appearance[]> {
+    return this.run(async () => {
+      const rows = await this.db
+        .select()
+        .from(appearances)
+        .where(eq(appearances.gamePk, gamePk))
+        .orderBy(asc(appearances.sequence));
+      return rows.map((row) => ({
+        id: row.id,
+        gamePk: row.gamePk,
+        personId: row.personId,
+        teamId: row.teamId,
+        sequence: row.sequence,
+        isStarter: row.isStarter,
+        innings: row.innings,
+        battersFaced: row.battersFaced,
+        pitches: row.pitches,
+        runs: row.runs,
+        earnedRuns: row.earnedRuns,
+      }));
+    });
+  }
+
+  async listRosterStints(teamId: number, onDate: string): Promise<RosterStint[]> {
+    return this.run(async () => {
+      const rows = await this.db
+        .select()
+        .from(rosterStints)
+        .where(
+          and(
+            eq(rosterStints.teamId, teamId),
+            lte(rosterStints.fromDate, onDate),
+            or(isNull(rosterStints.toDate), gte(rosterStints.toDate, onDate)),
+          ),
+        )
+        .orderBy(asc(rosterStints.personId));
+      return rows.map((row) => ({
+        id: row.id,
+        personId: row.personId,
+        teamId: row.teamId,
+        fromDate: row.fromDate,
+        toDate: row.toDate,
+        rosterType: row.rosterType,
+        position: row.position,
+      }));
+    });
+  }
+
+  async listPitches(appearanceId: number): Promise<Pitch[]> {
+    return this.run(async () => {
+      const rows = await this.db
+        .select()
+        .from(pitches)
+        .where(eq(pitches.appearanceId, appearanceId))
+        .orderBy(asc(pitches.pitchNumber));
+      return rows.map((row) => ({
+        appearanceId: row.appearanceId,
+        pitchNumber: row.pitchNumber,
+        isPitch: row.isPitch,
+        pitchType: row.pitchType,
+        velocity: row.velocity,
+        spinRate: row.spinRate,
+        zone: row.zone,
+        result: row.result,
+        balls: row.balls,
+        strikes: row.strikes,
+      }));
+    });
+  }
+
+  private async run<T>(fn: () => Promise<T>): Promise<T> {
+    try {
+      return await fn();
+    } catch (error) {
+      mapDatabaseError(error);
+    }
+  }
+}
+
+function mapGame(row: typeof games.$inferSelect): Game {
+  return {
+    gamePk: row.gamePk,
+    officialDate: row.officialDate,
+    season: row.season,
+    gameType: row.gameType,
+    homeTeamId: row.homeTeamId,
+    awayTeamId: row.awayTeamId,
+    startTimeUtc: row.startTimeUtc,
+    venueId: row.venueId,
+    status: row.status,
+    doubleheaderFlag: row.doubleheaderFlag,
+    resumedFromPk: row.resumedFromPk,
+  };
+}
+
+function asHand(value: string | null): Hand | null {
+  if (value === null) {
+    return null;
+  }
+  if (value === "L" || value === "R" || value === "S") {
+    return value;
+  }
+  throw new Error(`unexpected hand ${value}`);
+}

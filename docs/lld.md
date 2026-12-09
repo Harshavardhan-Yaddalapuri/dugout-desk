@@ -152,7 +152,7 @@ evaluateAvailability(appearances: readonly EngineAppearance[], asOf: AsOf, rules
 
 `venueLocalDate(instantUtc, timeZone)` returns that calendar date. `restDate({ startUtc, endUtc, timeZone, resumedOn? })` returns `resumedOn` when it is set, otherwise the venue-local date of `startUtc`. `endUtc` does not change the result.
 
-`calendarDaysBetween(earlier, later)` is the whole-day gap. Days of rest are `max(0, calendarDaysBetween(last, asOf) - 1)`, or null when nothing counts. Counted appearances have `date < asOf.date`, or the same date when `startTimeUtc` on both the appearance and the as-of game is set and the appearance started strictly earlier. `asOf.gamePk` is excluded. A same-day appearance with no start time does not count.
+`calendarDaysBetween(earlier, later)` is the whole-day gap. Days of rest are `max(0, calendarDaysBetween(last, asOf) - 1)`, or null when nothing counts. Counted appearances have `date < asOf.date`, or the same date when the appearance is not the as-of `gamePk`. A strictly earlier start is "pitched earlier today". A missing start time, or equal start times, still counts, with reason `pitched in another game today, start order unknown`. A strictly later start does not count.
 
 `isShortRestStart(lastStartDate, asOfDate, rules)` is true when the gap is from 0 through `rules.shortRestDays` (3). `sampleConfidence(appearancesThisSeason, rules)` returns `low` below 5, `medium` from 5 through 14, and `high` at 15.
 
@@ -182,7 +182,7 @@ freshness({ generatedAt, now, scheduleHours?, rosterHours? }): Freshness
 traceAppearances(pitcher: BoardPitcher, ids: readonly number[]): TraceHit[]
 ```
 
-`TraceHit` carries `gamedayUrl` (`https://www.mlb.com/gameday/<gamePk>`) and `appUrl` (`/game/<gamePk>`). A missing id throws. The drawer is a client `<dialog>` opened from a numeric cell or an `incomplete` cell. It lists each appearance's pitches and batters faced. A total equals the cell, or reads `Total <metric> incomplete` when any count in that line is missing. The days-of-rest drawer says `last pitched <date>, <n> days of rest`. `/game/[gamePk]` lists appearances from `StatsRepository.listAppearances` and does not fetch MLB. A `gamePk` that is not a positive safe integer is a 404.
+`TraceHit` carries `gamedayUrl` (`https://www.mlb.com/gameday/<gamePk>`) and `appUrl` (`/game/<gamePk>`). A missing id throws. The drawer is a client `<dialog>` opened from a numeric cell or an `incomplete` cell. It lists each appearance's pitches and batters faced. A negative or non-integer count is shown as incomplete and is not added. The total line is the published cell: a number when that cell is a number, and `Total <metric> incomplete` when the cell is incomplete. The days-of-rest drawer names the last counted appearance and says `last pitched <date>, <n> days of rest`, not a pitch total. `/game/[gamePk]` lists appearances from `StatsRepository.listAppearances` and does not fetch MLB. A `gamePk` that is not a positive safe integer is a 404.
 
 ```mermaid
 sequenceDiagram

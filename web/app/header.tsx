@@ -67,10 +67,10 @@ export function GameHeader({ view }: { view: HeaderView }) {
           <p>{view.game.venueName}</p>
           <p>{view.firstPitch}</p>
           <p>
-            {view.game.homeAbbrev} {view.game.homeProbable}
+            {view.game.homeAbbrev} {view.game.homeProbable ?? "TBD"}
           </p>
           <p>
-            {view.game.awayAbbrev} {view.game.awayProbable}
+            {view.game.awayAbbrev} {view.game.awayProbable ?? "TBD"}
           </p>
         </section>
       );

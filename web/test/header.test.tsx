@@ -60,6 +60,17 @@ describe("header rendering", () => {
     expect(html).toContain("Away Starter");
     expect(html).toContain("TBD");
     expect(html).not.toContain("Starter TBD");
+    const scheduled = gameDayHeader(1, [
+      game({
+        gamePk: 8401,
+        doubleheaderFlag: "N",
+        homeProbable: "Home Starter",
+        awayProbable: null,
+      }),
+    ]);
+    const scheduledHtml = renderToStaticMarkup(<GameHeader view={scheduled} />);
+    expect(scheduledHtml).toContain("Home Starter");
+    expect(scheduledHtml).toContain("AWY TBD");
   });
 
   it("lists every postponed doubleheader leg and its gamePk", () => {

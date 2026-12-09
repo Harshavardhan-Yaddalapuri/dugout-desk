@@ -45,24 +45,26 @@ test("every numeric cell opens at least one appearance and a gameday link", asyn
   const count = await cells.count();
   expect(count).toBeGreaterThan(0);
   for (let index = 0; index < count; index += 1) {
-    const label = (await cells.nth(index).innerText()).trim();
-    await cells.nth(index).click();
+    const button = cells.nth(index);
+    const label = (await button.innerText()).trim();
+    const metric = await button.getAttribute("data-metric");
+    await button.click();
     const dialog = page.getByRole("dialog");
     await expect(dialog.getByText(/appearance \d+/).first()).toBeVisible();
     await expect(dialog.locator("a[href*='mlb.com/gameday/']").first()).toBeVisible();
     const text = await dialog.innerText();
-    if (/^\d+$/.test(label)) {
-      const matchesCell =
-        text.includes(`Total pitches ${label}`) ||
-        text.includes(`Total batters faced ${label}`) ||
-        text.includes(`${label} days of rest`);
-      expect(matchesCell).toBe(true);
-      if (text.includes("days of rest")) {
-        expect(text).not.toContain("Total pitches");
-      }
-    }
-    if (label === "incomplete") {
-      expect(text).toMatch(/Total (pitches|batters faced) incomplete/);
+    if (metric === "daysRest") {
+      expect(text).toContain(`last pitched`);
+      expect(text).toContain(`${label} days of rest`);
+      expect(text).not.toContain("Total pitches");
+    } else if (metric?.startsWith("pitches")) {
+      expect(text).toContain(
+        label === "incomplete" ? "Total pitches incomplete" : `Total pitches ${label}`,
+      );
+    } else if (metric?.startsWith("batters")) {
+      expect(text).toContain(
+        label === "incomplete" ? "Total batters faced incomplete" : `Total batters faced ${label}`,
+      );
     }
     await page.getByRole("button", { name: "Close" }).click();
   }

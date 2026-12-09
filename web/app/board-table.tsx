@@ -82,8 +82,8 @@ export function BoardTable({
           <ul>
             {openHits.map((hit) => (
               <li key={hit.id}>
-                appearance {hit.id} on {hit.date}, {hit.pitches ?? "incomplete"} pitches,{" "}
-                {hit.battersFaced ?? "incomplete"} batters faced
+                appearance {hit.id} on {hit.date}, {countText(hit.pitches)} pitches,{" "}
+                {countText(hit.battersFaced)} batters faced
                 <a href={hit.gamedayUrl}>MLB gameday {hit.gamePk}</a>
                 <a href={hit.appUrl}>Game {hit.gamePk}</a>
               </li>
@@ -95,16 +95,13 @@ export function BoardTable({
             </p>
           ) : (
             <>
+              <p>{publishedTotal("pitches", openRow?.pitches3d, openRow?.pitches7d, metric)}</p>
               <p>
-                {totalLine(
-                  "pitches",
-                  openHits.map((hit) => hit.pitches),
-                )}
-              </p>
-              <p>
-                {totalLine(
+                {publishedTotal(
                   "batters faced",
-                  openHits.map((hit) => hit.battersFaced),
+                  openRow?.battersFaced3d,
+                  openRow?.battersFaced7d,
+                  metric,
                 )}
               </p>
             </>
@@ -135,25 +132,35 @@ function Cell({
   }
   return (
     <td>
-      <button type="button" onClick={() => onOpen(traceKey)}>
+      <button
+        type="button"
+        data-metric={traceKey.slice(traceKey.indexOf(":") + 1)}
+        onClick={() => onOpen(traceKey)}
+      >
         {label}
       </button>
     </td>
   );
 }
 
-function totalLine(metric: string, values: readonly (number | null)[]): string {
-  if (values.some((value) => value === null)) {
-    return `Total ${metric} incomplete`;
+function countText(value: number | null): string {
+  if (typeof value !== "number" || !Number.isInteger(value) || value < 0) {
+    return "incomplete";
   }
-  let sum = 0;
-  for (const value of values) {
-    if (value === null) {
-      return `Total ${metric} incomplete`;
-    }
-    sum += value;
+  return String(value);
+}
+
+function publishedTotal(
+  label: string,
+  threeDay: number | null | undefined,
+  sevenDay: number | null | undefined,
+  metric: string | undefined,
+): string {
+  const value = metric?.endsWith("7d") ? sevenDay : threeDay;
+  if (value === null || value === undefined) {
+    return `Total ${label} incomplete`;
   }
-  return `Total ${metric} ${sum}`;
+  return `Total ${label} ${value}`;
 }
 
 function windowText(value: number | null, count: number, days: number): string {

@@ -33,6 +33,27 @@ export class FixtureRepository implements StatsRepository {
     return this.data.games.find((game) => game.gamePk === gamePk) ?? null;
   }
 
+  async listTeamGames(teamId: number, from: string, to: string): Promise<Game[]> {
+    return this.data.games
+      .filter(
+        (game) =>
+          (game.homeTeamId === teamId || game.awayTeamId === teamId) &&
+          game.officialDate >= from &&
+          game.officialDate <= to,
+      )
+      .sort((left, right) => {
+        if (left.officialDate !== right.officialDate) {
+          return left.officialDate < right.officialDate ? -1 : 1;
+        }
+        const leftStart = left.startTimeUtc ?? "";
+        const rightStart = right.startTimeUtc ?? "";
+        if (leftStart !== rightStart) {
+          return leftStart < rightStart ? -1 : 1;
+        }
+        return left.gamePk - right.gamePk;
+      });
+  }
+
   async listGamesByDate(officialDate: string): Promise<Game[]> {
     return this.data.games
       .filter((game) => game.officialDate === officialDate)

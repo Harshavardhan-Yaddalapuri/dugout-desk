@@ -85,6 +85,23 @@ export class PostgresRepository implements StatsRepository {
     });
   }
 
+  async listTeamGames(teamId: number, from: string, to: string): Promise<Game[]> {
+    return this.run(async () => {
+      const rows = await this.db
+        .select()
+        .from(games)
+        .where(
+          and(
+            gte(games.officialDate, from),
+            lte(games.officialDate, to),
+            or(eq(games.homeTeamId, teamId), eq(games.awayTeamId, teamId)),
+          ),
+        )
+        .orderBy(asc(games.officialDate), asc(games.startTimeUtc), asc(games.gamePk));
+      return rows.map((row) => mapGame(row));
+    });
+  }
+
   async listGamesByDate(officialDate: string): Promise<Game[]> {
     return this.run(async () => {
       const rows = await this.db

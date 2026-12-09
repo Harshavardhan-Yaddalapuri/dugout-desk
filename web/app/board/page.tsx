@@ -42,6 +42,9 @@ export default async function BoardPage() {
   return (
     <main>
       <h1>Bullpen {DESK_BOARD_DATE}</h1>
+      <p>
+        <a href="/scorecard">Scorecard</a>
+      </p>
       <p className={styles.stamp}>
         {label}, generated {generatedAt}
       </p>

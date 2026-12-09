@@ -1,6 +1,7 @@
 import { CLUB_TEAM_ID } from "@dugout-desk/api/config";
 import { createRepository } from "@dugout-desk/api/repository";
 import type { BoardPitcher, HeaderGame } from "@dugout-desk/api/rules";
+import { loadClubPitchers } from "@dugout-desk/api/scorecard";
 
 export async function loadHeaderGames(date: string): Promise<HeaderGame[]> {
   const repo = createRepository();
@@ -40,33 +41,6 @@ export async function loadBoardPitchers(asOf: string): Promise<{
   stamp: { label: string; finishedAt: string } | null;
 }> {
   const repo = createRepository();
-  const stints = await repo.listRosterStints(CLUB_TEAM_ID, asOf);
-  const personIds = [
-    ...new Set(
-      stints.filter((stint) => stint.rosterType === "active").map((stint) => stint.personId),
-    ),
-  ];
-  const logs = await repo.listPersonAppearances(personIds, asOf);
-  const year = Number(asOf.slice(0, 4));
-  const pitchers: BoardPitcher[] = [];
-  for (const personId of personIds) {
-    const person = await repo.getPerson(personId);
-    const appearances = logs.filter((row) => row.personId === personId);
-    pitchers.push({
-      personId,
-      name: person?.fullName ?? `Person ${personId}`,
-      onActiveRoster: true,
-      seasonAppearances: appearances.filter((row) => row.season === year).length,
-      appearances: appearances.map((row) => ({
-        id: row.id,
-        gamePk: row.gamePk,
-        date: row.officialDate,
-        pitches: row.pitches,
-        battersFaced: row.battersFaced,
-        isStarter: row.isStarter,
-        startTimeUtc: row.startTimeUtc,
-      })),
-    });
-  }
+  const pitchers = await loadClubPitchers(repo, CLUB_TEAM_ID, asOf);
   return { pitchers, stamp: await repo.latestIngest() };
 }

@@ -1,6 +1,6 @@
 # Schema
 
-Describes `db/migrations/0001_init.up.sql` through `0005_game_card.up.sql`. `0004_integrity.up.sql` is unchanged. Nothing generates this file. Those SQL files are the source of truth for CHECK constraints and foreign keys. `api/src/db/schema.ts` maps the columns the query code uses, including `ingest_runs` and `roster_snapshots`. The writer still inserts `ingest_runs` with SQL. Each `down.sql` reverses its own `up.sql`. `0001`, `0002`, and `0003` were not edited for the p1.1 checks. `0002` added roster status columns. `0004` adds non-negative checks, the roster overlap exclusion, and `roster_snapshots`. `schema_migrations` is the runner's bookkeeping table and is not part of the model.
+Describes `db/migrations/0001_init.up.sql` through `0006_scorecard.up.sql`. `0004_integrity.up.sql` is unchanged. Nothing generates this file. Those SQL files are the source of truth for CHECK constraints and foreign keys. `api/src/db/schema.ts` maps the columns the query code uses, including `ingest_runs` and `roster_snapshots`. The writer still inserts `ingest_runs` with SQL. Each `down.sql` reverses its own `up.sql`. `0001`, `0002`, and `0003` were not edited for the p1.1 checks. `0002` added roster status columns. `0004` adds non-negative checks, the roster overlap exclusion, and `roster_snapshots`. `schema_migrations` is the runner's bookkeeping table and is not part of the model.
 
 `games.season` is checked to 2023 through 2025. That is the product window. Person ids and team ids are the feed's ids. An appearance is unique per `(game_pk, person_id)`.
 
@@ -15,6 +15,8 @@ erDiagram
   people ||--o{ roster_stints : "person_id"
   teams ||--o{ roster_stints : "team_id"
   appearances ||--o{ pitches : "appearance_id"
+  games ||--o{ scorecard_entries : "game_pk"
+  people ||--o{ scorecard_entries : "person_id"
   teams ||--o{ roster_snapshots : "team_id"
   ingest_runs
 ```
@@ -140,6 +142,24 @@ Added in `0004_integrity`. One row per team, roster type, and date. `syncRoster`
 | roster_type | text | not null |
 | snapshot_date | date | not null |
 | players | jsonb | not null. The players on that snapshot |
+
+## scorecard_entries
+
+Added in `0006_scorecard`. One row per pitcher, game, and rules hash. `pnpm scorecard` recomputes the rows from games, appearances, and roster stints and upserts them. A second rules hash keeps the older rows. The pages recompute the same way and do not read this table. The table is the replay log.
+
+| Column | Type | Key |
+| --- | --- | --- |
+| game_pk | bigint | not null, references games. Primary key with person_id and rules_hash |
+| person_id | integer | not null, references people |
+| as_of_date | date | not null. The game's official date |
+| verdict | text | not null. `Available`, `Limited`, or `Down` |
+| driving_rule | text | null when the verdict is Available. Otherwise the first rule id |
+| appeared | boolean | not null |
+| pitches | integer | null, or at least 0. Pitches in this game, not the window total |
+| outcome | text | not null. `hit`, `miss`, `unjudged`, or `incomplete` |
+| rules_hash | text | not null. SHA-256 of the rules object with sorted keys |
+
+The primary key leads with `game_pk`, so one game's rows are one index range. `scorecard_entries_as_of_date_idx` on `as_of_date` serves a month rollup without scanning every game.
 
 ## Dropped from the c1 migration
 

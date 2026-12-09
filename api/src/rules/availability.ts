@@ -1,5 +1,22 @@
 import type { Rules } from "./defaults.js";
 
+export const RULE_IDS = {
+  pitchedEarlierToday: "pitched-earlier-today",
+  sameDayOrderUnknown: "same-day-order-unknown",
+  downConsecutiveDays: "down-consecutive-days",
+  downPitchesYesterday: "down-pitches-yesterday",
+  downPitches3d: "down-pitches-3d",
+  pitchedYesterday: "pitched-yesterday",
+  yesterdayCountMissing: "yesterday-count-missing",
+  limitedPitches7d: "limited-pitches-7d",
+  sevenDayCountMissing: "seven-day-count-missing",
+  threeDayCountMissing: "three-day-count-missing",
+  limitedBatters3d: "limited-batters-3d",
+  threeDayBattersMissing: "three-day-batters-missing",
+} as const;
+
+export type RuleId = (typeof RULE_IDS)[keyof typeof RULE_IDS];
+
 export type AvailabilityState = "Available" | "Limited" | "Down";
 export type Confidence = "low" | "medium" | "high";
 
@@ -29,6 +46,7 @@ export type Availability = {
   battersFaced7d: number | null;
   backToBack: boolean;
   reasons: string[];
+  ruleIds: RuleId[];
   appearanceIds: {
     daysRest: number[];
     pitches3d: number[];
@@ -108,21 +126,32 @@ export function evaluateAvailability(
   const battersFaced7d = sumKnown(window7, "battersFaced");
   const backToBack = pitchedEachPreviousDay(prior, asOf.date, rules.downConsecutiveDays);
   const reasons: string[] = [];
+  const ruleIds: RuleId[] = [];
+  const addReason = (id: RuleId, text: string) => {
+    ruleIds.push(id);
+    reasons.push(text);
+  };
   const earlierToday = today.filter((row) => startedEarlier(row, asOf));
   if (earlierToday.length > 0) {
-    reasons.push("pitched earlier today");
+    addReason(RULE_IDS.pitchedEarlierToday, "pitched earlier today");
   }
   if (today.length > earlierToday.length) {
-    reasons.push("pitched in another game today, start order unknown");
+    addReason(RULE_IDS.sameDayOrderUnknown, "pitched in another game today, start order unknown");
   }
   if (backToBack) {
-    reasons.push(`pitched in each of the previous ${rules.downConsecutiveDays} calendar days`);
+    addReason(
+      RULE_IDS.downConsecutiveDays,
+      `pitched in each of the previous ${rules.downConsecutiveDays} calendar days`,
+    );
   }
   if (pitchesYesterday.known >= rules.downPitchesYesterday) {
-    reasons.push(`${rules.downPitchesYesterday} or more pitches yesterday`);
+    addReason(
+      RULE_IDS.downPitchesYesterday,
+      `${rules.downPitchesYesterday} or more pitches yesterday`,
+    );
   }
   if (pitches3d.known >= rules.downPitches3d) {
-    reasons.push(`${rules.downPitches3d} or more pitches in the last 3 days`);
+    addReason(RULE_IDS.downPitches3d, `${rules.downPitches3d} or more pitches in the last 3 days`);
   }
   const down = reasons.length > 0;
   if (
@@ -130,31 +159,37 @@ export function evaluateAvailability(
     pitchesYesterday.missing &&
     pitchesYesterday.known < rules.downPitchesYesterday
   ) {
-    reasons.push("yesterday pitch count missing");
+    addReason(RULE_IDS.yesterdayCountMissing, "yesterday pitch count missing");
   } else if (
     !down &&
     yesterdayRows.length > 0 &&
     !pitchesYesterday.missing &&
     pitchesYesterday.known < rules.downPitchesYesterday
   ) {
-    reasons.push("pitched yesterday");
+    addReason(RULE_IDS.pitchedYesterday, "pitched yesterday");
   }
   if (pitches7d.known >= rules.limitedPitches7d) {
     if (!down) {
-      reasons.push(`${rules.limitedPitches7d} or more pitches in the last 7 days`);
+      addReason(
+        RULE_IDS.limitedPitches7d,
+        `${rules.limitedPitches7d} or more pitches in the last 7 days`,
+      );
     }
   } else if (pitches7d.missing) {
-    reasons.push("7-day pitch count missing");
+    addReason(RULE_IDS.sevenDayCountMissing, "7-day pitch count missing");
   }
   if (pitches3d.missing && pitches3d.known < rules.downPitches3d) {
-    reasons.push("3-day pitch count missing");
+    addReason(RULE_IDS.threeDayCountMissing, "3-day pitch count missing");
   }
   if (battersFaced3d.known >= rules.limitedBatters3d) {
     if (!down) {
-      reasons.push(`${rules.limitedBatters3d} or more batters faced in the last 3 days`);
+      addReason(
+        RULE_IDS.limitedBatters3d,
+        `${rules.limitedBatters3d} or more batters faced in the last 3 days`,
+      );
     }
   } else if (battersFaced3d.missing) {
-    reasons.push("3-day batter count missing");
+    addReason(RULE_IDS.threeDayBattersMissing, "3-day batter count missing");
   }
   const lastAppearance = latestDate(prior);
   const counted = prior.filter((row) => row.date === asOf.date || inWindow(row.date, asOf.date, 7));
@@ -173,6 +208,7 @@ export function evaluateAvailability(
     battersFaced7d: publish(battersFaced7d, null),
     backToBack,
     reasons,
+    ruleIds,
     appearanceIds: {
       daysRest: idsOn(prior, lastAppearance),
       pitches3d: ids(window3),

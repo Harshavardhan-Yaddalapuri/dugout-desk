@@ -1,0 +1,49 @@
+{
+  "people": [
+    { "personId": 101, "name": "Hit", "from": "2024-05-01", "to": "2024-05-01" },
+    { "personId": 102, "name": "Miss", "from": "2024-05-01", "to": "2024-05-01" },
+    { "personId": 103, "name": "Gap", "from": "2024-05-01", "to": "2024-05-01" },
+    { "personId": 104, "name": "Open", "from": "2024-05-01", "to": "2024-05-01" },
+    { "personId": 105, "name": "Soft", "from": "2024-05-01", "to": "2024-05-01" },
+    { "personId": 106, "name": "Twin", "from": "2024-05-02", "to": "2024-05-02" }
+  ],
+  "games": [
+    {
+      "gamePk": 4900,
+      "date": "2024-04-30",
+      "status": "Final",
+      "doubleheaderFlag": "N",
+      "startTimeUtc": "2024-04-30T23:00:00.000Z"
+    },
+    {
+      "gamePk": 5001,
+      "date": "2024-05-01",
+      "status": "Final",
+      "doubleheaderFlag": "N",
+      "startTimeUtc": "2024-05-01T17:00:00.000Z"
+    },
+    {
+      "gamePk": 5101,
+      "date": "2024-05-02",
+      "status": "Final",
+      "doubleheaderFlag": "Y",
+      "startTimeUtc": "2024-05-02T17:00:00.000Z"
+    },
+    {
+      "gamePk": 5102,
+      "date": "2024-05-02",
+      "status": "Final",
+      "doubleheaderFlag": "Y",
+      "startTimeUtc": "2024-05-02T23:00:00.000Z"
+    }
+  ],
+  "appearances": [
+    { "id": 4901, "personId": 101, "gamePk": 4900, "pitches": 30, "battersFaced": 8, "isStarter": false },
+    { "id": 4902, "personId": 102, "gamePk": 4900, "pitches": 30, "battersFaced": 8, "isStarter": false },
+    { "id": 4903, "personId": 103, "gamePk": 4900, "pitches": null, "battersFaced": 4, "isStarter": false },
+    { "id": 4905, "personId": 105, "gamePk": 4900, "pitches": 10, "battersFaced": 3, "isStarter": false },
+    { "id": 5002, "personId": 102, "gamePk": 5001, "pitches": 12, "battersFaced": 4, "isStarter": false },
+    { "id": 5004, "personId": 104, "gamePk": 5001, "pitches": 8, "battersFaced": 2, "isStarter": false },
+    { "id": 5106, "personId": 106, "gamePk": 5101, "pitches": 15, "battersFaced": 5, "isStarter": false }
+  ]
+}

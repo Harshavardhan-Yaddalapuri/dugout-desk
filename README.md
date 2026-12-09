@@ -64,7 +64,16 @@ No Postgres is required. The default `DATA_MODE=fixtures` reads the same desk ca
 pnpm --filter @dugout-desk/web dev
 ```
 
-Open http://localhost:3000. The footer lists the availability cutoffs and the MLB notice. `/?date=2024-07-01` has no game, `2024-07-02` is a doubleheader, `2024-07-03` has a TBD club starter and a named opposing starter, and `2024-07-04` is postponed. `/board` is the 2024-06-18 bullpen card. `bash scripts/check-quickstart.sh` builds if needed, starts that app, and curls `/board`.
+Open http://localhost:3000. The footer lists the availability cutoffs and the MLB notice. `/?date=2024-07-01` has no game, `2024-07-02` is a doubleheader, `2024-07-03` has a TBD club starter and a named opposing starter, and `2024-07-04` is postponed. `/board` is the 2024-06-18 bullpen card. `/scorecard` is the post-game rollup, computed from the data loaded, and `/scorecard/game/5001` is one final game. `bash scripts/check-quickstart.sh` builds if needed, starts that app, and curls `/board`.
+
+With Postgres up, recompute the committed May replay:
+
+```bash
+pnpm seed:fixtures
+pnpm scorecard -- --from 2024-05-01 --to 2024-05-02
+```
+
+Accuracy on that window is 0.667, n = 3. The same bytes are `results/scorecard-p3.json`.
 
 Postgres uses the same card after a seed:
 
@@ -80,7 +89,7 @@ DATA_MODE=postgres DATABASE_URL=postgresql://dugout:dugout@127.0.0.1:5432/dugout
 - `docs/lld.md` for modules and the GraphQL contract
 - `docs/schema.md` for the tables
 - `docs/data-notes.md` for what the 2023 through 2025 feed actually returned
-- `tasks/` for D01 through D13
+- `tasks/` for D01 through D30
 
 ## Adapter seam
 

@@ -53,6 +53,7 @@ export type DeskCard = {
 export function buildDeskCard(): DeskCard {
   const board = readBoard(path.join(repoRoot(), "fixtures/board.json"));
   const header = readHeader(path.join(repoRoot(), "fixtures/gameday.json"));
+  const scorecard = readScorecard(path.join(repoRoot(), "fixtures/scorecard.json"));
   const games = new Map<number, Game>();
   for (const [date, rows] of Object.entries(header.dates)) {
     for (const row of rows) {
@@ -137,6 +138,56 @@ export function buildDeskCard(): DeskCard {
       stintId += 1;
     }
   }
+  for (const game of scorecard.games) {
+    games.set(
+      game.gamePk,
+      toGame(
+        {
+          gamePk: game.gamePk,
+          status: game.status,
+          doubleheaderFlag: game.doubleheaderFlag,
+          startTimeUtc: game.startTimeUtc,
+          venueName: null,
+          homeTeamId: 1,
+          awayTeamId: 2,
+          homeProbable: null,
+          awayProbable: null,
+        },
+        game.date,
+      ),
+    );
+  }
+  for (const row of scorecard.appearances) {
+    const game = scorecard.games.find((item) => item.gamePk === row.gamePk);
+    if (!game) {
+      throw new Error(`scorecard appearance ${row.id} has no game`);
+    }
+    appearances.push(
+      toAppearance(row.personId, {
+        id: row.id,
+        gamePk: row.gamePk,
+        date: game.date,
+        pitches: row.pitches,
+        battersFaced: row.battersFaced,
+        isStarter: row.isStarter,
+      }),
+    );
+  }
+  for (const person of scorecard.people) {
+    rosterStints.push({
+      id: stintId,
+      personId: person.personId,
+      teamId: 1,
+      fromDate: person.from,
+      toDate: person.to,
+      rosterType: "active",
+      position: "P",
+      statusCode: "A",
+      statusDescription: "Active",
+      optionState: optionState("A"),
+    });
+    stintId += 1;
+  }
   return {
     dataVersion: board.dataVersion,
     generatedAt: board.generatedAt,
@@ -149,6 +200,7 @@ export function buildDeskCard(): DeskCard {
       namedPerson(HOME_PROBABLE_ID, "Home Starter"),
       namedPerson(AWAY_PROBABLE_ID, "Away Starter"),
       ...board.pitchers.map((pitcher) => namedPerson(pitcher.personId, pitcher.name)),
+      ...scorecard.people.map((person) => namedPerson(person.personId, person.name)),
     ],
     games: [...games.values()],
     appearances,
@@ -319,6 +371,76 @@ function shiftDate(iso: string, salt: number): string {
   const utc = new Date(`${iso}T00:00:00Z`);
   utc.setUTCDate(utc.getUTCDate() + (salt % 20));
   return utc.toISOString().slice(0, 10);
+}
+
+type ScorecardFile = {
+  people: { personId: number; name: string; from: string; to: string }[];
+  games: {
+    gamePk: number;
+    date: string;
+    status: string;
+    doubleheaderFlag: string;
+    startTimeUtc: string;
+  }[];
+  appearances: {
+    id: number;
+    personId: number;
+    gamePk: number;
+    pitches: number | null;
+    battersFaced: number | null;
+    isStarter: boolean;
+  }[];
+};
+
+function readScorecard(filePath: string): ScorecardFile {
+  const parsed: unknown = JSON.parse(readFileSync(filePath, "utf8"));
+  if (!isRecord(parsed) || !Array.isArray(parsed.people) || !Array.isArray(parsed.games)) {
+    throw new Error("scorecard fixture must list people and games");
+  }
+  if (!Array.isArray(parsed.appearances)) {
+    throw new Error("scorecard fixture must list appearances");
+  }
+  return {
+    people: parsed.people.map((value) => {
+      if (
+        !isRecord(value) ||
+        typeof value.personId !== "number" ||
+        typeof value.name !== "string"
+      ) {
+        throw new Error("scorecard person is missing personId or name");
+      }
+      if (typeof value.from !== "string" || typeof value.to !== "string") {
+        throw new Error(`scorecard person ${value.personId} is missing dates`);
+      }
+      return { personId: value.personId, name: value.name, from: value.from, to: value.to };
+    }),
+    games: parsed.games.map((value) => {
+      if (!isRecord(value) || typeof value.gamePk !== "number" || typeof value.date !== "string") {
+        throw new Error("scorecard game is missing gamePk or date");
+      }
+      return {
+        gamePk: value.gamePk,
+        date: value.date,
+        status: requireText(value.status, "status"),
+        doubleheaderFlag: requireText(value.doubleheaderFlag, "doubleheaderFlag"),
+        startTimeUtc: requireText(value.startTimeUtc, "start"),
+      };
+    }),
+    appearances: parsed.appearances.map((value) => {
+      if (!isRecord(value) || typeof value.id !== "number" || typeof value.personId !== "number") {
+        throw new Error("scorecard appearance is missing id or personId");
+      }
+      return {
+        id: value.id,
+        personId: value.personId,
+        gamePk: requireNumber(value.gamePk, "gamePk"),
+        pitches: value.pitches === null ? null : requireNumber(value.pitches, "pitches"),
+        battersFaced:
+          value.battersFaced === null ? null : requireNumber(value.battersFaced, "battersFaced"),
+        isStarter: value.isStarter === true,
+      };
+    }),
+  };
 }
 
 function readBoard(filePath: string): {

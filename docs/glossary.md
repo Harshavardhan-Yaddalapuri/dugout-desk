@@ -16,3 +16,8 @@ These words are the product's, not MLB's. The cutoffs are in `api/src/rules/defa
 | Confidence | Season appearances. Low is under 5, medium is 5 to 14, high is 15 or more. |
 | Incomplete | A pitch count or batter count in the window is missing and the known pitches do not already cross the cutoff. The cell says incomplete, not a total and not 0. |
 | As-of date | The game's venue-local date, not the server clock. |
+| Scorecard | The pre-game verdict for each listed pitcher in a final game, compared with whether that pitcher appeared. |
+| Hit | A Down call, and the pitcher did not appear. |
+| Miss | A Down call, and the pitcher did appear. |
+| Unjudged | An Available or Limited call. It is recorded, and it is not a hit or a miss. |
+| Driving rule | The first rule id on the verdict. Available has none. |

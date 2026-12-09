@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-09 D30
+
+- `pnpm scorecard --from <date> --to <date>` recomputes pre-game verdicts for final games and upserts `scorecard_entries` (migration `0006_scorecard`).
+- Accuracy is hits over Down calls. The May fixture replay is 0.667 on n = 3, in `results/scorecard-p3.json`.
+- `/scorecard` and `/scorecard/game/[gamePk]` recompute that card. Available and Limited calls stay unjudged.
+
 ## 2026-12-09 p2-minor
 
 - `formatAge` uses the singular for one hour and one minute.

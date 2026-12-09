@@ -6,6 +6,7 @@ export default defineConfig({
     alias: {
       "@dugout-desk/api/config": path.resolve(import.meta.dirname, "../api/src/config.ts"),
       "@dugout-desk/api/rules": path.resolve(import.meta.dirname, "../api/src/rules/index.ts"),
+      "@dugout-desk/api/scorecard": path.resolve(import.meta.dirname, "../api/src/scorecard/score.ts"),
     },
   },
   esbuild: {

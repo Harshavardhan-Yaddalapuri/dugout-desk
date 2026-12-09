@@ -156,7 +156,7 @@ evaluateAvailability(appearances: readonly EngineAppearance[], asOf: AsOf, rules
 
 `isShortRestStart(lastStartDate, asOfDate, rules)` is true when the gap is from 0 through `rules.shortRestDays` (3). `sampleConfidence(appearancesThisSeason, rules)` returns `low` below 5, `medium` from 5 through 14, and `high` at 15.
 
-The result carries `state`, `daysRest`, `lastAppearance`, the four window totals, `backToBack`, `reasons`, `appearanceIds` for each total, and `completeness`. A window total is the sum of the known counts. It is null when a count is missing and that known sum does not already cross the window's cutoff. A known sum that does cross is published and the cutoff still fires. Empty windows are 0. `api/src/rules/` does not import `fs`, `net`, `pg`, or `Date.now`.
+The result carries `state`, `daysRest`, `lastAppearance`, the four window totals, `backToBack`, `reasons`, `ruleIds` in the same order as `reasons`, `appearanceIds` for each total, and `completeness`. A window total is the sum of the known counts. It is null when a count is missing and that known sum does not already cross the window's cutoff. A known sum that does cross is published and the cutoff still fires. Empty windows are 0. `api/src/rules/` does not import `fs`, `net`, `pg`, or `Date.now`.
 
 ```typescript
 parseRules(input: unknown): Rules
@@ -195,6 +195,35 @@ sequenceDiagram
   page-->>browser: table
   browser->>browser: click a numeric cell
   browser->>browser: dialog lists hits and gameday links
+```
+
+## Scorecard
+
+```typescript
+classifyOutcome({ state, completeness, appeared }): "hit" | "miss" | "unjudged" | "incomplete"
+rulesHash(rules: Rules): string
+scorePitcherGame({ pitcher, game, appeared, rules }): ScorecardEntry
+scoreRange(repo, { clubId, from, to, rules }): Promise<ScorecardEntry[]>
+rollup(entries, { from, to, rulesHash }): ScorecardReport
+canonicalScorecard(report): string
+loadClubPitchers(repo, clubId, asOf): Promise<BoardPitcher[]>
+```
+
+`scoreRange` loads club games with `listTeamGames(teamId, from, to)` and keeps games whose status contains `final`. For each game it loads the active roster through `loadClubPitchers`, the same population as `boardRows`, and calls `scorePitcherGame`. `drivingRule` is null for Available and otherwise `ruleIds[0]`. `rulesHash` is the SHA-256 of `JSON.stringify(rules, sortedKeys)`. `canonicalScorecard` sorts keys and writes accuracy with three decimal places. `upsertScorecard` inserts on `(game_pk, person_id, rules_hash)` and updates the other columns. A second call with the same hash does not add rows.
+
+`pnpm scorecard --from <date> --to <date>` reads Postgres, upserts, and writes `results/scorecard-p3.json`. `/scorecard` and `/scorecard/game/[gamePk]` call `scoreRange` again. They do not read `scorecard_entries`.
+
+```mermaid
+sequenceDiagram
+  participant cli as pnpm scorecard
+  participant repo as StatsRepository
+  participant rules as scoreRange
+  participant table as scorecard_entries
+  cli->>repo: listTeamGames and roster
+  repo-->>rules: games, pitchers, appearances
+  rules-->>cli: entries
+  cli->>table: upsert on game, person, rules hash
+  cli->>cli: write results/scorecard-p3.json
 ```
 
 ## GraphQL

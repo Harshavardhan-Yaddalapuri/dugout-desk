@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-09 D13
+
+- A numeric cell opens a drawer of the appearances behind it, with an MLB gameday link and a link to `/game/<gamePk>`.
+- Every appearance id on the board resolves to a stored appearance. Fifty fixture runs of the board and the trace stay under the 150 ms and 100 ms budgets. See `results/perf-p2.json`.
+
 ## 2026-12-09 D12
 
 - `/board` lists the 2024-06-18 card in availability order, with the reason on the row and a confidence chip.

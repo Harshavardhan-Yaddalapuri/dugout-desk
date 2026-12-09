@@ -1,0 +1,9 @@
+{
+  "runs": 50,
+  "warmup": 5,
+  "assumptions": "single process, fixture board in memory, 5 warmup runs dropped, no network, no database",
+  "boardP95Ms": 0.067,
+  "traceP95Ms": 0.013,
+  "boardBudgetMs": 150,
+  "traceBudgetMs": 100
+}

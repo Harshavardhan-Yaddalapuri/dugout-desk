@@ -86,6 +86,7 @@ export function previousClubDate(
     status: string;
     homeTeamId: number;
     awayTeamId: number;
+    confidencePadding?: boolean;
   }[],
   clubId: number,
   today: string,
@@ -96,6 +97,9 @@ export function previousClubDate(
       continue;
     }
     if (game.officialDate >= today) {
+      continue;
+    }
+    if (game.confidencePadding) {
       continue;
     }
     const status = game.status.toLowerCase();

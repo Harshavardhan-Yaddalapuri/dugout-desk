@@ -372,7 +372,7 @@ describe("m5 padding games", () => {
     expect(headline).toContain(`n = ${report.n}`);
     expect(headline).toContain(`from ${from} to ${to}`);
     expect(headline).toBe(
-      "Down-call accuracy 0.917 on n = 12 from 2023-01-01 to 2025-12-31 (11 hits, 1 misses).",
+      "Down-call accuracy 0.917 on n = 12 from 2023-01-01 to 2025-12-31 (11 hits, 1 miss).",
     );
   });
 });

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-09 p3.2
+
+- Scorecard membership uses the same strict same-day predicate as the verdict. A later, equal, or unknown start does not put a starter on the card.
+- The scorecard headline uses the singular for one hit or one miss. `Content-Type` must be exactly `application/json`. Previous-game selection skips confidence-padding games.
+- `/how` and the glossary both say the board counts an unknown or equal same-day start and the scorecard counts only a known, strictly earlier one. The report caps are per process.
+
 ## 2026-12-09 p3.1
 
 - Report rate limits ignore a spoofed `X-Forwarded-For`, cap the process at 100 stored reports an hour, and reject bodies over 4096 bytes.

@@ -273,7 +273,11 @@ function pitchedEachPreviousDay(
 
 type KnownSum = { known: number; missing: boolean };
 
-function countsBefore(row: EngineAppearance, asOf: AsOf, sameDayOrder: SameDayOrder): boolean {
+export function countsBefore(
+  row: EngineAppearance,
+  asOf: AsOf,
+  sameDayOrder: SameDayOrder,
+): boolean {
   if (asOf.gamePk !== undefined && row.gamePk === asOf.gamePk) {
     return false;
   }

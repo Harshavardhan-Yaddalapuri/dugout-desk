@@ -2,9 +2,11 @@ import {
   type AsOf,
   type AvailabilityState,
   type Confidence,
+  countsBefore,
   type EngineAppearance,
   evaluateAvailability,
   isShortRestStart,
+  type SameDayOrder,
   sampleConfidence,
 } from "./availability.js";
 import type { Rules } from "./defaults.js";
@@ -82,12 +84,18 @@ const STATE_RANK: Record<AvailabilityState, number> = {
   Down: 2,
 };
 
-export function boardRows(pitchers: readonly BoardPitcher[], asOf: AsOf, rules: Rules): BoardRow[] {
+export function boardRows(
+  pitchers: readonly BoardPitcher[],
+  asOf: AsOf,
+  rules: Rules,
+  options?: { sameDayOrder?: SameDayOrder },
+): BoardRow[] {
+  const sameDayOrder = options?.sameDayOrder ?? "conservative";
   const rows = pitchers
-    .filter((pitcher) => listed(pitcher, asOf.date, rules))
+    .filter((pitcher) => listed(pitcher, asOf, rules, sameDayOrder))
     .map((pitcher) => {
-      const appearances = pitcher.appearances.filter((row) => row.date <= asOf.date);
-      const availability = evaluateAvailability(appearances, asOf, rules);
+      const appearances = appearancesFor(pitcher.appearances, asOf, sameDayOrder);
+      const availability = evaluateAvailability(appearances, asOf, rules, { sameDayOrder });
       return {
         personId: pitcher.personId,
         name: pitcher.name,
@@ -122,15 +130,31 @@ export function boardRows(pitchers: readonly BoardPitcher[], asOf: AsOf, rules: 
   });
 }
 
-function listed(pitcher: BoardPitcher, asOfDate: string, rules: Rules): boolean {
+function appearancesFor(
+  appearances: readonly EngineAppearance[],
+  asOf: AsOf,
+  sameDayOrder: SameDayOrder,
+): EngineAppearance[] {
+  if (sameDayOrder === "strict") {
+    return appearances.filter((row) => countsBefore(row, asOf, "strict"));
+  }
+  return appearances.filter((row) => row.date <= asOf.date);
+}
+
+function listed(
+  pitcher: BoardPitcher,
+  asOf: AsOf,
+  rules: Rules,
+  sameDayOrder: SameDayOrder,
+): boolean {
   if (!pitcher.onActiveRoster) {
     return false;
   }
-  const lastStart = lastStartDate(pitcher.appearances.filter((row) => row.date <= asOfDate));
+  const lastStart = lastStartDate(appearancesFor(pitcher.appearances, asOf, sameDayOrder));
   if (lastStart === null) {
     return true;
   }
-  return isShortRestStart(lastStart, asOfDate, rules);
+  return isShortRestStart(lastStart, asOf.date, rules);
 }
 
 function lastStartDate(appearances: readonly EngineAppearance[]): string | null {

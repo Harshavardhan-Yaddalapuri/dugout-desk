@@ -161,7 +161,7 @@ The result carries `state`, `daysRest`, `lastAppearance`, the four window totals
 ```typescript
 parseRules(input: unknown): Rules
 assumptionLines(rules: Rules): string[]
-boardRows(pitchers: readonly BoardPitcher[], asOf: AsOf, rules: Rules): BoardRow[]
+boardRows(pitchers: readonly BoardPitcher[], asOf: AsOf, rules: Rules, options?: { sameDayOrder?: "conservative" | "strict" }): BoardRow[]
 ```
 
 `BoardPitcher` is `{ personId, name, onActiveRoster, seasonAppearances, appearances }`. `role` and `lastStartDate` are optional and unused. A starter is any appearance with `isStarter`, and `boardRows` lists that pitcher only when the last start is short rest. A pitcher with no start is listed. `parseRules` throws `RulesError` on a missing field and on an unknown key. The Next footer in `web/app/footer.tsx` renders `assumptionLines(defaultRules)` and the copyright file. `web/lib/files.ts` reads that file and `docs/glossary.md` from the repo root, one directory above `web/`.
@@ -176,7 +176,7 @@ gameDayHeader(clubId: number, games: readonly HeaderGame[]): HeaderView
 freshness({ generatedAt, now, scheduleHours?, rosterHours? }): Freshness
 ```
 
-`/board` loads the active roster and appearances through `StatsRepository`, then calls `boardRows` and `freshness`. The stamp is the latest `ingest_runs` row. `Freshness.banner` is null inside the windows. Past 2 hours it names the schedule. Past 3 hours it names the schedule and the roster. A starter is a pitcher with `isStarter` on an appearance on or before the as-of date. A starter is listed only on short rest. A start after the as-of date does not change who is listed.
+`/board` loads the active roster and appearances through `StatsRepository`, then calls `boardRows` and `freshness`. The stamp is the latest `ingest_runs` row. `Freshness.banner` is null inside the windows. Past 2 hours it names the schedule. Past 3 hours it names the schedule and the roster. A starter is a pitcher with `isStarter` on a counted appearance. A starter is listed only on short rest. The live board counts any start on or before the as-of date, including an unknown or equal same-day start. The scorecard passes `sameDayOrder: "strict"`, so membership uses `countsBefore`: a same-day start counts only when its start time is known and strictly earlier. A start after the as-of date does not change who is listed.
 
 ```typescript
 traceAppearances(pitcher: BoardPitcher, ids: readonly number[]): TraceHit[]
@@ -205,7 +205,7 @@ diffBoards({ today, previous, added, removed }): ChangeRow[]
 activeRosterDelta(previous, today, names): { added, removed }
 ```
 
-`previousClubDate` returns the latest club game before `today` whose status does not contain `postpon` or `cancel`. `diffBoards` puts a state improvement in `more` and a worsening in `less`. The reason is the rule text that was added or dropped. Roster adds and removes are `roster`, and those person ids are left out of the state buckets. `/board` renders the three lists above the table.
+`previousClubDate` returns the latest club game before `today` whose status does not contain `postpon` or `cancel`, and it skips `confidencePadding` games. It compares calendar dates, so a same-day game is not a previous date. `diffBoards` puts a state improvement in `more` and a worsening in `less`. The reason is the rule text that was added or dropped. Roster adds and removes are `roster`, and those person ids are left out of the state buckets. `/board` renders the three lists above the table.
 
 ## Scorecard
 
@@ -256,7 +256,7 @@ escapeText(value: string): string
 | 400 | The path is unknown, the note is not text, or the note is longer than 500 characters. These do not count toward the cap. |
 | 403 | `Origin` is present and is not `siteOrigin`. |
 | 413 | `content-length` is over 4096, or the stream exceeds 4096. |
-| 415 | `Content-Type` is not `application/json`. |
+| 415 | The media type, before `;`, is not exactly `application/json`. `application/json; charset=utf-8` is accepted. |
 | 429 | This client key already stored 10 reports in the past hour, or the process already stored 100. |
 
 `/admin/reports` lists the rows. `tokenMatches` uses `timingSafeEqual` on equal-length buffers. A missing, empty, wrong, or unset token is 404. The note is rendered as text.

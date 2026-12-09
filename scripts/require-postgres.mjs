@@ -4,7 +4,7 @@ const databaseUrl =
   process.env.DATABASE_URL ?? "postgresql://dugout:dugout@127.0.0.1:5432/dugout";
 
 function downMessage(url) {
-  return `Postgres is not accepting connections at ${url}.\nStart it with: docker compose up -d postgres\n`;
+  return `Postgres is not accepting connections at ${url}.\nStart it with: docker compose up -d postgres, or any local Postgres 16 with user and database dugout (for example apt).\n`;
 }
 
 let host = "127.0.0.1";

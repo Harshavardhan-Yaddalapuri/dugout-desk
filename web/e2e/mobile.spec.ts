@@ -21,7 +21,10 @@ test("the board is a compact list at 390px", async ({ page }) => {
     client: document.documentElement.clientWidth,
   }));
   expect(scroll.width).toBeLessThanOrEqual(scroll.client);
-  const small = await page.locator("a, button, input").evaluateAll((elements) =>
+  await page.locator("[data-card='2']").getByRole("button", { name: "Report" }).first().click();
+  const small = await page
+    .locator("a, button, input, label, select, textarea, summary, [role=button]")
+    .evaluateAll((elements) =>
     elements
       .filter((element) => element.getClientRects().length > 0)
       .map((element) => {

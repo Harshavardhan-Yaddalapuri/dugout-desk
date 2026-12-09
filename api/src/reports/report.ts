@@ -86,13 +86,18 @@ export function siteOrigin(request: { url: string; headers: Headers }): string {
   return `${proto}://${host}`;
 }
 
+function isJsonContentType(value: string): boolean {
+  const media = value.split(";")[0]?.trim().toLowerCase() ?? "";
+  return media === "application/json";
+}
+
 export async function readReportBody(request: {
   url: string;
   headers: Headers;
   body: ReadableStream<Uint8Array> | null;
 }): Promise<ReportBodyResult> {
   const contentType = request.headers.get("content-type") ?? "";
-  if (!contentType.toLowerCase().startsWith("application/json")) {
+  if (!isJsonContentType(contentType)) {
     return { ok: false, status: 415, error: "content type" };
   }
   const origin = request.headers.get("origin");

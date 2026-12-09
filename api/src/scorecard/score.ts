@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import type { StatsRepository } from "../repository/stats.js";
 import {
   type AvailabilityState,
+  countsBefore,
   evaluateAvailability,
   type RuleId,
 } from "../rules/availability.js";
@@ -82,7 +83,7 @@ export function scorePitcherGame(input: {
     gamePk: input.game.gamePk,
     startTimeUtc: input.game.startTimeUtc,
   };
-  const appearances = input.pitcher.appearances.filter((row) => row.date <= asOf.date);
+  const appearances = input.pitcher.appearances.filter((row) => countsBefore(row, asOf, "strict"));
   const availability = evaluateAvailability(appearances, asOf, input.rules, {
     sameDayOrder: "strict",
   });
@@ -116,7 +117,7 @@ export function scoreGame(input: {
     gamePk: input.game.gamePk,
     startTimeUtc: input.game.startTimeUtc,
   };
-  const rows = boardRows(input.pitchers, asOf, input.rules);
+  const rows = boardRows(input.pitchers, asOf, input.rules, { sameDayOrder: "strict" });
   return rows.map((row) => {
     const pitcher = input.pitchers.find((item) => item.personId === row.personId);
     if (!pitcher) {
@@ -254,7 +255,14 @@ export function rollup(
 }
 
 export function scorecardHeadline(report: ScorecardReport): string {
-  return `Down-call accuracy ${report.accuracy ?? "none"} on n = ${report.n} from ${report.from} to ${report.to} (${report.hits} hits, ${report.misses} misses).`;
+  const hits = countWord(report.hits, "hit", "hits");
+  const misses = countWord(report.misses, "miss", "misses");
+  const accuracy = report.accuracy ?? "none";
+  return `Down-call accuracy ${accuracy} on n = ${report.n} from ${report.from} to ${report.to} (${hits}, ${misses}).`;
+}
+
+function countWord(count: number, singular: string, plural: string): string {
+  return `${count} ${count === 1 ? singular : plural}`;
 }
 
 export function canonicalScorecard(report: ScorecardReport): string {

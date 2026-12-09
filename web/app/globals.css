@@ -18,7 +18,12 @@ main {
 
   a,
   button,
-  input {
+  input,
+  label,
+  select,
+  textarea,
+  summary,
+  [role="button"] {
     display: inline-flex;
     align-items: center;
     box-sizing: border-box;

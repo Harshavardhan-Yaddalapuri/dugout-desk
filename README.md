@@ -19,7 +19,7 @@ pnpm verify
 pnpm example
 ```
 
-`pnpm verify` typechecks, lints, runs the unit and Postgres tests, checks fixture size, proves that a broken type fails `tsc`, and checks that codegen is clean. `scripts/verify-offline.sh` stops immediately if Postgres is not accepting connections at `DATABASE_URL`, and prints `docker compose up -d postgres`.
+`pnpm verify` typechecks, lints, runs the unit and Postgres tests, checks fixture size, proves that a broken type fails `tsc`, and checks that codegen is clean. `scripts/verify-offline.sh` stops immediately if Postgres is not accepting connections at `DATABASE_URL`, and prints `docker compose up -d postgres`, or any local Postgres 16 with user and database dugout (for example apt).
 
 `pnpm example` runs one GraphQL query against the synthetic fixture set. It does not call the network.
 

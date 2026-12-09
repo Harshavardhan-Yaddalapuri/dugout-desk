@@ -10,7 +10,7 @@ Commits on the branch before that merge:
 - `6b25210` D05. Idempotent upsert of games, appearances, and pitches for a date.
 - `dcaec7d` D06. Dated roster stints, handedness, and migration `0002_roster_status`.
 - `f1466d8` D07. `pnpm integrity` fails the build on a planted bad fixture.
-- D08, this branch's backfill commit. `pnpm backfill`, `pnpm refresh`, `ingest_runs`, the fixture manifest, and the database size estimate.
+- `d2dd7f9` D08. `pnpm backfill`, `pnpm refresh`, `ingest_runs`, the fixture manifest, and the database size estimate.
 
 ## 2026-12-09 p0.2
 

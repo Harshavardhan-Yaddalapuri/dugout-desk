@@ -180,6 +180,25 @@ loadBoard(dir?: string): BoardFile
 
 `/board` calls `loadBoard`, `boardRows`, and `freshness` with `new Date().toISOString()` at the server boundary. `Freshness.banner` is null inside the windows. Past 2 hours it names the schedule. Past 3 hours it names the schedule and the roster.
 
+```typescript
+traceAppearances(pitcher: BoardPitcher, ids: readonly number[]): TraceHit[]
+```
+
+`TraceHit` carries `gamedayUrl` (`https://www.mlb.com/gameday/<gamePk>`) and `appUrl` (`/game/<gamePk>`). A missing id throws. The drawer is a client `<dialog>` opened from a numeric cell. `/game/[gamePk]` lists appearances from the board fixture and does not fetch MLB.
+
+```mermaid
+sequenceDiagram
+  participant browser
+  participant page as board page
+  participant rules
+  browser->>page: GET /board
+  page->>rules: boardRows then traceAppearances
+  rules-->>page: rows and hits
+  page-->>browser: table
+  browser->>browser: click a numeric cell
+  browser->>browser: dialog lists hits and gameday links
+```
+
 ## GraphQL
 
 Query fields: `health`, `dataVersion`, `teams`, `game(gamePk)`, `games(date)`. There is no mutation type.

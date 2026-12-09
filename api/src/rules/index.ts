@@ -15,3 +15,4 @@ export { type BoardPitcher, type BoardRole, type BoardRow, boardRows } from "./b
 export { defaultRules, parseRules, type Rules, RulesError } from "./defaults.js";
 export { type Freshness, freshness } from "./freshness.js";
 export { firstPitchLabel, gameDayHeader, type HeaderGame, type HeaderView } from "./header.js";
+export { type TraceHit, traceAppearances } from "./trace.js";

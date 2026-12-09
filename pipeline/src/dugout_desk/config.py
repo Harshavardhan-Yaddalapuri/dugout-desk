@@ -1,0 +1,9 @@
+RETROSHEET_REPO = "https://github.com/chadwickbureau/retrosheet"
+RETROSHEET_COMMIT = "ee82e50bad713c27df6ca12a81d206de4267e073"
+CHADWICK_REPO = "https://github.com/chadwickbureau/chadwick"
+CHADWICK_TAG = "v0.11.0"
+CHADWICK_COMMIT = "a78d07691f674f6b09e5f327eb6c9231b35b9872"
+LOAD_SEASONS = (2023, 2024, 2025)
+LOW_PA_THRESHOLD = 100
+REAL_PITCHES = frozenset("BCFHIKLMOPQRSTUXY")
+NON_PITCH_MARKERS = frozenset("AVN123+*.>")

@@ -1,0 +1,49 @@
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: dugout
+      POSTGRES_PASSWORD: dugout
+      POSTGRES_DB: dugout
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dugout -d dugout"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  pipeline:
+    build:
+      context: .
+      dockerfile: pipeline/Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ./pipeline/tests/fixtures:/fixtures:ro
+    command:
+      - dugout-ingest
+      - load
+      - --database-url
+      - postgresql://dugout:dugout@postgres:5432/dugout
+      - --fixture
+      - /fixtures
+
+  api:
+    build:
+      context: .
+      dockerfile: api/Dockerfile
+    depends_on:
+      pipeline:
+        condition: service_completed_successfully
+    environment:
+      DATABASE_URL: postgresql://dugout:dugout@postgres:5432/dugout
+      PORT: "4000"
+    ports:
+      - "4000:4000"
+
+volumes:
+  pgdata:

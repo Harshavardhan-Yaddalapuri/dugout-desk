@@ -1,0 +1,61 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: dugout
+          POSTGRES_PASSWORD: dugout
+          POSTGRES_DB: dugout
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U dugout -d dugout"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 30
+    env:
+      TEST_DATABASE_URL: postgresql://dugout:dugout@localhost:5432/dugout
+      DATABASE_URL: postgresql://dugout:dugout@localhost:5432/dugout
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: api/package-lock.json
+      - name: build chadwick
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends autoconf automake libtool pkg-config
+          git clone --depth 1 --branch v0.11.0 https://github.com/chadwickbureau/chadwick.git /tmp/chadwick
+          test "$(git -C /tmp/chadwick rev-parse HEAD)" = "a78d07691f674f6b09e5f327eb6c9231b35b9872"
+          cd /tmp/chadwick
+          autoreconf -fi
+          ./configure
+          make -j2
+          sudo make install
+          sudo ldconfig
+      - name: pipeline
+        working-directory: pipeline
+        run: |
+          python -m pip install -e ".[dev]"
+          ruff check .
+          pytest -q
+      - name: api
+        run: |
+          npm ci
+          npm run lint
+          npm run typecheck
+          npm test
+        working-directory: api

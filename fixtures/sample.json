@@ -1,0 +1,103 @@
+{
+  "dataVersion": "p0-sample",
+  "teams": [
+    {
+      "id": 1,
+      "abbreviation": "HOM",
+      "league": "AL",
+      "division": "ALE"
+    },
+    {
+      "id": 2,
+      "abbreviation": "AWY",
+      "league": "AL",
+      "division": "ALE"
+    }
+  ],
+  "people": [
+    {
+      "id": 10,
+      "fullName": "Home Starter",
+      "bats": "L",
+      "throws": "L",
+      "primaryPosition": "P",
+      "debut": "2023-04-01"
+    },
+    {
+      "id": 11,
+      "fullName": "Away Starter",
+      "bats": "R",
+      "throws": "R",
+      "primaryPosition": "P",
+      "debut": "2023-04-02"
+    }
+  ],
+  "games": [
+    {
+      "gamePk": 1001,
+      "officialDate": "2024-06-30",
+      "season": 2024,
+      "gameType": "R",
+      "homeTeamId": 1,
+      "awayTeamId": 2,
+      "startTimeUtc": "2024-06-30T17:00:00.000Z",
+      "venueId": 500,
+      "status": "Final",
+      "doubleheaderFlag": "Y",
+      "resumedFromPk": null
+    },
+    {
+      "gamePk": 1002,
+      "officialDate": "2024-06-30",
+      "season": 2024,
+      "gameType": "R",
+      "homeTeamId": 1,
+      "awayTeamId": 2,
+      "startTimeUtc": "2024-06-30T21:00:00.000Z",
+      "venueId": 500,
+      "status": "Final",
+      "doubleheaderFlag": "Y",
+      "resumedFromPk": null
+    }
+  ],
+  "appearances": [
+    {
+      "id": 1,
+      "gamePk": 1001,
+      "personId": 10,
+      "teamId": 1,
+      "sequence": 1,
+      "isStarter": true,
+      "innings": "5.0",
+      "battersFaced": 22,
+      "pitches": 88,
+      "runs": 3,
+      "earnedRuns": 3
+    }
+  ],
+  "rosterStints": [
+    {
+      "id": 1,
+      "personId": 10,
+      "teamId": 1,
+      "fromDate": "2024-03-28",
+      "toDate": null,
+      "rosterType": "active",
+      "position": "P"
+    }
+  ],
+  "pitches": [
+    {
+      "appearanceId": 1,
+      "pitchNumber": 1,
+      "isPitch": true,
+      "pitchType": "FF",
+      "velocity": "95.4",
+      "spinRate": 2400,
+      "zone": 5,
+      "result": "called_strike",
+      "balls": 0,
+      "strikes": 1
+    }
+  ]
+}

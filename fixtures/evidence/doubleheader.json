@@ -1,0 +1,78 @@
+{
+  "season": 2025,
+  "flagCounts": {
+    "N": 2403,
+    "S": 49,
+    "Y": 12
+  },
+  "split": {
+    "officialDate": "2025-04-06",
+    "games": [
+      {
+        "gamePk": 778443,
+        "officialDate": "2025-04-06",
+        "doubleHeader": "S",
+        "gameNumber": 1,
+        "status": "Final",
+        "home": {
+          "id": 111,
+          "name": "Boston Red Sox"
+        },
+        "away": {
+          "id": 138,
+          "name": "St. Louis Cardinals"
+        }
+      },
+      {
+        "gamePk": 778432,
+        "officialDate": "2025-04-06",
+        "doubleHeader": "S",
+        "gameNumber": 2,
+        "status": "Final",
+        "home": {
+          "id": 111,
+          "name": "Boston Red Sox"
+        },
+        "away": {
+          "id": 138,
+          "name": "St. Louis Cardinals"
+        }
+      }
+    ]
+  },
+  "straight": {
+    "officialDate": "2025-04-24",
+    "games": [
+      {
+        "gamePk": 778190,
+        "officialDate": "2025-04-24",
+        "doubleHeader": "Y",
+        "gameNumber": 1,
+        "status": "Final",
+        "home": {
+          "id": 118,
+          "name": "Kansas City Royals"
+        },
+        "away": {
+          "id": 115,
+          "name": "Colorado Rockies"
+        }
+      },
+      {
+        "gamePk": 778195,
+        "officialDate": "2025-04-24",
+        "doubleHeader": "Y",
+        "gameNumber": 2,
+        "status": "Final",
+        "home": {
+          "id": 118,
+          "name": "Kansas City Royals"
+        },
+        "away": {
+          "id": 115,
+          "name": "Colorado Rockies"
+        }
+      }
+    ]
+  }
+}

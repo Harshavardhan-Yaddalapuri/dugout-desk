@@ -1,0 +1,23 @@
+{
+  "name": "dugout-desk",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "packageManager": "pnpm@9.15.9",
+  "scripts": {
+    "typecheck": "pnpm -r --if-present typecheck",
+    "lint": "pnpm -r --if-present lint",
+    "test": "pnpm -r --if-present test",
+    "codegen": "pnpm --filter @dugout-desk/api codegen",
+    "verify": "pnpm typecheck && pnpm lint && pnpm test && pnpm fixtures:check && pnpm prove:broken-type && pnpm codegen:check",
+    "fixtures:check": "pnpm --filter @dugout-desk/api fixtures:check",
+    "fixtures:record": "pnpm --filter @dugout-desk/api fixtures:record",
+    "prove:broken-type": "pnpm --filter @dugout-desk/api prove:broken-type",
+    "codegen:check": "pnpm codegen && git diff --exit-code -- api/schema.graphql api/src/generated",
+    "migrate": "pnpm --filter @dugout-desk/api migrate",
+    "example": "pnpm --filter @dugout-desk/api example"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

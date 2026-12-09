@@ -94,11 +94,16 @@ test("three hundred board reads stay within the pool", async ({ request }) => {
   )("pg") as typeof import("pg");
   const databaseUrl =
     process.env.DATABASE_URL ?? "postgresql://dugout:dugout@127.0.0.1:5432/dugout";
-  const client = new Client({ connectionString: databaseUrl });
+  const client = new Client({
+    connectionString: databaseUrl,
+    application_name: "dugout-desk-soak",
+  });
   await client.connect();
   const connections = async () => {
     const result = await client.query<{ n: number }>(
-      "SELECT count(*)::int AS n FROM pg_stat_activity WHERE usename = 'dugout'",
+      `SELECT count(*)::int AS n FROM pg_stat_activity
+       WHERE usename = 'dugout'
+         AND application_name IN ('dugout-desk', 'dugout-desk-soak')`,
     );
     return result.rows[0]?.n ?? 0;
   };

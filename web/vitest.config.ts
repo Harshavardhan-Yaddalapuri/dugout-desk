@@ -5,7 +5,7 @@ export default defineConfig({
   resolve: {
     alias: {
       "@dugout-desk/api/rules": path.resolve(import.meta.dirname, "../api/src/rules/index.ts"),
-      "@dugout-desk/api/gameday": path.resolve(import.meta.dirname, "../api/src/gameday/schedule.ts"),
+      "@dugout-desk/api/gameday": path.resolve(import.meta.dirname, "../api/src/gameday/index.ts"),
     },
   },
   esbuild: {

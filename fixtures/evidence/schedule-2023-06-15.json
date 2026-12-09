@@ -1,0 +1,19 @@
+{
+  "date": "2023-06-15",
+  "gameCount": 10,
+  "game": {
+    "gamePk": 717753,
+    "officialDate": "2023-06-15",
+    "doubleHeader": "N",
+    "gameNumber": 1,
+    "status": "Final",
+    "home": {
+      "id": 110,
+      "name": "Baltimore Orioles"
+    },
+    "away": {
+      "id": 141,
+      "name": "Toronto Blue Jays"
+    }
+  }
+}

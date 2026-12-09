@@ -1,0 +1,72 @@
+const dns = require("node:dns");
+const net = require("node:net");
+
+function isLoopback(host) {
+  if (host === undefined || host === null || host === "") {
+    return true;
+  }
+  const name = String(host).replace(/^\[|\]$/g, "").split("%")[0];
+  return name === "127.0.0.1" || name === "localhost" || name === "::1" || name === "0.0.0.0";
+}
+
+function hostOf(args) {
+  const first = args[0];
+  if (typeof first === "number") {
+    return args[1] ?? "127.0.0.1";
+  }
+  if (typeof first === "string") {
+    return args[1] ?? "127.0.0.1";
+  }
+  if (first && typeof first === "object") {
+    return first.host ?? first.hostname ?? "127.0.0.1";
+  }
+  return "127.0.0.1";
+}
+
+function deny(host) {
+  const error = new Error(`network disabled: blocked connection to ${host}`);
+  error.code = "ENETUNREACH";
+  return error;
+}
+
+const origConnect = net.Socket.prototype.connect;
+net.Socket.prototype.connect = function connectBlocked(...args) {
+  const host = hostOf(args);
+  if (!isLoopback(host)) {
+    throw deny(host);
+  }
+  return origConnect.apply(this, args);
+};
+
+function wrapLookup(original) {
+  return function lookupBlocked(hostname, options, callback) {
+    let cb = callback;
+    let opts = options;
+    if (typeof options === "function") {
+      cb = options;
+      opts = undefined;
+    }
+    if (!isLoopback(hostname)) {
+      const error = deny(hostname);
+      if (typeof cb === "function") {
+        cb(error);
+        return;
+      }
+      throw error;
+    }
+    return original.call(dns, hostname, opts, cb);
+  };
+}
+
+dns.lookup = wrapLookup(dns.lookup);
+if (dns.promises && typeof dns.promises.lookup === "function") {
+  const origPromise = dns.promises.lookup.bind(dns.promises);
+  dns.promises.lookup = async (hostname, options) => {
+    if (!isLoopback(hostname)) {
+      throw deny(hostname);
+    }
+    return origPromise(hostname, options);
+  };
+}
+
+global.fetch = () => Promise.reject(new Error("network disabled: fetch"));

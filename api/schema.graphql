@@ -1,0 +1,35 @@
+type Game {
+  awayTeam: Team!
+  awayTeamId: Int!
+  doubleheaderFlag: String!
+  gamePk: Int!
+  gameType: String!
+  homeTeam: Team!
+  homeTeamId: Int!
+  officialDate: String!
+  resumedFromPk: Int
+  season: Int!
+  startTimeUtc: String
+  status: String!
+  venueId: Int
+}
+
+type Health {
+  dataVersion: String
+  status: String!
+}
+
+type Query {
+  dataVersion: String
+  game(gamePk: Int!): Game
+  games(date: String!): [Game!]!
+  health: Health!
+  teams: [Team!]!
+}
+
+type Team {
+  abbreviation: String!
+  division: String!
+  id: Int!
+  league: String!
+}

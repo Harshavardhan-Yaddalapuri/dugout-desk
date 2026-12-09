@@ -1,0 +1,272 @@
+import { createHash } from "node:crypto";
+import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import path from "node:path";
+import { MIN_REQUEST_INTERVAL_MS } from "../config.js";
+
+export class TimeoutError extends Error {
+  constructor() {
+    super("timeout");
+    this.name = "TimeoutError";
+  }
+}
+
+export class MlbGiveUpError extends Error {
+  readonly attempts: number;
+  readonly url: string;
+
+  constructor(url: string, attempts: number) {
+    super(`gave up after ${attempts} attempts for ${url}`);
+    this.name = "MlbGiveUpError";
+    this.attempts = attempts;
+    this.url = url;
+  }
+}
+
+export class CacheCorruptError extends Error {
+  readonly url: string;
+
+  constructor(url: string) {
+    super(`sha256 mismatch for cached response ${url}`);
+    this.name = "CacheCorruptError";
+    this.url = url;
+  }
+}
+
+export interface Clock {
+  now(): number;
+  sleep(ms: number): Promise<void>;
+}
+
+export interface HttpTransport {
+  request(input: {
+    url: string;
+    headers: Record<string, string>;
+  }): Promise<{ status: number; body: Uint8Array }>;
+}
+
+export type CachedBody = { status: number; body: Uint8Array };
+
+export interface CacheStore {
+  get(url: string): Promise<CachedBody | null>;
+  put(url: string, value: CachedBody, fetchedAt: string): Promise<void>;
+}
+
+export type LiveLog = {
+  url: string;
+  startedAt: string;
+  at: string;
+  status: number | "error";
+  bytes: number;
+};
+
+const BACKOFF_MS = [2000, 4000, 8000, 16000] as const;
+const MAX_RETRIES = 4;
+
+export class MlbClient {
+  private lastLiveAt: number | null = null;
+
+  constructor(
+    private readonly deps: {
+      transport: HttpTransport;
+      cache: CacheStore;
+      clock: Clock;
+      userAgent: string;
+      minIntervalMs?: number;
+      onLive?: (entry: LiveLog) => void;
+    },
+  ) {}
+
+  async get(url: string): Promise<CachedBody & { fromCache: boolean }> {
+    const cached = await this.deps.cache.get(url);
+    if (cached) {
+      return { ...cached, fromCache: true };
+    }
+    let attempt = 0;
+    while (true) {
+      const startedAtMs = await this.waitTurn();
+      try {
+        const response = await this.deps.transport.request({
+          url,
+          headers: {
+            accept: "application/json, text/plain;q=0.9",
+            "user-agent": this.deps.userAgent,
+          },
+        });
+        this.log(url, startedAtMs, response.status, response.body.byteLength);
+        if (response.status === 429 || response.status >= 500) {
+          await this.backoffOrGiveUp(url, attempt);
+          attempt += 1;
+          continue;
+        }
+        if (response.status >= 200 && response.status < 300) {
+          await this.deps.cache.put(url, response, new Date(this.deps.clock.now()).toISOString());
+        }
+        return { ...response, fromCache: false };
+      } catch (error) {
+        if (error instanceof MlbGiveUpError) {
+          throw error;
+        }
+        if (!isTimeout(error)) {
+          throw error;
+        }
+        this.log(url, startedAtMs, "error", 0);
+        await this.backoffOrGiveUp(url, attempt);
+        attempt += 1;
+      }
+    }
+  }
+
+  private async backoffOrGiveUp(url: string, attempt: number): Promise<void> {
+    if (attempt >= MAX_RETRIES) {
+      throw new MlbGiveUpError(url, attempt + 1);
+    }
+    const delay = BACKOFF_MS[attempt];
+    if (delay === undefined) {
+      throw new MlbGiveUpError(url, attempt + 1);
+    }
+    await this.deps.clock.sleep(delay);
+  }
+
+  private async waitTurn(): Promise<number> {
+    const minInterval = Math.max(
+      this.deps.minIntervalMs ?? MIN_REQUEST_INTERVAL_MS,
+      MIN_REQUEST_INTERVAL_MS,
+    );
+    if (this.lastLiveAt !== null) {
+      const elapsed = this.deps.clock.now() - this.lastLiveAt;
+      if (elapsed < minInterval) {
+        await this.deps.clock.sleep(minInterval - elapsed);
+      }
+    }
+    this.lastLiveAt = this.deps.clock.now();
+    return this.lastLiveAt;
+  }
+
+  private log(url: string, startedAtMs: number, status: number | "error", bytes: number): void {
+    this.deps.onLive?.({
+      url,
+      startedAt: new Date(startedAtMs).toISOString(),
+      at: new Date(this.deps.clock.now()).toISOString(),
+      status,
+      bytes,
+    });
+  }
+}
+
+export const systemClock: Clock = {
+  now: () => Date.now(),
+  sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+};
+
+type ManifestEntry = {
+  url: string;
+  fetched_at: string;
+  sha256: string;
+  bytes: number;
+  status: number;
+  file: string;
+};
+
+type DiskManifest = { entries: ManifestEntry[] };
+
+function isEnoent(error: unknown): boolean {
+  return typeof error === "object" && error !== null && "code" in error && error.code === "ENOENT";
+}
+
+export class DiskCache implements CacheStore {
+  constructor(private readonly root: string) {}
+
+  async get(url: string): Promise<CachedBody | null> {
+    const manifest = await this.readManifest();
+    const entry = manifest.entries.find((row) => row.url === url);
+    if (!entry) {
+      return null;
+    }
+    const full = path.join(this.root, entry.file);
+    let body: Buffer;
+    try {
+      body = await readFile(full);
+    } catch (error) {
+      if (isEnoent(error)) {
+        throw new Error(`missing cached body ${full}`);
+      }
+      throw error;
+    }
+    const sha256 = createHash("sha256").update(body).digest("hex");
+    if (sha256 !== entry.sha256 || body.byteLength !== entry.bytes) {
+      throw new CacheCorruptError(url);
+    }
+    return { status: entry.status, body: new Uint8Array(body) };
+  }
+
+  async put(url: string, value: CachedBody, fetchedAt: string): Promise<void> {
+    const file = path.join("bodies", createHash("sha256").update(url).digest("hex"));
+    const full = path.join(this.root, file);
+    await mkdir(path.dirname(full), { recursive: true });
+    const tmp = `${full}.tmp`;
+    await writeFile(tmp, value.body);
+    await rename(tmp, full);
+    const manifest = await this.readManifest();
+    const entries = manifest.entries.filter((row) => row.url !== url);
+    entries.push({
+      url,
+      fetched_at: fetchedAt,
+      sha256: createHash("sha256").update(value.body).digest("hex"),
+      bytes: value.body.byteLength,
+      status: value.status,
+      file,
+    });
+    const manifestPath = path.join(this.root, "manifest.json");
+    const manifestTmp = `${manifestPath}.tmp`;
+    await writeFile(manifestTmp, `${JSON.stringify({ entries }, null, 2)}\n`);
+    await rename(manifestTmp, manifestPath);
+  }
+
+  private async readManifest(): Promise<DiskManifest> {
+    try {
+      const text = await readFile(path.join(this.root, "manifest.json"), "utf8");
+      const parsed: unknown = JSON.parse(text);
+      if (!isRecord(parsed) || !Array.isArray(parsed.entries)) {
+        return { entries: [] };
+      }
+      return { entries: parsed.entries as ManifestEntry[] };
+    } catch (error) {
+      if (isEnoent(error)) {
+        return { entries: [] };
+      }
+      throw error;
+    }
+  }
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+function isTimeout(error: unknown): boolean {
+  return error instanceof TimeoutError || (error instanceof Error && error.name === "TimeoutError");
+}
+
+export function createFetchTransport(timeoutMs = 20000): HttpTransport {
+  return {
+    async request(input) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const response = await fetch(input.url, {
+          headers: input.headers,
+          signal: controller.signal,
+        });
+        const body = new Uint8Array(await response.arrayBuffer());
+        return { status: response.status, body };
+      } catch (error) {
+        if (controller.signal.aborted) {
+          throw new TimeoutError();
+        }
+        throw error;
+      } finally {
+        clearTimeout(timer);
+      }
+    },
+  };
+}

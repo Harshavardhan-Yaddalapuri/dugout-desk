@@ -1,0 +1,11 @@
+# dugout-desk recon. Live requests only. Response bodies stay in .cache/mlb.
+2026-12-09T14:04:04.449Z start 2026-12-09T14:04:04.503Z done 200 473 https://gdx.mlb.com/components/copyright.txt
+2026-12-09T14:04:05.450Z start 2026-12-09T14:04:05.494Z done 200 3228414 https://statsapi.mlb.com/api/v1/schedule?sportId=1&season=2025&gameType=R
+2026-12-09T14:04:06.450Z start 2026-12-09T14:04:06.591Z done 200 13379 https://statsapi.mlb.com/api/v1/schedule?sportId=1&date=2023-06-15
+2026-12-09T14:04:07.451Z start 2026-12-09T14:04:07.523Z done 200 177547 https://statsapi.mlb.com/api/v1/game/778443/boxscore
+2026-12-09T14:04:08.452Z start 2026-12-09T14:04:08.638Z done 200 980767 https://statsapi.mlb.com/api/v1.1/game/778443/feed/live
+2026-12-09T14:04:09.453Z start 2026-12-09T14:04:09.524Z done 200 7580 https://statsapi.mlb.com/api/v1/teams/111/roster?rosterType=active&date=2025-04-06
+2026-12-09T14:04:10.453Z start 2026-12-09T14:04:10.534Z done 200 12767 https://statsapi.mlb.com/api/v1/teams/111/roster?rosterType=40Man&date=2025-04-06
+2026-12-09T14:04:11.453Z start 2026-12-09T14:04:11.465Z done 200 1138 https://statsapi.mlb.com/api/v1/people/656794
+2026-12-09T14:04:12.453Z start 2026-12-09T14:04:12.460Z done 200 1206 https://statsapi.mlb.com/api/v1/people/608324
+2026-12-09T14:04:13.454Z start 2026-12-09T14:04:13.460Z done 200 1129 https://statsapi.mlb.com/api/v1/people/666165

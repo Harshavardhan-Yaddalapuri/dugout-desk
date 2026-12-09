@@ -1,0 +1,38 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: dugout
+          POSTGRES_PASSWORD: dugout
+          POSTGRES_DB: dugout
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U dugout -d dugout"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 30
+    env:
+      TEST_DATABASE_URL: postgresql://dugout:dugout@localhost:5432/dugout
+      DATABASE_URL: postgresql://dugout:dugout@localhost:5432/dugout
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: bash scripts/verify-offline.sh

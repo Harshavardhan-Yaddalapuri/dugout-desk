@@ -1,0 +1,60 @@
+{
+  "files": [
+    {
+      "path": "sample.json",
+      "url": "synthetic://p0/sample",
+      "fetched_at": "2026-12-09T00:00:00.000Z",
+      "sha256": "59230acd10192570cf5d179e80760287f7daee325e6b6d2e40e3c00bd0bada84",
+      "bytes": 1984,
+      "note": "synthetic domain dataset for repository tests"
+    },
+    {
+      "path": "evidence/copyright.txt",
+      "url": "https://gdx.mlb.com/components/copyright.txt",
+      "fetched_at": "2026-12-09T14:04:04.503Z",
+      "sha256": "0a31baa8710944d8906c1ca3c36409e166600363bfb56c684e6c20d8b38b7af6",
+      "bytes": 473,
+      "note": "usage notice body"
+    },
+    {
+      "path": "evidence/doubleheader.json",
+      "url": "https://statsapi.mlb.com/api/v1/schedule?sportId=1&season=2025&gameType=R",
+      "fetched_at": "2026-12-09T14:04:05.494Z",
+      "sha256": "c32b538e43bd4c69d246a899070229a8d4a780d5a7bff4eb204784f0cc82b2f9",
+      "bytes": 1577,
+      "note": "flag counts plus one split pair and one straight pair"
+    },
+    {
+      "path": "evidence/boxscore-pitcher.json",
+      "url": "https://statsapi.mlb.com/api/v1/game/778443/boxscore",
+      "fetched_at": "2026-12-09T14:04:07.523Z",
+      "sha256": "aa1785f3f27b630307690d83659a81016b2d6ada70988401b925ba991504116d",
+      "bytes": 167,
+      "note": "one pitcher line, pitch count and batters faced"
+    },
+    {
+      "path": "evidence/pitch.json",
+      "url": "https://statsapi.mlb.com/api/v1.1/game/778443/feed/live",
+      "fetched_at": "2026-12-09T14:04:08.638Z",
+      "sha256": "4d882e15f178df9604c5de5a2a2fa0aff6725bc3d2b036c90e58e6cbec2bec35",
+      "bytes": 189,
+      "note": "one pitch-level play event"
+    },
+    {
+      "path": "evidence/roster.json",
+      "url": "https://statsapi.mlb.com/api/v1/teams/111/roster?rosterType=40Man&date=2025-04-06",
+      "fetched_at": "2026-12-09T14:04:10.534Z",
+      "sha256": "289fb69622b862f0640d36b797686cfd170cf973d6d8ef2a62a2d2c2cf58dbef",
+      "bytes": 625,
+      "note": "one active roster row and one non-active row when present"
+    },
+    {
+      "path": "evidence/schedule-2023-06-15.json",
+      "url": "https://statsapi.mlb.com/api/v1/schedule?sportId=1&date=2023-06-15",
+      "fetched_at": "2026-12-09T14:04:06.591Z",
+      "sha256": "7f8adfb6549ee6c96f003fad036a995fa5065cb04034a5006df77b7b9fe81cd9",
+      "bytes": 331,
+      "note": "one game from the first season in the window"
+    }
+  ]
+}

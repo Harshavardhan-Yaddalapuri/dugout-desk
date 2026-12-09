@@ -1,0 +1,60 @@
+import type { Appearance, Game, Person, Pitch, RosterStint, Team } from "../domain/types.js";
+import { readDataset } from "../fixtures/dataset.js";
+import type { StatsRepository } from "./stats.js";
+
+export class FixtureRepository implements StatsRepository {
+  private readonly data: ReturnType<typeof readDataset>;
+
+  constructor(dir: string) {
+    this.data = readDataset(dir);
+  }
+
+  async ping(): Promise<"ok" | "down"> {
+    return "ok";
+  }
+
+  async dataVersion(): Promise<string | null> {
+    return this.data.dataVersion;
+  }
+
+  async listTeams(): Promise<Team[]> {
+    return [...this.data.teams].sort((a, b) => a.id - b.id);
+  }
+
+  async getPerson(id: number): Promise<Person | null> {
+    return this.data.people.find((person) => person.id === id) ?? null;
+  }
+
+  async getGame(gamePk: number): Promise<Game | null> {
+    return this.data.games.find((game) => game.gamePk === gamePk) ?? null;
+  }
+
+  async listGamesByDate(officialDate: string): Promise<Game[]> {
+    return this.data.games
+      .filter((game) => game.officialDate === officialDate)
+      .sort((a, b) => a.gamePk - b.gamePk);
+  }
+
+  async listAppearances(gamePk: number): Promise<Appearance[]> {
+    return this.data.appearances
+      .filter((row) => row.gamePk === gamePk)
+      .sort((a, b) => a.sequence - b.sequence);
+  }
+
+  async listRosterStints(teamId: number, onDate: string): Promise<RosterStint[]> {
+    return this.data.rosterStints
+      .filter(
+        (row) =>
+          row.teamId === teamId &&
+          row.fromDate <= onDate &&
+          (row.toDate === null || row.toDate >= onDate),
+      )
+      .sort((a, b) => a.personId - b.personId);
+  }
+
+  async listPitches(appearanceId: number): Promise<Pitch[]> {
+    return this.data.pitches
+      .filter((row) => row.appearanceId === appearanceId)
+      .sort((a, b) => a.pitchNumber - b.pitchNumber);
+  }
+}

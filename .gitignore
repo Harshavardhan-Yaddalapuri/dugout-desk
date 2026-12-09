@@ -1,0 +1,12 @@
+.agents/
+skills-lock.json
+.scratch/
+node_modules/
+dist/
+.env
+.cache/
+data/raw/
+*.log
+pgdata/
+.audit/
+coverage/

@@ -1,0 +1,33 @@
+{
+  "date": "2025-04-06",
+  "teamId": 111,
+  "statusCodes": [
+    "A",
+    "RM",
+    "D15",
+    "D60",
+    "D10"
+  ],
+  "active": {
+    "personId": 608324,
+    "fullName": "Alex Bregman",
+    "position": "3B",
+    "statusCode": "A",
+    "statusDescription": "Active",
+    "bats": "R",
+    "throws": "R",
+    "primaryPosition": "3B",
+    "debut": "2016-07-25"
+  },
+  "optioned": {
+    "personId": 666165,
+    "fullName": "Blake Sabol",
+    "position": "C",
+    "statusCode": "RM",
+    "statusDescription": "Reassigned to Minors",
+    "bats": "L",
+    "throws": "R",
+    "primaryPosition": "C",
+    "debut": "2023-03-30"
+  }
+}

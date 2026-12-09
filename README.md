@@ -37,7 +37,7 @@ pnpm integrity
 pnpm db:size
 ```
 
-`pnpm backfill` walks each date from `--from` through `--to`. A date whose schedule is not in `fixtures/ingest` or `.cache/mlb` is skipped. `--live` fetches the missing URLs through the rate-limited client. A date outside 2023-2025 is rejected.
+`pnpm backfill` walks each date from `--from` through `--to`. A date whose schedule is not in `fixtures/ingest` or `.cache/mlb` is skipped unless you pass `--live`. `--live` fetches a missing schedule or boxscore through the rate-limited client. A missing live feed is never fetched. A date outside 2023-2025 is rejected.
 
 `pnpm refresh` re-ingests the date you pass and the day before, when that day is inside the window. With no `--date`, it uses the latest schedule date in `fixtures/ingest`.
 

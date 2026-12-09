@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-09 D19
+
+- Playwright walks the board, the matchup grid, and the card with every non-local request aborted.
+- The test fails if the route handler sees an external request.
+
 ## 2026-12-09 D18
 
 - `/card` ranks the available relievers by the lowest mean shrunk rate against the nine hitters. Down arms are left off. Limited arms stay, with the state in the reason.

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { CacheStore, Clock, HttpTransport } from "../src/mlb/client.js";
 import { MlbClient } from "../src/mlb/client.js";
+import { scheduleByDateUrl, scheduleSeasonUrl } from "../src/mlb/endpoints.js";
 import { recordDate, SeasonWindowError } from "../src/mlb/record.js";
 
 class FakeClock implements Clock {
@@ -62,6 +63,9 @@ describe("fixture recorder", () => {
       },
     });
     await expect(recordDate("2015-04-01", client)).rejects.toBeInstanceOf(SeasonWindowError);
+    await expect(recordDate("2024-13-40", client)).rejects.toBeInstanceOf(SeasonWindowError);
+    expect(() => scheduleByDateUrl("2024-13-40")).toThrow(SeasonWindowError);
+    expect(() => scheduleSeasonUrl(2022)).toThrow(SeasonWindowError);
     expect(calls).toBe(0);
   });
 

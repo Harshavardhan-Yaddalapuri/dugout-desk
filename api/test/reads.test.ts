@@ -57,6 +57,21 @@ describe("graphql reads", () => {
     const result = await query('{ games(date: "nope") { gamePk } }');
     expect(result.errors?.[0]?.extensions?.code).toBe("BAD_INPUT");
   });
+
+  it("rejects a calendar-invalid or out-of-window date", async () => {
+    const invalid = await query('{ games(date: "2024-13-40") { gamePk } }');
+    const early = await query('{ games(date: "2022-06-01") { gamePk } }');
+    expect(invalid.errors?.[0]?.extensions?.code).toBe("BAD_INPUT");
+    expect(early.errors?.[0]?.extensions?.code).toBe("BAD_INPUT");
+  });
+});
+
+describe("data mode", () => {
+  it("treats an empty DATA_MODE as fixtures", async () => {
+    const { createRepository } = await import("../src/repository/create.js");
+    const repo = createRepository({ DATA_MODE: "", FIXTURES_DIR: defaultFixturesDir() });
+    expect(await repo.dataVersion()).toBe("p0-sample");
+  });
 });
 
 describe("frozen sdl", () => {

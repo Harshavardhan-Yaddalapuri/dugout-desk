@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-09 p0.1
+
+Fixes after the first independent check of tag `p0`. Tag `p0` is unchanged. Tag `p0.1` points at this merge.
+
+- Live `get()` calls share a queue, so overlapping calls still start at least 1000 ms apart.
+- Disk cache manifest writes use a lock and a unique temp file. A manifest whose `entries` field is not an array is an error and is left in place.
+- The offline socket block understands Node's array form of `socket.connect`. A public IP is refused. Local Postgres is not.
+- A truncated JSON body is not cached. HTTP 408 uses the same backoff as 429.
+- Recorder, URL builders, the client, and `games(date)` reject a date that is not a real day in 2023 through 2025.
+- An empty `DATA_MODE` selects fixtures.
+
 ## 2026-12-09
 
 Phase 0 (D01, D02, D03, D04) on branch `p0-foundations`. Tag `p0` points at the merge into `main`.

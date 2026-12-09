@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+  CacheCorruptError,
   type CacheStore,
   type Clock,
   DiskCache,
@@ -59,6 +60,31 @@ function clientFor(options: {
 }
 
 describe("mlb client", () => {
+  it("keeps live starts at least 1000 ms apart when gets overlap", async () => {
+    const clock = new FakeClock();
+    const calls: number[] = [];
+    const transport: HttpTransport = {
+      async request() {
+        calls.push(clock.now());
+        return { status: 200, body: new TextEncoder().encode('{"ok":true}') };
+      },
+    };
+    const client = clientFor({ clock, transport });
+    const urlC = "https://statsapi.mlb.com/api/v1/schedule?date=2025-04-06";
+    await client.get(URL_A);
+    await Promise.all([client.get(URL_B), client.get(urlC)]);
+    expect(calls).toHaveLength(3);
+    const ordered = [...calls].sort((left, right) => left - right);
+    const first = ordered[0];
+    const second = ordered[1];
+    const third = ordered[2];
+    if (first === undefined || second === undefined || third === undefined) {
+      throw new Error("expected three live starts");
+    }
+    expect(second - first).toBeGreaterThanOrEqual(1000);
+    expect(third - second).toBeGreaterThanOrEqual(1000);
+  });
+
   it("spaces consecutive live requests at least 1000 ms apart", async () => {
     const clock = new FakeClock();
     const calls: number[] = [];
@@ -123,6 +149,57 @@ describe("mlb client", () => {
     expect(clock.sleeps).toEqual([2000, 4000, 8000, 16000]);
   });
 
+  it("does not cache a truncated JSON body", async () => {
+    const clock = new FakeClock();
+    let calls = 0;
+    const transport: HttpTransport = {
+      async request() {
+        calls += 1;
+        return { status: 200, body: new TextEncoder().encode('{"dates":') };
+      },
+    };
+    const client = clientFor({ clock, transport });
+    await client.get(URL_A);
+    await client.get(URL_A);
+    expect(calls).toBe(2);
+  });
+
+  it("retries HTTP 408 on the same backoff schedule as 429", async () => {
+    const clock = new FakeClock();
+    const statuses = [408, 200];
+    let index = 0;
+    const transport: HttpTransport = {
+      async request() {
+        const status = statuses[index] ?? 200;
+        index += 1;
+        return { status, body: new TextEncoder().encode('{"ok":true}') };
+      },
+    };
+    const client = clientFor({ clock, transport });
+    const result = await client.get(URL_A);
+    expect(result.status).toBe(200);
+    expect(clock.sleeps).toEqual([2000]);
+  });
+
+  it("refuses a season or date outside the window before any request", async () => {
+    const clock = new FakeClock();
+    let calls = 0;
+    const transport: HttpTransport = {
+      async request() {
+        calls += 1;
+        return { status: 200, body: new TextEncoder().encode("{}") };
+      },
+    };
+    const client = clientFor({ clock, transport });
+    await expect(
+      client.get("https://statsapi.mlb.com/api/v1/schedule?sportId=1&season=2022&gameType=R"),
+    ).rejects.toThrow(/2022/);
+    await expect(
+      client.get("https://statsapi.mlb.com/api/v1/schedule?sportId=1&date=2024-13-40"),
+    ).rejects.toThrow(/2024-13-40/);
+    expect(calls).toBe(0);
+  });
+
   it("serves a repeated url from cache with zero further transport calls", async () => {
     const clock = new FakeClock();
     let calls = 0;
@@ -182,6 +259,38 @@ describe("mlb client", () => {
 });
 
 describe("disk cache", () => {
+  it("keeps both urls after concurrent puts", async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), "mlb-cache-race-"));
+    const cache = new DiskCache(dir);
+    const first = new TextEncoder().encode('{"a":1}');
+    const second = new TextEncoder().encode('{"b":2}');
+    await Promise.all([
+      cache.put(URL_A, { status: 200, body: first }, "2026-12-09T12:00:00.000Z"),
+      cache.put(URL_B, { status: 200, body: second }, "2026-12-09T12:00:01.000Z"),
+    ]);
+    const loadedA = await cache.get(URL_A);
+    const loadedB = await cache.get(URL_B);
+    expect(new TextDecoder().decode(loadedA?.body)).toBe('{"a":1}');
+    expect(new TextDecoder().decode(loadedB?.body)).toBe('{"b":2}');
+  });
+
+  it("refuses a manifest whose entries field is not an array", async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), "mlb-cache-bad-manifest-"));
+    const cache = new DiskCache(dir);
+    const manifestPath = path.join(dir, "manifest.json");
+    const original = `${JSON.stringify({ entries: { nope: true } })}\n`;
+    await writeFile(manifestPath, original);
+    await expect(cache.get(URL_A)).rejects.toBeInstanceOf(CacheCorruptError);
+    await expect(
+      cache.put(
+        URL_A,
+        { status: 200, body: new TextEncoder().encode("{}") },
+        "2026-12-09T12:00:00.000Z",
+      ),
+    ).rejects.toBeInstanceOf(CacheCorruptError);
+    expect(await readFile(manifestPath, "utf8")).toBe(original);
+  });
+
   it("rejects a body whose sha256 does not match the manifest", async () => {
     const dir = await mkdtemp(path.join(tmpdir(), "mlb-cache-bad-"));
     const cache = new DiskCache(dir);

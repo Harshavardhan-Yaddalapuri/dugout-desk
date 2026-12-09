@@ -9,16 +9,34 @@ function isLoopback(host) {
   return name === "127.0.0.1" || name === "localhost" || name === "::1" || name === "0.0.0.0";
 }
 
+function flattenConnectArgs(args) {
+  if (args.length === 1 && Array.isArray(args[0])) {
+    return flattenConnectArgs(args[0]);
+  }
+  return args;
+}
+
 function hostOf(args) {
-  const first = args[0];
+  const flat = flattenConnectArgs(args);
+  const first = flat[0];
   if (typeof first === "number") {
-    return args[1] ?? "127.0.0.1";
+    return typeof flat[1] === "string" && flat[1].length > 0 ? flat[1] : "127.0.0.1";
   }
   if (typeof first === "string") {
-    return args[1] ?? "127.0.0.1";
+    if (first.startsWith("/") || first.startsWith("\\\\")) {
+      return "127.0.0.1";
+    }
+    return first;
+  }
+  if (Array.isArray(first)) {
+    return hostOf(first);
   }
   if (first && typeof first === "object") {
-    return first.host ?? first.hostname ?? "127.0.0.1";
+    const host = first.host ?? first.hostname;
+    if (typeof host === "string" && host.length > 0) {
+      return host;
+    }
+    return "127.0.0.1";
   }
   return "127.0.0.1";
 }

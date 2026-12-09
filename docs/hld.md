@@ -17,7 +17,7 @@ Functional, for Phase 0:
 
 Non-functional:
 
-- At most one live request per second to `statsapi.mlb.com`, measured between request starts. Recon on 2026-12-09 observed a minimum start gap of 1000 ms across 10 requests.
+- At most one live request per second to `statsapi.mlb.com`, measured between request starts. Overlapping `get()` calls share one queue, so two starts are still at least 1000 ms apart. Recon on 2026-12-09 observed a minimum start gap of 1000 ms across 10 requests.
 - Backoff of 2 s, 4 s, 8 s, then 16 s, then give up.
 - Committed fixtures are at most 20 KB. Raw responses stay in `.cache/mlb/`.
 - A bullpen board p95 under 150 ms is a later target. Phase 0 does not serve that board.

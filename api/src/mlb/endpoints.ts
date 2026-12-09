@@ -1,10 +1,14 @@
+import { assertCalendarDate, assertSeasonYear } from "./window.js";
+
 export const COPYRIGHT_URL = "https://gdx.mlb.com/components/copyright.txt";
 
 export function scheduleByDateUrl(date: string): string {
+  assertCalendarDate(date);
   return `https://statsapi.mlb.com/api/v1/schedule?sportId=1&date=${date}`;
 }
 
 export function scheduleSeasonUrl(season: number): string {
+  assertSeasonYear(season);
   return `https://statsapi.mlb.com/api/v1/schedule?sportId=1&season=${season}&gameType=R`;
 }
 
@@ -17,6 +21,7 @@ export function liveFeedUrl(gamePk: number): string {
 }
 
 export function rosterUrl(teamId: number, date: string, rosterType: "active" | "40Man"): string {
+  assertCalendarDate(date);
   return `https://statsapi.mlb.com/api/v1/teams/${teamId}/roster?rosterType=${rosterType}&date=${date}`;
 }
 

@@ -5,7 +5,8 @@ import { PostgresRepository } from "./postgres.js";
 import type { StatsRepository } from "./stats.js";
 
 export function createRepository(env: NodeJS.ProcessEnv = process.env): StatsRepository {
-  const mode = env.DATA_MODE ?? "fixtures";
+  const requested = env.DATA_MODE ?? "fixtures";
+  const mode = requested.trim() === "" ? "fixtures" : requested.trim();
   if (mode === "fixtures") {
     return new FixtureRepository(env.FIXTURES_DIR ?? defaultFixturesDir());
   }

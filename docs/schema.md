@@ -1,6 +1,6 @@
 # Schema
 
-Generated from `db/migrations/0001_init.up.sql`. `0001_init.down.sql` drops these tables in reverse dependency order. `schema_migrations` is the runner's bookkeeping table and is not part of the model.
+Generated from `db/migrations/0001_init.up.sql`. That SQL file is the source of truth for CHECK constraints and foreign keys. `api/src/db/schema.ts` maps the columns and indexes the query code uses. It does not restate those checks or foreign keys. `0001_init.down.sql` drops these tables in reverse dependency order. `schema_migrations` is the runner's bookkeeping table and is not part of the model.
 
 `games.season` is checked to 2023 through 2025. That is the product window. Person ids and team ids are the feed's ids. An appearance is unique per `(game_pk, person_id)`.
 

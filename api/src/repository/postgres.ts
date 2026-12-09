@@ -2,6 +2,7 @@ import { and, asc, eq, gte, isNull, lte, max, or } from "drizzle-orm";
 import type pg from "pg";
 import { createDatabase, mapDatabaseError, ping } from "../db/client.js";
 import { appearances, games, people, pitches, rosterStints, teams } from "../db/schema.js";
+import { optionState } from "../domain/option.js";
 import type { Appearance, Game, Hand, Person, Pitch, RosterStint, Team } from "../domain/types.js";
 import type { StatsRepository } from "./stats.js";
 
@@ -118,6 +119,7 @@ export class PostgresRepository implements StatsRepository {
         position: row.position,
         statusCode: row.statusCode,
         statusDescription: row.statusDescription,
+        optionState: optionState(row.statusCode),
       }));
     });
   }

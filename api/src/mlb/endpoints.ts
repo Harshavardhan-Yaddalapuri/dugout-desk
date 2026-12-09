@@ -13,6 +13,11 @@ export function scheduleSeasonUrl(season: number): string {
   return `https://statsapi.mlb.com/api/v1/schedule?sportId=1&season=${season}&gameType=R`;
 }
 
+export function teamsSeasonUrl(season: number): string {
+  assertSeasonYear(season);
+  return `https://statsapi.mlb.com/api/v1/teams?sportId=1&season=${season}`;
+}
+
 export function boxscoreUrl(gamePk: number): string {
   return `https://statsapi.mlb.com/api/v1/game/${gamePk}/boxscore`;
 }

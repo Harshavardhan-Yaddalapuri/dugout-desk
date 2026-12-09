@@ -34,6 +34,7 @@ export type IngestBatch = {
   games: Game[];
   appearances: AppearanceWrite[];
   pitches: PitchWrite[];
+  gamesWithKnownPitches: number[];
 };
 
 export type RosterSync = {

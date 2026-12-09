@@ -1,21 +1,22 @@
 {
-  "method": "Load four regular-season games from boxscores and live feeds. pg_total_relation_size of every public table, indexes included, after each game. Marginal bytes per game is the mean of the three steps. Estimate is the one-game total plus that marginal times the remaining regular-season games counted from the 2023, 2024, and 2025 schedules. Neon free tier is 1 GB. The one-game total includes the first pages of empty tables, so it is not multiplied by itself.",
+  "method": "Load four regular-season games from boxscores and live feeds. pg_total_relation_size of every public table, indexes included, after each game. roster_snapshots was added later and is 16384 bytes, included in each total. Marginal bytes per game stay the same. Estimate is the first total plus the mean step times the remaining regular-season games. Neon free tier is 1 GB.",
   "tables": {
     "appearances": 40960,
     "games": 49152,
     "ingest_runs": 32768,
     "people": 32768,
     "pitches": 212992,
+    "roster_snapshots": 16384,
     "roster_stints": 24576,
     "schema_migrations": 32768,
     "teams": 32768
   },
   "pitchesStored": 1566,
   "bytesAfterEachGame": [
-    352256,
-    393216,
-    425984,
-    458752
+    368640,
+    409600,
+    442368,
+    475136
   ],
   "marginalBytes": [
     40960,
@@ -23,10 +24,10 @@
     32768
   ],
   "sampleGames": 4,
-  "sampleBytes": 458752,
+  "sampleBytes": 475136,
   "bytesPerGame": 35498.666666666664,
   "seasonGames": 7409,
-  "estimatedBytes": 263326378.66666666,
-  "percentOf1Gb": 24.52418009440104,
+  "estimatedBytes": 263342762.66666666,
+  "percentOf1Gb": 24.52570597330729,
   "pitchesIncluded": true
 }

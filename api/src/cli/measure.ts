@@ -6,7 +6,7 @@ import { type ParsedGame, parseBoxscore, parseLiveFeed, parseSchedule } from "..
 import { estimateSize } from "../ingest/size.js";
 import { isRecord } from "../json.js";
 import type { LiveLog } from "../mlb/client.js";
-import { scheduleSeasonUrl } from "../mlb/endpoints.js";
+import { boxscoreUrl, liveFeedUrl, scheduleSeasonUrl, teamsSeasonUrl } from "../mlb/endpoints.js";
 import { repoRoot } from "../paths.js";
 import { PostgresWriter } from "../repository/postgres-writer.js";
 import { requireDatabaseUrl } from "./args.js";
@@ -46,8 +46,8 @@ try {
     if (!sample) {
       throw new Error(`game ${gamePk} was not in the season schedules`);
     }
-    const box = await client.get(`https://statsapi.mlb.com/api/v1/game/${gamePk}/boxscore`);
-    const feed = await client.get(`https://statsapi.mlb.com/api/v1.1/game/${gamePk}/feed/live`);
+    const box = await client.get(boxscoreUrl(gamePk));
+    const feed = await client.get(liveFeedUrl(gamePk));
     const boxscore = parseBoxscore(box.body);
     const pitches = parseLiveFeed(feed.body);
     pitchRows += pitches.length;
@@ -65,9 +65,7 @@ try {
       }
     }
     if (!teams.has(sample.home.id) || !teams.has(sample.away.id)) {
-      const directory = await client.get(
-        "https://statsapi.mlb.com/api/v1/teams?sportId=1&season=2025",
-      );
+      const directory = await client.get(teamsSeasonUrl(2025));
       fillTeams(directory.body, teams, [sample.home.id, sample.away.id]);
     }
     await writer.writeBatch({
@@ -108,6 +106,7 @@ try {
         earnedRuns: row.earnedRuns,
       })),
       pitches: pitches.map((pitch) => ({ gamePk: sample.gamePk, ...pitch })),
+      gamesWithKnownPitches: [sample.gamePk],
     });
     sizes.push(await totalBytes(pool));
     console.log(`after ${sizes.length} game(s): ${sizes[sizes.length - 1]} bytes`);

@@ -12,7 +12,10 @@ import type {
 } from "./writer.js";
 
 export class PostgresWriter implements StatsWriter {
-  constructor(private readonly pool: pg.Pool) {}
+  constructor(
+    private readonly pool: pg.Pool,
+    private readonly hooks: { beforeReplaceStints?: () => Promise<void> } = {},
+  ) {}
 
   async writeBatch(batch: IngestBatch): Promise<{ pitchesUnmatched: number }> {
     const client = await this.pool.connect();
@@ -42,8 +45,12 @@ export class PostgresWriter implements StatsWriter {
       for (const row of batch.appearances) {
         await upsertAppearance(client, row);
       }
+      const knownPitches = new Set(batch.gamesWithKnownPitches);
       const grouped = new Map<string, PitchWrite[]>();
       for (const row of batch.appearances) {
+        if (!knownPitches.has(row.gamePk)) {
+          continue;
+        }
         grouped.set(`${row.gamePk}:${row.personId}`, []);
       }
       let pitchesUnmatched = 0;
@@ -73,6 +80,11 @@ export class PostgresWriter implements StatsWriter {
     const client = await this.pool.connect();
     try {
       await client.query("BEGIN");
+      await client.query(
+        `SELECT pg_advisory_xact_lock(hashtext('roster:' || $1::text || ':' || $2)),
+                pg_advisory_xact_lock(hashtext('roster-type:' || $2))`,
+        [String(input.snapshot.teamId), input.snapshot.rosterType],
+      );
       await upsertTeam(client, input.team);
       for (const person of input.people) {
         await upsertPerson(client, person);
@@ -102,6 +114,9 @@ export class PostgresWriter implements StatsWriter {
          WHERE roster_type = $1`,
         [input.snapshot.rosterType],
       );
+      if (this.hooks.beforeReplaceStints) {
+        await this.hooks.beforeReplaceStints();
+      }
       const next = stintsFromHistory(
         loaded.rows.map((row) => ({
           teamId: row.team_id,

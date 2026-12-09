@@ -61,7 +61,7 @@ Postgres in Compose is `postgresql://dugout:dugout@127.0.0.1:5432/dugout`. The t
 - `docs/lld.md` for modules and the GraphQL contract
 - `docs/schema.md` for the tables
 - `docs/data-notes.md` for what the 2023 through 2025 feed actually returned
-- `tasks/` for D01 through D04
+- `tasks/` for D01 through D08
 
 ## Adapter seam
 

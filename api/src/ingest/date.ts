@@ -2,6 +2,7 @@ import type { Game, Person, Team } from "../domain/types.js";
 import type { MlbClient } from "../mlb/client.js";
 import { boxscoreUrl, liveFeedUrl, scheduleByDateUrl } from "../mlb/endpoints.js";
 import { assertSeasonDate } from "../mlb/record.js";
+import { assertCalendarDate, SeasonWindowError } from "../mlb/window.js";
 import type {
   AppearanceWrite,
   IngestBatch,
@@ -17,11 +18,50 @@ import {
   parseSchedule,
 } from "./parse.js";
 
+export function dayBefore(isoDate: string): string {
+  return shiftDate(isoDate, -1);
+}
+
+export function dayAfter(isoDate: string): string {
+  return shiftDate(isoDate, 1);
+}
+
+export function eachDate(from: string, to: string): string[] {
+  assertCalendarDate(from);
+  assertCalendarDate(to);
+  if (from > to) {
+    throw new SeasonWindowError(from);
+  }
+  const dates: string[] = [];
+  let cursor = from;
+  while (cursor <= to) {
+    dates.push(cursor);
+    cursor = dayAfter(cursor);
+  }
+  return dates;
+}
+
+function shiftDate(isoDate: string, days: number): string {
+  const year = Number(isoDate.slice(0, 4));
+  const month = Number(isoDate.slice(5, 7));
+  const day = Number(isoDate.slice(8, 10));
+  const utc = new Date(Date.UTC(year, month - 1, day));
+  utc.setUTCDate(utc.getUTCDate() + days);
+  return utc.toISOString().slice(0, 10);
+}
+
 export async function ingestDate(
   date: string,
   client: MlbClient,
   writer: StatsWriter,
-): Promise<{ games: number; appearances: number; pitches: number; feedsMissing: number }> {
+  options?: { live?: boolean },
+): Promise<{
+  games: number;
+  appearances: number;
+  pitches: number;
+  feedsMissing: number;
+  boxscoresMissing: number;
+}> {
   assertSeasonDate(date);
   const schedule = await client.get(scheduleByDateUrl(date));
   const parsedGames = parseSchedule(schedule.body);
@@ -30,14 +70,21 @@ export async function ingestDate(
   const games: Game[] = [];
   const appearances: AppearanceWrite[] = [];
   const pitches: PitchWrite[] = [];
+  const gamesWithKnownPitches: number[] = [];
   let feedsMissing = 0;
+  let boxscoresMissing = 0;
 
   for (const parsed of parsedGames) {
-    const box = await client.get(boxscoreUrl(parsed.gamePk));
-    const boxscore =
-      box.status >= 200 && box.status < 300
-        ? parseBoxscore(box.body)
-        : { teams: [], appearances: [] };
+    const cachedBox = await client.peek(boxscoreUrl(parsed.gamePk));
+    let box = cachedBox;
+    if (!box && options?.live) {
+      box = await client.get(boxscoreUrl(parsed.gamePk));
+    }
+    if (!box || box.status < 200 || box.status >= 300) {
+      boxscoresMissing += 1;
+      continue;
+    }
+    const boxscore = parseBoxscore(box.body);
     mergeTeam(teams, parsed.away);
     mergeTeam(teams, parsed.home);
     for (const team of boxscore.teams) {
@@ -60,6 +107,7 @@ export async function ingestDate(
     }
     const feed = await client.peek(liveFeedUrl(parsed.gamePk));
     if (feed && feed.status >= 200 && feed.status < 300) {
+      gamesWithKnownPitches.push(parsed.gamePk);
       for (const pitch of parseLiveFeed(feed.body)) {
         pitches.push({ gamePk: parsed.gamePk, ...pitch });
       }
@@ -89,6 +137,7 @@ export async function ingestDate(
     games,
     appearances,
     pitches,
+    gamesWithKnownPitches,
   };
   await writer.writeBatch(batch);
   return {
@@ -96,6 +145,7 @@ export async function ingestDate(
     appearances: appearances.length,
     pitches: pitches.length,
     feedsMissing,
+    boxscoresMissing,
   };
 }
 

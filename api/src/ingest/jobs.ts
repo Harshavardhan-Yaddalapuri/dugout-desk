@@ -4,8 +4,7 @@ import { scheduleByDateUrl } from "../mlb/endpoints.js";
 import { assertSeasonDate } from "../mlb/record.js";
 import { assertCalendarDate } from "../mlb/window.js";
 import type { StatsWriter } from "../repository/writer.js";
-import { ingestDate } from "./date.js";
-import { dayBefore, eachDate } from "./dates.js";
+import { dayBefore, eachDate, ingestDate } from "./date.js";
 
 export type SeasonCount = { games: number; appearances: number; pitches: number };
 
@@ -121,6 +120,6 @@ async function loadDate(
   if (!cached && !input.live) {
     return false;
   }
-  await ingestDate(date, input.client, input.writer);
+  await ingestDate(date, input.client, input.writer, { live: input.live });
   return true;
 }

@@ -15,6 +15,7 @@ erDiagram
   people ||--o{ roster_stints : "person_id"
   teams ||--o{ roster_stints : "team_id"
   appearances ||--o{ pitches : "appearance_id"
+  teams ||--o{ roster_snapshots : "team_id"
   ingest_runs
 ```
 
@@ -124,7 +125,7 @@ Added in `0003_ingest_runs`. One row per successful backfill or refresh.
 
 There is no secondary index. The freshness check reads `max(finished_at)`. `ingestRuns` in `api/src/db/schema.ts` is the Drizzle model. `PostgresWriter.recordRun` inserts the row with SQL.
 
-`roster_stints` also has `roster_stints_no_overlap`, a `gist` exclusion on `(person_id, roster_type, daterange(from_date, to_date))`, from `0004_integrity`. `appearances.pitches`, `batters_faced`, `runs`, and `earned_runs` must be null or at least 0. The same is true of `pitches.spin_rate`, `zone`, `balls`, and `strikes`.
+`roster_stints` also has `roster_stints_no_overlap`, a `gist` exclusion on `person_id`, `roster_type`, and `daterange(from_date, COALESCE(to_date, 'infinity'::date), '[]')`, from `0004_integrity`. `appearances.pitches`, `batters_faced`, `runs`, and `earned_runs` must be null or at least 0. The same is true of `pitches.spin_rate`, `zone`, `balls`, and `strikes`.
 
 ## roster_snapshots
 

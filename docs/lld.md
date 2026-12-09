@@ -10,7 +10,7 @@ get(url: string): Promise<{ status: number; body: Uint8Array; fromCache: boolean
 
 It takes a `Clock`, an `HttpTransport`, and a `CacheStore`. Live calls run one at a time on an in-process queue, so overlapping `get()` calls still start at least 1000 ms apart. Status 408, 429, or 5xx, and `TimeoutError`, sleep 2000, 4000, 8000, then 16000 ms. The fifth failure throws `MlbGiveUpError`. A 2xx body is stored only when it is valid JSON, or when it is not a JSON document at all (the usage notice is text). A truncated JSON document is not stored. Any other status is returned and not stored. A cache hit does not call the transport and does not sleep. A URL with `season` or `date` outside a real calendar day in 2023 through 2025 is rejected before the cache and the network.
 
-`DiskCache` writes `.cache/mlb/manifest.json` and a body file named by the SHA-256 of the URL. `put` holds an in-process lock, writes a unique temp file, and renames it. `get` returns null on a miss and throws `CacheCorruptError` when the body hash does not match the manifest, or when `entries` is not an array. A corrupt manifest is not rewritten.
+`DiskCache` writes `.cache/mlb/manifest.json` and a body file named by the SHA-256 of the URL. `put` holds an in-process lock, writes a unique temp file, and renames it. `get` returns null on a miss. A body whose hash does not match its manifest entry throws `CacheCorruptError` with scope `entry`. `MlbClient.get` treats that as a miss, refetches, and the next successful `put` replaces the entry. A manifest whose `entries` field is not an array throws `CacheCorruptError` with scope `manifest`, and the client does not rewrite it. `put` reads that manifest before it writes a body file. New bodies are stored under their content hash, so a failed manifest write leaves the previous body and hash in place.
 
 `recordDate(date, client)` in `api/src/mlb/record.ts` refuses a date that is not a real day in 2023 through 2025 with `SeasonWindowError` before any request. The schedule URL builders apply the same check. Otherwise it fetches the day's schedule, then the first game's box score, live feed, and active roster, all through `MlbClient`. `pnpm fixtures:record --date YYYY-MM-DD` points that at `DiskCache`. It does not write `fixtures/`.
 
@@ -47,7 +47,7 @@ sequenceDiagram
   alt miss
     client->>mlb: one request, after the spacing wait
     mlb-->>client: status and body
-    client->>cache: put on 2xx
+    client->>cache: put on 2xx only when the body is valid JSON
   else hit
     cache-->>client: body, zero transport calls
   end

@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, writeFile } from "node:fs/promises";
+import { chmod, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
@@ -259,6 +259,147 @@ describe("mlb client", () => {
 });
 
 describe("disk cache", () => {
+  it("keeps the previous body when a manifest write fails mid-put", async () => {
+    if (typeof process.getuid === "function" && process.getuid() === 0) {
+      return;
+    }
+    const dir = await mkdtemp(path.join(tmpdir(), "probe-midput-"));
+    const cache = new DiskCache(dir);
+    const url = "https://statsapi.mlb.com/api/v1/schedule?sportId=1&date=2024-06-30";
+    await cache.put(
+      url,
+      { status: 200, body: new TextEncoder().encode('{"generation":1}') },
+      "2024-06-30T00:00:00.000Z",
+    );
+    await chmod(dir, 0o555);
+    try {
+      await cache.put(
+        url,
+        { status: 200, body: new TextEncoder().encode('{"generation":2}') },
+        "2024-06-30T00:00:01.000Z",
+      );
+    } catch {
+      // the denied manifest write is the failure under test
+    } finally {
+      await chmod(dir, 0o755);
+    }
+    const loaded = await cache.get(url);
+    expect(new TextDecoder().decode(loaded?.body)).toBe('{"generation":1}');
+  });
+
+  it("keeps the previous body when the manifest writer throws", async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), "probe-manifest-throw-"));
+    let writes = 0;
+    const cache = new DiskCache(dir, {
+      writeManifest: async (manifestPath, contents) => {
+        writes += 1;
+        if (writes > 1) {
+          throw new Error("manifest failed");
+        }
+        const tmp = `${manifestPath}.hook.tmp`;
+        await writeFile(tmp, contents);
+        const { rename } = await import("node:fs/promises");
+        await rename(tmp, manifestPath);
+      },
+    });
+    const url = "https://statsapi.mlb.com/api/v1/schedule?sportId=1&date=2024-06-30";
+    const first = new TextEncoder().encode('{"generation":1}');
+    await cache.put(url, { status: 200, body: first }, "2024-06-30T00:00:00.000Z");
+    await expect(
+      cache.put(
+        url,
+        { status: 200, body: new TextEncoder().encode('{"generation":2}') },
+        "2024-06-30T00:00:01.000Z",
+      ),
+    ).rejects.toThrow(/manifest failed/);
+    const loaded = await cache.get(url);
+    expect(new TextDecoder().decode(loaded?.body)).toBe('{"generation":1}');
+  });
+
+  it("refetches and repairs one corrupt cache entry", async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), "mlb-cache-repair-"));
+    const cache = new DiskCache(dir);
+    const body = new TextEncoder().encode('{"generation":1}');
+    await cache.put(URL_A, { status: 200, body }, "2024-06-30T00:00:00.000Z");
+    const manifest = JSON.parse(await readFile(path.join(dir, "manifest.json"), "utf8")) as {
+      entries: { file: string }[];
+    };
+    const file = manifest.entries[0]?.file;
+    if (!file) {
+      throw new Error("missing cache body path");
+    }
+    await writeFile(path.join(dir, file), new TextEncoder().encode('{"generation":9}'));
+    let calls = 0;
+    const client = new MlbClient({
+      cache,
+      clock: new FakeClock(),
+      userAgent: "test",
+      transport: {
+        async request() {
+          calls += 1;
+          return {
+            status: 200,
+            body: new TextEncoder().encode('{"generation":2}'),
+            contentType: "application/json",
+          };
+        },
+      },
+    });
+    const repaired = await client.get(URL_A);
+    expect(calls).toBe(1);
+    expect(repaired.fromCache).toBe(false);
+    expect(new TextDecoder().decode(repaired.body)).toBe('{"generation":2}');
+    const again = await client.get(URL_A);
+    expect(calls).toBe(1);
+    expect(again.fromCache).toBe(true);
+    expect(new TextDecoder().decode(again.body)).toBe('{"generation":2}');
+  });
+
+  it("does not cache an empty body or a truncated JSON string", async () => {
+    const clock = new FakeClock();
+    const bodies = ["", '"abc'];
+    for (const text of bodies) {
+      let calls = 0;
+      const client = clientFor({
+        clock,
+        transport: {
+          async request() {
+            calls += 1;
+            return {
+              status: 200,
+              body: new TextEncoder().encode(text),
+              contentType: "application/json",
+            };
+          },
+        },
+      });
+      const url = `${URL_A}&n=${encodeURIComponent(text)}`;
+      await client.get(url);
+      await client.get(url);
+      expect(calls).toBe(2);
+    }
+  });
+
+  it("caches the text/plain usage notice", async () => {
+    const clock = new FakeClock();
+    let calls = 0;
+    const notice = await readFile(
+      path.join(path.resolve(import.meta.dirname, "../../fixtures/evidence/copyright.txt")),
+    );
+    const client = clientFor({
+      clock,
+      transport: {
+        async request() {
+          calls += 1;
+          return { status: 200, body: new Uint8Array(notice), contentType: "text/plain" };
+        },
+      },
+    });
+    await client.get("https://gdx.mlb.com/components/copyright.txt");
+    await client.get("https://gdx.mlb.com/components/copyright.txt");
+    expect(calls).toBe(1);
+  });
+
   it("keeps both urls after concurrent puts", async () => {
     const dir = await mkdtemp(path.join(tmpdir(), "mlb-cache-race-"));
     const cache = new DiskCache(dir);

@@ -50,8 +50,8 @@ Every read goes through `StatsRepository`. `FixtureRepository` is the default (`
 Fetched from `https://gdx.mlb.com/components/copyright.txt` on 2026-12-09. The same text is `fixtures/evidence/copyright.txt`. The app footer will carry it when there is a UI.
 
 ```
-The accounts, descriptions, data and presentation in the referring page (the "Materials") are proprietary content of MLB Advanced Media, L.P ("MLBAM").
-Only individual, non-commercial, non-bulk use of the Materials is permitted and any other use of the Materials is prohibited without prior written authorization from MLBAM.
+The accounts, descriptions, data and presentation in the referring page (the "Materials") are proprietary content of MLB Advanced Media, L.P ("MLBAM").  
+Only individual, non-commercial, non-bulk use of the Materials is permitted and any other use of the Materials is prohibited without prior written authorization from MLBAM.  
 Authorized users of the Materials are prohibited from using the Materials in any commercial manner other than as expressly authorized by MLBAM.
 ```
 

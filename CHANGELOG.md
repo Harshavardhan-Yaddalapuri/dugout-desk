@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-09 p0.2
+
+Fixes after the check of tag `p0.1`. Tags `p0` and `p0.1` are unchanged. Tag `p0.2` points at this merge.
+
+- A cache `put` writes the new body beside the old one, then the manifest. A failed manifest write leaves the previous body readable. One corrupt entry is a cache miss that the client refetches and replaces. A broken manifest is still a hard stop.
+- `dns.resolve*` and `Resolver` are blocked with the other outbound calls.
+- An empty body or a truncated JSON string is not cached. `text/plain` responses, including the usage notice, still are.
+- The README usage notice matches `fixtures/evidence/copyright.txt` byte for byte. Split filters use `SplitHand` so it is not the person `Hand` type, which includes `S`.
+
 ## 2026-12-09 p0.1
 
 Fixes after the first independent check of tag `p0`. Tag `p0` is unchanged. Tag `p0.1` points at this merge.

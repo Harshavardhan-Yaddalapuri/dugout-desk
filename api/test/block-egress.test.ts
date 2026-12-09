@@ -4,6 +4,53 @@ import { describe, expect, it } from "vitest";
 import { repoRoot } from "../src/paths.js";
 
 describe("block egress", () => {
+  it("blocks dns.resolve4", () => {
+    const blocker = path.join(repoRoot(), "scripts", "block-egress.cjs");
+    const source = `
+      const dns = require("node:dns");
+      const { Resolver } = dns;
+      function check(run) {
+        return new Promise((resolve) => {
+          try {
+            const pending = run((error) => {
+              resolve(error ? "error:" + error.message : "ok");
+            });
+            if (pending && typeof pending.then === "function") {
+              pending.then(
+                () => resolve("ok"),
+                (error) => resolve("error:" + error.message),
+              );
+            }
+          } catch (error) {
+            resolve("throw:" + error.message);
+          }
+        });
+      }
+      (async () => {
+        const resolve4 = await check((cb) => dns.resolve4("example.com", cb));
+        const promised = await check(() => dns.promises.resolve4("example.com"));
+        const resolver = new Resolver();
+        const viaResolver = await check((cb) => resolver.resolve4("example.com", cb));
+        process.stdout.write(JSON.stringify({ resolve4, promised, viaResolver }));
+      })().catch((error) => {
+        console.error(error);
+        process.exit(1);
+      });
+    `;
+    const stdout = execFileSync(process.execPath, ["--require", blocker, "--eval", source], {
+      encoding: "utf8",
+      timeout: 3000,
+    });
+    const result = JSON.parse(stdout) as {
+      resolve4: string;
+      promised: string;
+      viaResolver: string;
+    };
+    expect(result.resolve4).toContain("network disabled");
+    expect(result.promised).toContain("network disabled");
+    expect(result.viaResolver).toContain("network disabled");
+  });
+
   it("blocks a raw IP connect and an http request, and still reaches local Postgres", () => {
     const root = repoRoot();
     const blocker = path.join(root, "scripts", "block-egress.cjs");

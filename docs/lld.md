@@ -158,6 +158,14 @@ evaluateAvailability(appearances: readonly EngineAppearance[], asOf: AsOf, rules
 
 The result carries `state`, `daysRest`, `lastAppearance`, the four window totals, `backToBack`, `reasons`, `appearanceIds` for each total, and `completeness`. Window totals are null when any contributing appearance has a null for that field. Empty windows are 0. `api/src/rules/` does not import `fs`, `net`, `pg`, or `Date.now`.
 
+```typescript
+parseRules(input: unknown): Rules
+assumptionLines(rules: Rules): string[]
+boardRows(pitchers: readonly BoardPitcher[], asOf: AsOf, rules: Rules): BoardRow[]
+```
+
+`BoardPitcher` is `{ personId, name, role: "reliever" | "starter", onActiveRoster, seasonAppearances, lastStartDate, appearances }`. `parseRules` throws `RulesError` with the field name in the message. The Next footer in `web/app/footer.tsx` renders `assumptionLines(defaultRules)` and the copyright file. `web/lib/files.ts` reads that file and `docs/glossary.md` from the repo root, one directory above `web/`.
+
 ## GraphQL
 
 Query fields: `health`, `dataVersion`, `teams`, `game(gamePk)`, `games(date)`. There is no mutation type.
@@ -193,3 +201,5 @@ Error `extensions.code` values:
 | Rate math and split filters kept from c1 | `api/test/rates.test.ts`, `api/test/filter.property.test.ts` |
 | Deliberate type error fails `tsc` | `pnpm prove:broken-type` |
 | Availability cases, properties, and a pure rules module | `api/test/availability.test.ts` |
+| Rules validation, footer lines, and one cutoff changing one board row | `api/test/rules-config.test.ts` |
+| Footer notice matches the copyright fixture | `web/test/footer.test.tsx` |

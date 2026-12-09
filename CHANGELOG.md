@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-09 D10
+
+- Cutoffs stay in `api/src/rules/defaults.ts`. `parseRules` rejects a bad value with the field name.
+- `boardRows` is the bullpen list. Raising the 3-day pitch cutoff from 50 to 51 changes only the pitcher who sat on 50.
+- The Next.js app footer shows those cutoffs and the MLB notice.
+
 ## 2026-12-09 D09
 
 - `evaluateAvailability` is a pure function in `api/src/rules`. It returns Available, Limited, or Down from the default cutoffs, with the appearance ids behind each total.

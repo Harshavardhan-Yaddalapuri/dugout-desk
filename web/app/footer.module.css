@@ -1,0 +1,23 @@
+.footer {
+  background: #fff;
+  color: #111;
+  border-top: 2px solid #111;
+  padding: 16px;
+}
+
+.glossary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  min-width: 44px;
+  color: #111;
+  background: #fff;
+  font-size: 18px;
+}
+
+.notice {
+  white-space: pre-wrap;
+  color: #111;
+  background: #fff;
+  font-family: inherit;
+}

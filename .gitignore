@@ -10,3 +10,5 @@ data/raw/
 pgdata/
 .audit/
 coverage/
+.next/
+*.tsbuildinfo

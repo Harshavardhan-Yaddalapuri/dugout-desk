@@ -9,7 +9,7 @@
     "lint": "pnpm -r --if-present lint",
     "test": "pnpm -r --if-present test",
     "codegen": "pnpm --filter @dugout-desk/api codegen",
-    "verify": "pnpm typecheck && pnpm lint && pnpm test && pnpm fixtures:check && pnpm prove:broken-type && pnpm codegen:check && pnpm integrity",
+    "verify": "pnpm typecheck && pnpm lint && pnpm test && pnpm fixtures:check && pnpm prove:broken-type && pnpm codegen:check && pnpm integrity && pnpm --filter @dugout-desk/web build",
     "integrity": "pnpm --filter @dugout-desk/api integrity",
     "backfill": "pnpm --filter @dugout-desk/api exec tsx src/cli/backfill.ts",
     "refresh": "pnpm --filter @dugout-desk/api exec tsx src/cli/refresh.ts",

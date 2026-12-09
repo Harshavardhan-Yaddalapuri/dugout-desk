@@ -27,6 +27,14 @@
           "pitches": 10,
           "battersFaced": 3,
           "isStarter": false
+        },
+        {
+          "id": 21,
+          "gamePk": 201,
+          "date": "2024-06-17",
+          "pitches": 0,
+          "battersFaced": null,
+          "isStarter": false
         }
       ]
     },

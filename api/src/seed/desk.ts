@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import type pg from "pg";
 import { migrate } from "../db/migrate.js";
+import { optionState } from "../domain/option.js";
+import type { Appearance, Game, Person, RosterStint, Team } from "../domain/types.js";
 import { isRecord } from "../json.js";
 import { migrationsDir, repoRoot } from "../paths.js";
 
@@ -37,113 +39,207 @@ type SeedHeaderGame = {
   awayProbable: string | null;
 };
 
-export async function seedDesk(pool: pg.Pool): Promise<void> {
-  await migrate(pool, "up", migrationsDir());
+export type DeskCard = {
+  dataVersion: string;
+  generatedAt: string;
+  asOf: string;
+  teams: Team[];
+  people: Person[];
+  games: Game[];
+  appearances: Appearance[];
+  rosterStints: RosterStint[];
+};
+
+export function buildDeskCard(): DeskCard {
   const board = readBoard(path.join(repoRoot(), "fixtures/board.json"));
   const header = readHeader(path.join(repoRoot(), "fixtures/gameday.json"));
-  const client = await pool.connect();
-  try {
-    await client.query("BEGIN");
-    await client.query(
-      "TRUNCATE pitches, roster_stints, roster_snapshots, appearances, games, ingest_runs, people, teams RESTART IDENTITY CASCADE",
-    );
-    await client.query(
-      `INSERT INTO teams (id, abbreviation, league, division) VALUES
-       (1, 'HOM', 'AL', 'ALE'),
-       (2, 'AWY', 'AL', 'ALE')`,
-    );
-    await insertPerson(client, HOME_PROBABLE_ID, "Home Starter");
-    await insertPerson(client, AWAY_PROBABLE_ID, "Away Starter");
-    for (const pitcher of board.pitchers) {
-      await insertPerson(client, pitcher.personId, pitcher.name);
+  const games = new Map<number, Game>();
+  for (const [date, rows] of Object.entries(header.dates)) {
+    for (const row of rows) {
+      games.set(row.gamePk, toGame(row, date));
     }
-    const games = new Map<number, SeedHeaderGame & { officialDate: string }>();
-    for (const [date, rows] of Object.entries(header.dates)) {
-      for (const row of rows) {
-        games.set(row.gamePk, { ...row, officialDate: date });
+  }
+  const appearances: Appearance[] = [];
+  const rosterStints: RosterStint[] = [];
+  let extraGame = 9000;
+  let extraAppearance = 1000;
+  let stintId = 1;
+  for (const pitcher of board.pitchers) {
+    for (const appearance of pitcher.appearances) {
+      if (!games.has(appearance.gamePk)) {
+        games.set(
+          appearance.gamePk,
+          toGame(
+            {
+              gamePk: appearance.gamePk,
+              status: "Final",
+              doubleheaderFlag: "N",
+              startTimeUtc: `${appearance.date}T23:00:00.000Z`,
+              venueName: null,
+              homeTeamId: 1,
+              awayTeamId: 2,
+              homeProbable: null,
+              awayProbable: null,
+            },
+            appearance.date,
+          ),
+        );
       }
+      appearances.push(toAppearance(pitcher.personId, appearance));
     }
-    for (const pitcher of board.pitchers) {
-      for (const appearance of pitcher.appearances) {
-        if (!games.has(appearance.gamePk)) {
-          games.set(appearance.gamePk, {
-            gamePk: appearance.gamePk,
+    const deficit = pitcher.seasonAppearances - pitcher.appearances.length;
+    for (let index = 0; index < deficit; index += 1) {
+      const date = shiftDate("2024-04-01", extraGame);
+      const gamePk = extraGame;
+      extraGame += 1;
+      games.set(
+        gamePk,
+        toGame(
+          {
+            gamePk,
             status: "Final",
             doubleheaderFlag: "N",
-            startTimeUtc: `${appearance.date}T23:00:00.000Z`,
+            startTimeUtc: `${date}T17:00:00.000Z`,
             venueName: null,
             homeTeamId: 1,
             awayTeamId: 2,
             homeProbable: null,
             awayProbable: null,
-            officialDate: appearance.date,
-          });
-        }
-      }
-    }
-    for (const game of games.values()) {
-      await client.query(
-        `INSERT INTO games (
-           game_pk, official_date, season, game_type, home_team_id, away_team_id,
-           start_time_utc, venue_id, venue_name, home_probable_id, away_probable_id,
-           status, doubleheader_flag, resumed_from_pk
-         ) VALUES ($1,$2,2024,'R',$3,$4,$5,500,$6,$7,$8,$9,$10,NULL)`,
-        [
-          game.gamePk,
-          game.officialDate,
-          game.homeTeamId,
-          game.awayTeamId,
-          game.startTimeUtc,
-          game.venueName,
-          probableId(game.homeProbable),
-          probableId(game.awayProbable),
-          game.status,
-          game.doubleheaderFlag,
-        ],
+          },
+          date,
+        ),
       );
-    }
-    let extraGame = 9000;
-    let extraAppearance = 1000;
-    for (const pitcher of board.pitchers) {
-      for (const appearance of pitcher.appearances) {
-        await insertAppearance(client, pitcher.personId, appearance);
-      }
-      const deficit = pitcher.seasonAppearances - pitcher.appearances.length;
-      for (let index = 0; index < deficit; index += 1) {
-        const date = shiftDate("2024-04-01", extraGame);
-        const gamePk = extraGame;
-        extraGame += 1;
-        await client.query(
-          `INSERT INTO games (
-             game_pk, official_date, season, game_type, home_team_id, away_team_id,
-             start_time_utc, venue_id, venue_name, home_probable_id, away_probable_id,
-             status, doubleheader_flag, resumed_from_pk
-           ) VALUES ($1,$2,2024,'R',1,2,$3,500,NULL,NULL,NULL,'Final','N',NULL)`,
-          [gamePk, date, `${date}T17:00:00.000Z`],
-        );
-        await insertAppearance(client, pitcher.personId, {
+      appearances.push(
+        toAppearance(pitcher.personId, {
           id: extraAppearance,
           gamePk,
           date,
           pitches: 0,
           battersFaced: 0,
           isStarter: false,
-        });
-        extraAppearance += 1;
-      }
-      if (pitcher.onActiveRoster) {
-        await client.query(
-          `INSERT INTO roster_stints (
-             person_id, team_id, from_date, to_date, roster_type, position, status_code, status_description
-           ) VALUES ($1, 1, '2024-03-01', NULL, 'active', 'P', 'A', 'Active')`,
-          [pitcher.personId],
-        );
-      }
+        }),
+      );
+      extraAppearance += 1;
+    }
+    if (pitcher.onActiveRoster) {
+      rosterStints.push({
+        id: stintId,
+        personId: pitcher.personId,
+        teamId: 1,
+        fromDate: "2024-03-01",
+        toDate: null,
+        rosterType: "active",
+        position: "P",
+        statusCode: "A",
+        statusDescription: "Active",
+        optionState: optionState("A"),
+      });
+      stintId += 1;
+    }
+  }
+  return {
+    dataVersion: board.dataVersion,
+    generatedAt: board.generatedAt,
+    asOf: board.asOf,
+    teams: [
+      { id: 1, abbreviation: "HOM", league: "AL", division: "ALE" },
+      { id: 2, abbreviation: "AWY", league: "AL", division: "ALE" },
+    ],
+    people: [
+      namedPerson(HOME_PROBABLE_ID, "Home Starter"),
+      namedPerson(AWAY_PROBABLE_ID, "Away Starter"),
+      ...board.pitchers.map((pitcher) => namedPerson(pitcher.personId, pitcher.name)),
+    ],
+    games: [...games.values()],
+    appearances,
+    rosterStints,
+  };
+}
+
+export async function seedDesk(pool: pg.Pool): Promise<void> {
+  await migrate(pool, "up", migrationsDir());
+  const card = buildDeskCard();
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    await client.query(
+      "TRUNCATE pitches, roster_stints, roster_snapshots, appearances, games, ingest_runs, people, teams RESTART IDENTITY CASCADE",
+    );
+    for (const team of card.teams) {
+      await client.query(
+        `INSERT INTO teams (id, abbreviation, league, division) VALUES ($1, $2, $3, $4)`,
+        [team.id, team.abbreviation, team.league, team.division],
+      );
+    }
+    for (const person of card.people) {
+      await insertPerson(client, person);
+    }
+    for (const game of card.games) {
+      await client.query(
+        `INSERT INTO games (
+           game_pk, official_date, season, game_type, home_team_id, away_team_id,
+           start_time_utc, venue_id, venue_name, home_probable_id, away_probable_id,
+           status, doubleheader_flag, resumed_from_pk
+         ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,NULL)`,
+        [
+          game.gamePk,
+          game.officialDate,
+          game.season,
+          game.gameType,
+          game.homeTeamId,
+          game.awayTeamId,
+          game.startTimeUtc,
+          game.venueId,
+          game.venueName,
+          game.homeProbableId,
+          game.awayProbableId,
+          game.status,
+          game.doubleheaderFlag,
+        ],
+      );
+    }
+    for (const appearance of card.appearances) {
+      await client.query(
+        `INSERT INTO appearances (
+           id, game_pk, person_id, team_id, sequence, is_starter, innings,
+           batters_faced, pitches, runs, earned_runs
+         ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`,
+        [
+          appearance.id,
+          appearance.gamePk,
+          appearance.personId,
+          appearance.teamId,
+          appearance.sequence,
+          appearance.isStarter,
+          appearance.innings,
+          appearance.battersFaced,
+          appearance.pitches,
+          appearance.runs,
+          appearance.earnedRuns,
+        ],
+      );
+    }
+    for (const stint of card.rosterStints) {
+      await client.query(
+        `INSERT INTO roster_stints (
+           person_id, team_id, from_date, to_date, roster_type, position, status_code, status_description
+         ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+        [
+          stint.personId,
+          stint.teamId,
+          stint.fromDate,
+          stint.toDate,
+          stint.rosterType,
+          stint.position,
+          stint.statusCode,
+          stint.statusDescription,
+        ],
+      );
     }
     await client.query(
       `INSERT INTO ingest_runs (kind, from_date, to_date, finished_at, ok)
        VALUES ($1, $2, $2, $3, true)`,
-      [board.dataVersion, board.asOf, board.generatedAt],
+      [card.dataVersion, card.asOf, card.generatedAt],
     );
     await client.query("COMMIT");
   } catch (error) {
@@ -152,6 +248,52 @@ export async function seedDesk(pool: pg.Pool): Promise<void> {
   } finally {
     client.release();
   }
+}
+
+function namedPerson(id: number, name: string): Person {
+  return {
+    id,
+    fullName: name,
+    bats: "R",
+    throws: "R",
+    primaryPosition: "P",
+    debut: "2023-04-01",
+  };
+}
+
+function toGame(row: SeedHeaderGame, officialDate: string): Game {
+  return {
+    gamePk: row.gamePk,
+    officialDate,
+    season: 2024,
+    gameType: "R",
+    homeTeamId: row.homeTeamId,
+    awayTeamId: row.awayTeamId,
+    startTimeUtc: row.startTimeUtc,
+    venueId: 500,
+    venueName: row.venueName,
+    homeProbableId: probableId(row.homeProbable),
+    awayProbableId: probableId(row.awayProbable),
+    status: row.status,
+    doubleheaderFlag: row.doubleheaderFlag,
+    resumedFromPk: null,
+  };
+}
+
+function toAppearance(personId: number, appearance: SeedAppearance): Appearance {
+  return {
+    id: appearance.id,
+    gamePk: appearance.gamePk,
+    personId,
+    teamId: 1,
+    sequence: 1,
+    isStarter: appearance.isStarter,
+    innings: "1.0",
+    battersFaced: appearance.battersFaced,
+    pitches: appearance.pitches,
+    runs: 0,
+    earnedRuns: 0,
+  };
 }
 
 function probableId(name: string | null): number | null {
@@ -164,33 +306,12 @@ function probableId(name: string | null): number | null {
   return null;
 }
 
-async function insertPerson(client: pg.PoolClient, id: number, name: string): Promise<void> {
+async function insertPerson(client: pg.PoolClient, person: Person): Promise<void> {
   await client.query(
     `INSERT INTO people (id, full_name, bats, throws, primary_position, debut)
-     VALUES ($1, $2, 'R', 'R', 'P', '2023-04-01')
+     VALUES ($1, $2, $3, $4, $5, $6)
      ON CONFLICT (id) DO UPDATE SET full_name = EXCLUDED.full_name`,
-    [id, name],
-  );
-}
-
-async function insertAppearance(
-  client: pg.PoolClient,
-  personId: number,
-  appearance: SeedAppearance,
-): Promise<void> {
-  await client.query(
-    `INSERT INTO appearances (
-       id, game_pk, person_id, team_id, sequence, is_starter, innings,
-       batters_faced, pitches, runs, earned_runs
-     ) VALUES ($1,$2,$3,1,1,$4,'1.0',$5,$6,0,0)`,
-    [
-      appearance.id,
-      appearance.gamePk,
-      personId,
-      appearance.isStarter,
-      appearance.battersFaced,
-      appearance.pitches,
-    ],
+    [person.id, person.fullName, person.bats, person.throws, person.primaryPosition, person.debut],
   );
 }
 

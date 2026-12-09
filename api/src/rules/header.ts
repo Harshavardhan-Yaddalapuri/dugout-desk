@@ -1,3 +1,5 @@
+import type { AsOf } from "./availability.js";
+
 export type HeaderGame = {
   gamePk: number;
   status: string;
@@ -16,7 +18,7 @@ export type HeaderView =
   | { kind: "no-game"; date?: string }
   | { kind: "doubleheader"; games: [HeaderGame, HeaderGame] }
   | { kind: "tbd"; game: HeaderGame; opponent: string; firstPitch: string | null }
-  | { kind: "postponed"; game: HeaderGame; opponent: string }
+  | { kind: "postponed"; games: HeaderGame[] }
   | { kind: "scheduled"; game: HeaderGame; opponent: string; firstPitch: string | null };
 
 export function gameDayHeader(clubId: number, games: readonly HeaderGame[]): HeaderView {
@@ -27,12 +29,7 @@ export function gameDayHeader(clubId: number, games: readonly HeaderGame[]): Hea
     return { kind: "no-game" };
   }
   if (mine.every(isScrubbed)) {
-    const game = mine[0];
-    if (!game) {
-      return { kind: "no-game" };
-    }
-    const opponent = game.homeTeamId === clubId ? game.awayAbbrev : game.homeAbbrev;
-    return { kind: "postponed", game, opponent };
+    return { kind: "postponed", games: mine };
   }
   const twin = mine.filter(
     (game) => game.doubleheaderFlag === "Y" || game.doubleheaderFlag === "S",
@@ -50,8 +47,8 @@ export function gameDayHeader(clubId: number, games: readonly HeaderGame[]): Hea
     return { kind: "no-game" };
   }
   const opponent = game.homeTeamId === clubId ? game.awayAbbrev : game.homeAbbrev;
-  if (game.status.toLowerCase().includes("postpon")) {
-    return { kind: "postponed", game, opponent };
+  if (isScrubbed(game)) {
+    return { kind: "postponed", games: [game] };
   }
   const probable = game.homeTeamId === clubId ? game.homeProbable : game.awayProbable;
   const firstPitch = firstPitchLabel(game.startTimeUtc);
@@ -73,6 +70,18 @@ function byFirstPitch(left: HeaderGame, right: HeaderGame): number {
 function isScrubbed(game: HeaderGame): boolean {
   const status = game.status.toLowerCase();
   return status.includes("postpon") || status.includes("cancel");
+}
+
+export function resolveAsOf(date: string, clubId: number, games: readonly HeaderGame[]): AsOf {
+  const mine = games
+    .filter((game) => game.homeTeamId === clubId || game.awayTeamId === clubId)
+    .sort(byFirstPitch);
+  const upcoming = mine.find((game) => !game.status.toLowerCase().includes("final"));
+  const game = upcoming ?? mine[mine.length - 1];
+  if (!game) {
+    return { date };
+  }
+  return { date, gamePk: game.gamePk, startTimeUtc: game.startTimeUtc };
 }
 
 export function firstPitchLabel(startTimeUtc: string | null): string | null {

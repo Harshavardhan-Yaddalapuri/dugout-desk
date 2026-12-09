@@ -46,7 +46,7 @@ export async function loadBoardPitchers(asOf: string): Promise<{
       stints.filter((stint) => stint.rosterType === "active").map((stint) => stint.personId),
     ),
   ];
-  const logs = await repo.listPersonAppearances(personIds);
+  const logs = await repo.listPersonAppearances(personIds, asOf);
   const year = Number(asOf.slice(0, 4));
   const pitchers: BoardPitcher[] = [];
   for (const personId of personIds) {

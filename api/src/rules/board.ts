@@ -54,7 +54,8 @@ export function boardRows(pitchers: readonly BoardPitcher[], asOf: AsOf, rules: 
   const rows = pitchers
     .filter((pitcher) => listed(pitcher, asOf.date, rules))
     .map((pitcher) => {
-      const availability = evaluateAvailability(pitcher.appearances, asOf, rules);
+      const appearances = pitcher.appearances.filter((row) => row.date <= asOf.date);
+      const availability = evaluateAvailability(appearances, asOf, rules);
       return {
         personId: pitcher.personId,
         name: pitcher.name,
@@ -93,16 +94,16 @@ function listed(pitcher: BoardPitcher, asOfDate: string, rules: Rules): boolean 
   if (!pitcher.onActiveRoster) {
     return false;
   }
-  const lastStart = lastStartDate(pitcher);
+  const lastStart = lastStartDate(pitcher.appearances.filter((row) => row.date <= asOfDate));
   if (lastStart === null) {
     return true;
   }
   return isShortRestStart(lastStart, asOfDate, rules);
 }
 
-function lastStartDate(pitcher: BoardPitcher): string | null {
+function lastStartDate(appearances: readonly EngineAppearance[]): string | null {
   let last: string | null = null;
-  for (const row of pitcher.appearances) {
+  for (const row of appearances) {
     if (!row.isStarter) {
       continue;
     }

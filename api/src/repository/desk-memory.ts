@@ -1,0 +1,82 @@
+import type { Appearance, Game, Person, Pitch, RosterStint, Team } from "../domain/types.js";
+import type { DeskCard } from "../seed/desk.js";
+import type { AppearanceLog, IngestStamp, StatsRepository } from "./stats.js";
+
+export class DeskMemoryRepository implements StatsRepository {
+  constructor(private readonly card: DeskCard) {}
+
+  async ping(): Promise<"ok" | "down"> {
+    return "ok";
+  }
+
+  async dataVersion(): Promise<string | null> {
+    return this.card.dataVersion;
+  }
+
+  async latestIngest(): Promise<IngestStamp | null> {
+    return { label: this.card.dataVersion, finishedAt: this.card.generatedAt };
+  }
+
+  async listTeams(): Promise<Team[]> {
+    return [...this.card.teams].sort((left, right) => left.id - right.id);
+  }
+
+  async getPerson(id: number): Promise<Person | null> {
+    return this.card.people.find((person) => person.id === id) ?? null;
+  }
+
+  async getGame(gamePk: number): Promise<Game | null> {
+    return this.card.games.find((game) => game.gamePk === gamePk) ?? null;
+  }
+
+  async listGamesByDate(officialDate: string): Promise<Game[]> {
+    return this.card.games
+      .filter((game) => game.officialDate === officialDate)
+      .sort((left, right) => left.gamePk - right.gamePk);
+  }
+
+  async listAppearances(gamePk: number): Promise<Appearance[]> {
+    return this.card.appearances
+      .filter((row) => row.gamePk === gamePk)
+      .sort((left, right) => left.sequence - right.sequence);
+  }
+
+  async listPersonAppearances(personIds: number[], throughDate?: string): Promise<AppearanceLog[]> {
+    const wanted = new Set(personIds);
+    return this.card.appearances.flatMap((row) => {
+      if (!wanted.has(row.personId)) {
+        return [];
+      }
+      const game = this.card.games.find((item) => item.gamePk === row.gamePk);
+      if (!game) {
+        return [];
+      }
+      if (throughDate !== undefined && game.officialDate > throughDate) {
+        return [];
+      }
+      return [
+        {
+          ...row,
+          officialDate: game.officialDate,
+          startTimeUtc: game.startTimeUtc,
+          season: game.season,
+        },
+      ];
+    });
+  }
+
+  async listRosterStints(teamId: number, onDate: string): Promise<RosterStint[]> {
+    return this.card.rosterStints
+      .filter(
+        (row) =>
+          row.teamId === teamId &&
+          row.fromDate <= onDate &&
+          (row.toDate === null || row.toDate >= onDate),
+      )
+      .sort((left, right) => left.personId - right.personId);
+  }
+
+  async listPitches(): Promise<Pitch[]> {
+    return [];
+  }
+}

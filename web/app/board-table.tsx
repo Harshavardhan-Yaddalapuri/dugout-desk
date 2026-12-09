@@ -13,6 +13,8 @@ export function BoardTable({
 }) {
   const [openKey, setOpenKey] = useState<string | null>(null);
   const openHits = openKey ? (traces[openKey] ?? []) : [];
+  const openRow = rows.find((row) => openKey?.startsWith(`${row.personId}:`));
+  const metric = openKey?.slice(openKey.indexOf(":") + 1);
   return (
     <>
       <table className={styles.table}>
@@ -87,10 +89,26 @@ export function BoardTable({
               </li>
             ))}
           </ul>
-          <p>Total pitches {openHits.reduce((sum, hit) => sum + (hit.pitches ?? 0), 0)}</p>
-          <p>
-            Total batters faced {openHits.reduce((sum, hit) => sum + (hit.battersFaced ?? 0), 0)}
-          </p>
+          {metric === "daysRest" ? (
+            <p>
+              last pitched {openHits[0]?.date ?? "none"}, {openRow?.daysRest ?? "none"} days of rest
+            </p>
+          ) : (
+            <>
+              <p>
+                {totalLine(
+                  "pitches",
+                  openHits.map((hit) => hit.pitches),
+                )}
+              </p>
+              <p>
+                {totalLine(
+                  "batters faced",
+                  openHits.map((hit) => hit.battersFaced),
+                )}
+              </p>
+            </>
+          )}
           <button type="button" onClick={() => setOpenKey(null)}>
             Close
           </button>
@@ -112,7 +130,7 @@ function Cell({
   onOpen: (key: string) => void;
 }) {
   const hits = traces[traceKey] ?? [];
-  if (hits.length === 0 || !/^\d+$/.test(label)) {
+  if (hits.length === 0 || (!/^\d+$/.test(label) && label !== "incomplete")) {
     return <td>{label}</td>;
   }
   return (
@@ -122,6 +140,20 @@ function Cell({
       </button>
     </td>
   );
+}
+
+function totalLine(metric: string, values: readonly (number | null)[]): string {
+  if (values.some((value) => value === null)) {
+    return `Total ${metric} incomplete`;
+  }
+  let sum = 0;
+  for (const value of values) {
+    if (value === null) {
+      return `Total ${metric} incomplete`;
+    }
+    sum += value;
+  }
+  return `Total ${metric} ${sum}`;
 }
 
 function windowText(value: number | null, count: number, days: number): string {

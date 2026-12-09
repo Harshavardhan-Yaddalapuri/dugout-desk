@@ -46,4 +46,39 @@ describe("header rendering", () => {
     expect(html).toContain("Home Park");
     expect(html).toContain("ET");
   });
+
+  it("shows the known opposing starter when the club probable is TBD", () => {
+    const view = gameDayHeader(1, [
+      game({
+        gamePk: 8201,
+        doubleheaderFlag: "N",
+        homeProbable: null,
+        awayProbable: "Away Starter",
+      }),
+    ]);
+    const html = renderToStaticMarkup(<GameHeader view={view} />);
+    expect(html).toContain("Away Starter");
+    expect(html).toContain("TBD");
+    expect(html).not.toContain("Starter TBD");
+  });
+
+  it("lists every postponed doubleheader leg and its gamePk", () => {
+    const view = gameDayHeader(1, [
+      game({
+        gamePk: 2,
+        status: "Postponed",
+        startTimeUtc: "2024-07-02T23:00:00.000Z",
+      }),
+      game({
+        gamePk: 1,
+        status: "Cancelled",
+        startTimeUtc: "2024-07-02T17:00:00.000Z",
+      }),
+    ]);
+    const html = renderToStaticMarkup(<GameHeader view={view} />);
+    expect(html).toContain("gamePk 1");
+    expect(html).toContain("gamePk 2");
+    expect(html).toContain("Cancelled");
+    expect(html).toContain("Postponed");
+  });
 });

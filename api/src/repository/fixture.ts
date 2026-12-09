@@ -45,13 +45,16 @@ export class FixtureRepository implements StatsRepository {
       .sort((a, b) => a.sequence - b.sequence);
   }
 
-  async listPersonAppearances(personIds: number[]): Promise<AppearanceLog[]> {
+  async listPersonAppearances(personIds: number[], throughDate?: string): Promise<AppearanceLog[]> {
     const wanted = new Set(personIds);
     return this.data.appearances
       .filter((row) => wanted.has(row.personId))
       .flatMap((row) => {
         const game = this.data.games.find((item) => item.gamePk === row.gamePk);
         if (!game) {
+          return [];
+        }
+        if (throughDate !== undefined && game.officialDate > throughDate) {
           return [];
         }
         return [

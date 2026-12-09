@@ -65,6 +65,9 @@ describe("game day header", () => {
       }),
     ]);
     expect(both.kind).toBe("postponed");
+    if (both.kind === "postponed") {
+      expect(both.games.map((leg) => leg.gamePk)).toEqual([1, 2]);
+    }
     const mixed = gameDayHeader(CLUB, [
       game({
         gamePk: 1,

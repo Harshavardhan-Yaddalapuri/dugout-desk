@@ -38,15 +38,26 @@ export function GameHeader({ view }: { view: HeaderView }) {
           <h1>vs {view.opponent}</h1>
           <p>{view.game.venueName}</p>
           <p>{view.firstPitch}</p>
-          <p>Starter TBD</p>
+          <p>
+            {view.game.homeAbbrev} {view.game.homeProbable ?? "TBD"}
+          </p>
+          <p>
+            {view.game.awayAbbrev} {view.game.awayProbable ?? "TBD"}
+          </p>
         </section>
       );
     case "postponed":
       return (
         <section className={styles.header}>
           <h1>Postponed</h1>
-          <p>vs {view.opponent}</p>
-          <p>{view.game.venueName}</p>
+          {view.games.map((game) => (
+            <article key={game.gamePk}>
+              <h2>{legTitle(game) ?? "Postponed"}</h2>
+              <p>vs {opponentOf(game)}</p>
+              <p>{game.venueName}</p>
+              <p>gamePk {game.gamePk}</p>
+            </article>
+          ))}
         </section>
       );
     case "scheduled":

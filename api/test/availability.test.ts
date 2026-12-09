@@ -518,14 +518,47 @@ describe("availability", () => {
     expect(second.reasons).toContain("pitched earlier today");
   });
 
-  it("does not treat another same-day game as earlier when start order is unknown", () => {
+  it("counts a same-day game as Down when the start order is unknown", () => {
     const result = evaluateAvailability(
       [pitched({ id: 81, gamePk: 2001, date: AS_OF, pitches: 15, battersFaced: 4 })],
       { date: AS_OF, gamePk: 2002 },
       defaultRules,
     );
-    expect(result.state).toBe("Available");
-    expect(result.reasons).not.toContain("pitched earlier today");
+    expect(result.state).toBe("Down");
+    expect(result.reasons).toContain("pitched in another game today, start order unknown");
+  });
+
+  it("counts equal start times as an unknown order", () => {
+    const result = evaluateAvailability(
+      [
+        pitched({
+          id: 83,
+          gamePk: 2001,
+          date: AS_OF,
+          pitches: 12,
+          battersFaced: 4,
+          startTimeUtc: "2024-06-18T17:00:00.000Z",
+        }),
+      ],
+      { date: AS_OF, gamePk: 2002, startTimeUtc: "2024-06-18T17:00:00.000Z" },
+      defaultRules,
+    );
+    expect(result.state).toBe("Down");
+    expect(result.reasons).toContain("pitched in another game today, start order unknown");
+  });
+
+  it("does not let a negative pitch count cancel a Down total", () => {
+    const result = evaluateAvailability(
+      [
+        pitched({ id: 41, gamePk: 401, date: "2024-06-17", pitches: 40, battersFaced: 8 }),
+        pitched({ id: 42, gamePk: 402, date: "2024-06-17", pitches: -20, battersFaced: 1 }),
+      ],
+      { date: AS_OF },
+      defaultRules,
+    );
+    expect(result.state).toBe("Down");
+    expect(result.reasons).toContain("30 or more pitches yesterday");
+    expect(result.pitches3d).toBeNull();
   });
 
   it("ignores the as-of game itself", () => {
@@ -656,6 +689,32 @@ describe("availability properties", () => {
           expect(after.daysRest ?? 0).toBeGreaterThanOrEqual(before.daysRest);
         },
       ),
+    );
+  });
+
+  it("stays monotonic for every integer pitch count, including negatives", () => {
+    const base = [pitched({ id: 1, gamePk: 1, date: "2024-06-15", pitches: 50, battersFaced: 4 })];
+    const asOf = { date: "2024-06-18" };
+    fc.assert(
+      fc.property(fc.integer(), (pitches) => {
+        const before = evaluateAvailability(base, asOf, defaultRules);
+        const after = evaluateAvailability(
+          [
+            ...base,
+            {
+              id: 900000,
+              gamePk: 900000,
+              date: "2024-06-16",
+              pitches,
+              battersFaced: 1,
+              isStarter: false,
+            },
+          ],
+          asOf,
+          defaultRules,
+        );
+        expect(rank(after.state)).toBeGreaterThanOrEqual(rank(before.state));
+      }),
     );
   });
 

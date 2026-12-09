@@ -1,11 +1,16 @@
 import { createRepository } from "@dugout-desk/api/repository";
+import { notFound } from "next/navigation";
+import { parseGamePk } from "../../../lib/game-pk";
 
 export const dynamic = "force-dynamic";
 
 export default async function GamePage({ params }: { params: Promise<{ gamePk: string }> }) {
   const { gamePk } = await params;
-  const pk = Number(gamePk);
-  const appearances = Number.isInteger(pk) ? await createRepository().listAppearances(pk) : [];
+  const pk = parseGamePk(gamePk);
+  if (pk === null) {
+    notFound();
+  }
+  const appearances = await createRepository().listAppearances(pk);
   return (
     <main>
       <h1>Game {gamePk}</h1>

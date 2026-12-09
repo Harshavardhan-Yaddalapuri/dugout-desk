@@ -68,8 +68,8 @@
       "path": "board.json",
       "url": "synthetic://p2/board",
       "fetched_at": "2026-12-09T17:20:00.000Z",
-      "sha256": "4948be362da7ac1dde3c38262f56b85b9218ff0be1e33915b0e53e505e626bf2",
-      "bytes": 2811,
+      "sha256": "cbe663b22699296528d84d0fc92ad0bb1bf01d429580779e79a9bbf44fd089e5",
+      "bytes": 2994,
       "note": "synthetic bullpen card for 2024-06-18"
     }
   ]

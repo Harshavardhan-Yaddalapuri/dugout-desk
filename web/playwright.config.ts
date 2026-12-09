@@ -8,15 +8,28 @@ export default defineConfig({
     baseURL: "http://127.0.0.1:3000",
     ...devices["Desktop Chrome"],
   },
-  webServer: {
-    command: "pnpm exec next start --hostname 127.0.0.1 --port 3000",
-    url: "http://127.0.0.1:3000",
-    reuseExistingServer: false,
-    timeout: 60_000,
-    env: {
-      DATA_MODE: "postgres",
-      DATABASE_URL:
-        process.env.DATABASE_URL ?? "postgresql://dugout:dugout@127.0.0.1:5432/dugout",
+  webServer: [
+    {
+      command: "pnpm exec next start --hostname 127.0.0.1 --port 3000",
+      url: "http://127.0.0.1:3000",
+      reuseExistingServer: false,
+      timeout: 60_000,
+      env: {
+        ...process.env,
+        DATA_MODE: "postgres",
+        DATABASE_URL:
+          process.env.DATABASE_URL ?? "postgresql://dugout:dugout@127.0.0.1:5432/dugout",
+      },
     },
-  },
+    {
+      command: "pnpm exec next start --hostname 127.0.0.1 --port 3001",
+      url: "http://127.0.0.1:3001/glossary",
+      reuseExistingServer: false,
+      timeout: 60_000,
+      env: {
+        ...process.env,
+        DATA_MODE: "fixtures",
+      },
+    },
+  ],
 });

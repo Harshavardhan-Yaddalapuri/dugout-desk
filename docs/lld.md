@@ -30,7 +30,7 @@ listRosterStints(teamId: number, onDate: string): Promise<RosterStint[]>
 listPitches(appearanceId: number): Promise<Pitch[]>
 ```
 
-`FixtureRepository` calls `verifyFixtures` once, in its constructor, then serves the loaded `fixtures/sample.json` on later reads. Its data version is the dataset's `dataVersion`. `PostgresRepository` runs the same methods with Drizzle against the pool. Its data version is `max(games.official_date)`. `createRepository` selects the adapter from `DATA_MODE`. An unset or empty value means fixtures.
+`FixtureRepository` calls `verifyFixtures` once, in its constructor, then serves the loaded `fixtures/sample.json` on later reads. Its data version is the dataset's `dataVersion`. The default web `DATA_MODE=fixtures` path does not use that sample. It calls `buildDeskCard()`, the same function `pnpm seed:fixtures` inserts, and serves it from `DeskMemoryRepository`. `PostgresRepository` runs the same methods with Drizzle against one shared pool. Its data version is `max(games.official_date)`. `createRepository` selects the adapter from `DATA_MODE`. An unset or empty value means the desk card. `listPersonAppearances(personIds, throughDate?)` drops games after `throughDate`.
 
 `pnpm codegen` prints the Pothos schema to `api/schema.graphql` and writes `api/src/generated/graphql.ts`. Later tasks use those files and do not edit them.
 
@@ -176,13 +176,13 @@ gameDayHeader(clubId: number, games: readonly HeaderGame[]): HeaderView
 freshness({ generatedAt, now, scheduleHours?, rosterHours? }): Freshness
 ```
 
-`/board` loads the active roster and appearances through `StatsRepository`, then calls `boardRows` and `freshness`. The stamp is the latest `ingest_runs` row. `Freshness.banner` is null inside the windows. Past 2 hours it names the schedule. Past 3 hours it names the schedule and the roster. A starter is a pitcher with `isStarter` on an appearance. A starter is listed only on short rest.
+`/board` loads the active roster and appearances through `StatsRepository`, then calls `boardRows` and `freshness`. The stamp is the latest `ingest_runs` row. `Freshness.banner` is null inside the windows. Past 2 hours it names the schedule. Past 3 hours it names the schedule and the roster. A starter is a pitcher with `isStarter` on an appearance on or before the as-of date. A starter is listed only on short rest. A start after the as-of date does not change who is listed.
 
 ```typescript
 traceAppearances(pitcher: BoardPitcher, ids: readonly number[]): TraceHit[]
 ```
 
-`TraceHit` carries `gamedayUrl` (`https://www.mlb.com/gameday/<gamePk>`) and `appUrl` (`/game/<gamePk>`). A missing id throws. The drawer is a client `<dialog>` opened from a numeric cell. It lists each appearance's pitches and batters faced, then a total equal to the cell. `/game/[gamePk]` lists appearances from `StatsRepository.listAppearances` and does not fetch MLB.
+`TraceHit` carries `gamedayUrl` (`https://www.mlb.com/gameday/<gamePk>`) and `appUrl` (`/game/<gamePk>`). A missing id throws. The drawer is a client `<dialog>` opened from a numeric cell or an `incomplete` cell. It lists each appearance's pitches and batters faced. A total equals the cell, or reads `Total <metric> incomplete` when any count in that line is missing. The days-of-rest drawer says `last pitched <date>, <n> days of rest`. `/game/[gamePk]` lists appearances from `StatsRepository.listAppearances` and does not fetch MLB. A `gamePk` that is not a positive safe integer is a 404.
 
 ```mermaid
 sequenceDiagram

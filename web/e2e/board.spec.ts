@@ -45,19 +45,86 @@ test("every numeric cell opens at least one appearance and a gameday link", asyn
   const count = await cells.count();
   expect(count).toBeGreaterThan(0);
   for (let index = 0; index < count; index += 1) {
+    const label = (await cells.nth(index).innerText()).trim();
     await cells.nth(index).click();
     const dialog = page.getByRole("dialog");
     await expect(dialog.getByText(/appearance \d+/).first()).toBeVisible();
     await expect(dialog.locator("a[href*='mlb.com/gameday/']").first()).toBeVisible();
+    const text = await dialog.innerText();
+    if (/^\d+$/.test(label)) {
+      const matchesCell =
+        text.includes(`Total pitches ${label}`) ||
+        text.includes(`Total batters faced ${label}`) ||
+        text.includes(`${label} days of rest`);
+      expect(matchesCell).toBe(true);
+      if (text.includes("days of rest")) {
+        expect(text).not.toContain("Total pitches");
+      }
+    }
+    if (label === "incomplete") {
+      expect(text).toMatch(/Total (pitches|batters faced) incomplete/);
+    }
     await page.getByRole("button", { name: "Close" }).click();
   }
   const bea = page.locator("tbody tr[data-person='2']");
   await bea.getByRole("button", { name: "10", exact: true }).first().click();
-  const dialog = page.getByRole("dialog");
-  await expect(dialog).toContainText("10 pitches");
-  await expect(dialog).toContainText("3 batters faced");
-  await expect(dialog).toContainText("Total pitches 10");
+  const pitches = page.getByRole("dialog");
+  await expect(pitches).toContainText("10 pitches");
+  await expect(pitches).toContainText("3 batters faced");
+  await expect(pitches).toContainText("Total pitches 10");
   await page.getByRole("button", { name: "Close" }).click();
+  await bea.getByRole("button", { name: "incomplete", exact: true }).first().click();
+  const incomplete = page.getByRole("dialog");
+  await expect(incomplete).toContainText("Total batters faced incomplete");
+  await page.getByRole("button", { name: "Close" }).click();
+  await bea.getByRole("button", { name: "0", exact: true }).click();
+  const rest = page.getByRole("dialog");
+  await expect(rest).toContainText("last pitched 2024-06-17, 0 days of rest");
+  await expect(rest).not.toContainText("Total pitches");
+  await page.getByRole("button", { name: "Close" }).click();
+});
+
+test("three hundred board reads stay within the pool", async ({ request }) => {
+  test.setTimeout(120_000);
+  const { createRequire } = await import("node:module");
+  const { Client } = createRequire(
+    new URL("../../api/package.json", import.meta.url),
+  )("pg") as typeof import("pg");
+  const databaseUrl =
+    process.env.DATABASE_URL ?? "postgresql://dugout:dugout@127.0.0.1:5432/dugout";
+  const client = new Client({ connectionString: databaseUrl });
+  await client.connect();
+  const connections = async () => {
+    const result = await client.query<{ n: number }>(
+      "SELECT count(*)::int AS n FROM pg_stat_activity WHERE usename = 'dugout'",
+    );
+    return result.rows[0]?.n ?? 0;
+  };
+  let maxSeen = 0;
+  let non200 = 0;
+  const note = async () => {
+    maxSeen = Math.max(maxSeen, await connections());
+  };
+  for (let index = 0; index < 300; index += 1) {
+    const response = await request.get("/board");
+    if (response.status() !== 200) {
+      non200 += 1;
+    }
+    await note();
+  }
+  const concurrent = Array.from({ length: 50 }, () => request.get("/board"));
+  await note();
+  const responses = await Promise.all(concurrent);
+  await note();
+  for (const response of responses) {
+    if (response.status() !== 200) {
+      non200 += 1;
+    }
+  }
+  expect(non200).toBe(0);
+  expect(maxSeen).toBeLessThanOrEqual(5);
+  console.log(`soak requests=350 non200=${non200} maxConnections=${maxSeen}`);
+  await client.end();
 });
 
 test("fifty board responses stay under 150 ms at p95", async ({ request }) => {

@@ -24,7 +24,8 @@ export class PostgresWriter implements StatsWriter {
       for (const team of batch.teams) {
         await upsertTeam(client, team);
       }
-      for (const person of batch.people) {
+      const people = [...batch.people].sort((left, right) => left.id - right.id);
+      for (const person of people) {
         await upsertPerson(client, person);
       }
       for (const game of batch.games) {

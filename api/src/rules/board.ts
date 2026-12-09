@@ -1,0 +1,114 @@
+import {
+  type AsOf,
+  type AvailabilityState,
+  type Confidence,
+  type EngineAppearance,
+  evaluateAvailability,
+  isShortRestStart,
+  sampleConfidence,
+} from "./availability.js";
+import type { Rules } from "./defaults.js";
+
+export type BoardRole = "reliever" | "starter";
+
+export type BoardPitcher = {
+  personId: number;
+  name: string;
+  role: BoardRole;
+  onActiveRoster: boolean;
+  seasonAppearances: number;
+  lastStartDate: string | null;
+  appearances: EngineAppearance[];
+};
+
+export type BoardRow = {
+  personId: number;
+  name: string;
+  state: AvailabilityState;
+  daysRest: number | null;
+  lastAppearance: string | null;
+  pitches3d: number | null;
+  pitches7d: number | null;
+  battersFaced3d: number | null;
+  battersFaced7d: number | null;
+  backToBack: boolean;
+  reasons: string[];
+  confidence: Confidence;
+  completeness: "complete" | "partial";
+  appearanceIds: {
+    daysRest: number[];
+    pitches3d: number[];
+    pitches7d: number[];
+    battersFaced3d: number[];
+    battersFaced7d: number[];
+  };
+};
+
+const STATE_RANK: Record<AvailabilityState, number> = {
+  Available: 0,
+  Limited: 1,
+  Down: 2,
+};
+
+export function boardRows(pitchers: readonly BoardPitcher[], asOf: AsOf, rules: Rules): BoardRow[] {
+  const rows = pitchers
+    .filter((pitcher) => listed(pitcher, asOf.date, rules))
+    .map((pitcher) => {
+      const availability = evaluateAvailability(pitcher.appearances, asOf, rules);
+      return {
+        personId: pitcher.personId,
+        name: pitcher.name,
+        state: availability.state,
+        daysRest: availability.daysRest,
+        lastAppearance: availability.lastAppearance,
+        pitches3d: availability.pitches3d,
+        pitches7d: availability.pitches7d,
+        battersFaced3d: availability.battersFaced3d,
+        battersFaced7d: availability.battersFaced7d,
+        backToBack: availability.backToBack,
+        reasons: availability.reasons,
+        confidence: sampleConfidence(pitcher.seasonAppearances, rules),
+        completeness: availability.completeness,
+        appearanceIds: availability.appearanceIds,
+      };
+    });
+  return rows.sort((left, right) => {
+    const byState = STATE_RANK[left.state] - STATE_RANK[right.state];
+    if (byState !== 0) {
+      return byState;
+    }
+    const byRest = restKey(right.daysRest) - restKey(left.daysRest);
+    if (byRest !== 0) {
+      return byRest;
+    }
+    const byPitches = pitchKey(left.pitches7d) - pitchKey(right.pitches7d);
+    if (byPitches !== 0) {
+      return byPitches;
+    }
+    return left.personId - right.personId;
+  });
+}
+
+function listed(pitcher: BoardPitcher, asOfDate: string, rules: Rules): boolean {
+  if (!pitcher.onActiveRoster) {
+    return false;
+  }
+  if (pitcher.role === "reliever") {
+    return true;
+  }
+  if (pitcher.role === "starter") {
+    return (
+      pitcher.lastStartDate !== null && isShortRestStart(pitcher.lastStartDate, asOfDate, rules)
+    );
+  }
+  const never: never = pitcher.role;
+  return never;
+}
+
+function restKey(days: number | null): number {
+  return days === null ? Number.POSITIVE_INFINITY : days;
+}
+
+function pitchKey(pitches: number | null): number {
+  return pitches === null ? Number.POSITIVE_INFINITY : pitches;
+}

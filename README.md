@@ -54,6 +54,16 @@ pnpm db:size
 
 Postgres in Compose is `postgresql://dugout:dugout@127.0.0.1:5432/dugout`. The tests use that URL when `TEST_DATABASE_URL` is unset.
 
+## Web
+
+The Next.js app in `web/` reads the rules on the server. It does not call the network.
+
+```bash
+pnpm --filter @dugout-desk/web dev
+```
+
+Open http://localhost:3000. The footer lists the availability cutoffs and the MLB notice. The game-day header and the bullpen table are the next screens.
+
 ## Where to read next
 
 - `AGENTS.md` for the rules later tasks follow

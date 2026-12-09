@@ -82,7 +82,11 @@ The 3-day and 7-day windows are venue-local dates from 1 day back through N days
 
 A null pitch count or batter count inside the 7-day window, or on the as-of date, does not become 0. The affected sum is null and `completeness` is `partial`. If the pitcher appeared yesterday and the pitch count is missing, the state is Limited and the reason is `pitched yesterday, pitch count missing`. The engine does not treat that missing count as under or over 30.
 
-Default cutoffs live in `api/src/rules/defaults.ts`. They are product choices, not MLB rules. Down if the pitcher worked each of the previous 2 calendar days, or threw 30 or more yesterday, or worked earlier today, or threw 50 or more in 3 days. Otherwise Limited if the pitcher worked yesterday, or threw 75 or more in 7 days, or faced 12 or more batters in 3 days. Otherwise Available. A start on the active roster whose last start was 3 or fewer days ago is short rest. Season appearances under 5 are low confidence, 5 to 14 are medium, and 15 or more are high.
+Default cutoffs live in `api/src/rules/defaults.ts`. `parseRules` rejects a missing field, a fractional number, a negative number, and a low-confidence bound above the high bound. They are product choices, not MLB rules. Down if the pitcher worked each of the previous 2 calendar days, or threw 30 or more yesterday, or worked earlier today, or threw 50 or more in 3 days. Otherwise Limited if the pitcher worked yesterday, or threw 75 or more in 7 days, or faced 12 or more batters in 3 days. Otherwise Available. A start on the active roster whose last start was 3 or fewer days ago is short rest. Season appearances under 5 are low confidence, 5 to 14 are medium, and 15 or more are high.
+
+`boardRows` keeps an active reliever, and a starter whose last start was 3 or fewer days ago. A starter on longer rest is left off. A pitcher with no counted appearance sorts first inside a state, because null days of rest is the most rest. Then fewer pitches over 7 days, then person id.
+
+The web app is `web/`, Next.js App Router. Server components import `@dugout-desk/api/rules`. The footer prints `assumptionLines` and the MLB notice from `fixtures/evidence/copyright.txt`. The build uses webpack so the api's `.js` import specifiers resolve to the TypeScript sources. Turbopack does not. There is no client secret and no LLM package.
 
 ## Failure modes
 

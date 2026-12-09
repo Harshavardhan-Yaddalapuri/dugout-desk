@@ -21,6 +21,23 @@ describe("docs match the code", () => {
     expect(lld).not.toContain("SHA-256 of the URL");
   });
 
+  it("names Postgres 16 through Docker or a local install", () => {
+    const readme = readFileSync(path.join(repoRoot(), "README.md"), "utf8");
+    const requirements = readme.split("\n").find((line) => line.startsWith("You need "));
+    expect(requirements).toBe("You need Node 22, pnpm 9, and Postgres 16 (Docker or local).");
+  });
+
+  it("says the how page is checked against glossary terms", () => {
+    const hld = readFileSync(path.join(repoRoot(), "docs/hld.md"), "utf8");
+    expect(hld).not.toContain("every word in `docs/glossary.md`");
+    expect(hld).toContain("defined term");
+  });
+
+  it("does not claim an as-of date index on scorecard entries", () => {
+    const schema = readFileSync(path.join(repoRoot(), "docs/schema.md"), "utf8");
+    expect(schema).not.toContain("scorecard_entries_as_of_date_idx");
+  });
+
   it("does not export two different Hand aliases", () => {
     const root = repoRoot();
     const filter = readFileSync(path.join(root, "api/src/domain/filter.ts"), "utf8");

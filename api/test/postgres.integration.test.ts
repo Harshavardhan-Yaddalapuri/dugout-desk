@@ -96,6 +96,7 @@ describe("postgres", () => {
         "roster_stints_team_from_idx",
       ]),
     );
+    expect(names).not.toContain("scorecard_entries_as_of_date_idx");
     const columns = await pool.query<{ column_name: string }>(
       `SELECT column_name FROM information_schema.columns
        WHERE table_schema = 'public' AND table_name = 'roster_stints'`,

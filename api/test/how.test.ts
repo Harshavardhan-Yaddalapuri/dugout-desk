@@ -7,7 +7,7 @@ import { defaultRules, parseRules } from "../src/rules/defaults.js";
 import { howText } from "../src/rules/how.js";
 
 describe("how this is computed", () => {
-  it("names every board field and every glossary word", () => {
+  it("names every board field and every defined glossary term", () => {
     const text = howText(defaultRules).toLowerCase();
     for (const field of BOARD_FIELDS) {
       expect(text).toContain(field.toLowerCase());
@@ -22,6 +22,14 @@ describe("how this is computed", () => {
     for (const word of words) {
       expect(text).toContain(word.toLowerCase());
     }
+  });
+
+  it("states the medium confidence band from the live rules", () => {
+    const text = howText(defaultRules);
+    expect(text).toContain("medium is 5 to 14");
+    const shifted = howText(parseRules({ ...defaultRules, confidenceHighAt: 20 }));
+    expect(shifted).toContain("medium is 5 to 19");
+    expect(shifted).not.toContain("medium is 5 to 14");
   });
 
   it("changes the 7-day pitch cutoff when the rules change", () => {

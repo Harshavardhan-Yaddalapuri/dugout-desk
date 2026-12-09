@@ -1,0 +1,18 @@
+# Glossary
+
+These words are the product's, not MLB's. The cutoffs are in `api/src/rules/defaults.ts`. A coach can read the same numbers in the footer once the board is on screen.
+
+| Word | Meaning |
+| --- | --- |
+| Available | No Down rule and no Limited rule fired. |
+| Limited | Worked yesterday under 30 pitches, or 75 or more pitches in 7 days, or 12 or more batters faced in 3 days. |
+| Down | Worked each of the previous 2 calendar days, or 30 or more pitches yesterday, or worked earlier today, or 50 or more pitches in 3 days. |
+| Days of rest | Calendar dates strictly between the last counted appearance and the as-of date. Yesterday is 0. |
+| Back-to-back | An appearance on each of the previous 2 calendar days. |
+| Pitches in 3 days | Pitch count on the venue-local dates from 1 through 3 days before the as-of date. |
+| Pitches in 7 days | The same, through 7 days back. |
+| Earlier today | An appearance on the as-of date in a different `gamePk`, such as game one of a doubleheader. |
+| Short rest | A starter whose last start was 3 or fewer days ago. |
+| Confidence | Season appearances. Low is under 5, medium is 5 to 14, high is 15 or more. |
+| Partial | A pitch count or batter count in the window is missing. The total is blank, not 0. |
+| As-of date | The game's venue-local date, not the server clock. |

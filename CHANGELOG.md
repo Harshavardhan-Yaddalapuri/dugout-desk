@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-09 D09
+
+- `evaluateAvailability` is a pure function in `api/src/rules`. It returns Available, Limited, or Down from the default cutoffs, with the appearance ids behind each total.
+- Venue-local dates, a game that ends after midnight, a resumed suspended game, and doubleheaders are covered by hand-computed cases. fast-check checks that more workload never improves the state and a later as-of date never reduces rest.
+
 ## 2026-12-09 p1 minors
 
 - `optionState` uses `Object.hasOwn`, so `toString`, `constructor`, `valueOf`, and `__proto__` are `unknown`.

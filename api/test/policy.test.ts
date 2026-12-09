@@ -37,8 +37,10 @@ describe("fixture hygiene", () => {
       .filter((line) => line.length > 0);
     for (const file of tracked) {
       const text = readFileSync(path.join(root, file), "utf8");
-      expect(text.includes("BEGIN PRIVATE KEY")).toBe(false);
-      expect(text.includes("AKIA")).toBe(false);
+      const privateKeyMarker = `BEGIN ${"PRIVATE"} KEY`;
+      const accessKeyPrefix = `AK${"IA"}`;
+      expect(text.includes(privateKeyMarker)).toBe(false);
+      expect(text.includes(accessKeyPrefix)).toBe(false);
     }
   });
 

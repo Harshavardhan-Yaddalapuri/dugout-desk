@@ -64,4 +64,4 @@ The feed can change shape. Parsers throw, or a trimmed field comes back null, in
 
 ## Trust
 
-The repo, the CI config, the fixtures, and the images hold no secrets. The MLB API needs no key. The server has no LLM code path. `api/test/policy.test.ts` fails the build if the API manifest depends on an LLM SDK, if a committed fixture exceeds 20 KB, if `.cache/` or `data/raw/` is tracked, or if a tracked file contains a private key block or an `AKIA` key id.
+The repo, the CI config, the fixtures, and the images hold no secrets. The MLB API needs no key. The server has no LLM code path. `api/test/policy.test.ts` fails the build if the API manifest depends on an LLM SDK, if a committed fixture exceeds 20 KB, if `.cache/` or `data/raw/` is tracked, or if a tracked file contains a private key block or an AWS access key id.

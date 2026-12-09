@@ -1,0 +1,110 @@
+{
+  "dataVersion": "corrupt",
+  "teams": [
+    { "id": 1, "abbreviation": "HOM", "league": "AL", "division": "ALE" }
+  ],
+  "people": [
+    {
+      "id": 10,
+      "fullName": "Home Starter",
+      "bats": "R",
+      "throws": "R",
+      "primaryPosition": "P",
+      "debut": null
+    }
+  ],
+  "games": [
+    {
+      "gamePk": 50,
+      "officialDate": "2024-06-01",
+      "season": 2024,
+      "gameType": "R",
+      "homeTeamId": 1,
+      "awayTeamId": 1,
+      "startTimeUtc": null,
+      "venueId": null,
+      "status": "Final",
+      "doubleheaderFlag": "N",
+      "resumedFromPk": null
+    },
+    {
+      "gamePk": 50,
+      "officialDate": "2024-06-02",
+      "season": 2024,
+      "gameType": "R",
+      "homeTeamId": 1,
+      "awayTeamId": 9,
+      "startTimeUtc": null,
+      "venueId": null,
+      "status": "Final",
+      "doubleheaderFlag": "N",
+      "resumedFromPk": null
+    },
+    {
+      "gamePk": 60,
+      "officialDate": "2024-06-30",
+      "season": 2024,
+      "gameType": "R",
+      "homeTeamId": 1,
+      "awayTeamId": 9,
+      "startTimeUtc": "2024-06-30T17:00:00Z",
+      "venueId": null,
+      "status": "Final",
+      "doubleheaderFlag": "Y",
+      "resumedFromPk": null
+    },
+    {
+      "gamePk": 60,
+      "officialDate": "2024-06-30",
+      "season": 2024,
+      "gameType": "R",
+      "homeTeamId": 1,
+      "awayTeamId": 9,
+      "startTimeUtc": "2024-06-30T21:00:00Z",
+      "venueId": null,
+      "status": "Final",
+      "doubleheaderFlag": "Y",
+      "resumedFromPk": null
+    }
+  ],
+  "appearances": [
+    {
+      "id": 1,
+      "gamePk": 999,
+      "personId": 10,
+      "teamId": 1,
+      "sequence": 1,
+      "isStarter": true,
+      "innings": "1.0",
+      "battersFaced": 1,
+      "pitches": -3,
+      "runs": 0,
+      "earnedRuns": 0
+    }
+  ],
+  "rosterStints": [
+    {
+      "id": 1,
+      "personId": 10,
+      "teamId": 1,
+      "fromDate": "2024-04-01",
+      "toDate": "2024-06-30",
+      "rosterType": "active",
+      "position": "P",
+      "statusCode": "A",
+      "statusDescription": "Active"
+    },
+    {
+      "id": 2,
+      "personId": 10,
+      "teamId": 1,
+      "fromDate": "2024-06-01",
+      "toDate": null,
+      "rosterType": "active",
+      "position": "P",
+      "statusCode": "A",
+      "statusDescription": "Active"
+    }
+  ],
+  "pitches": []
+}

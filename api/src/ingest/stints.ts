@@ -89,5 +89,9 @@ function changed(stint: StintRow, player: RosterPlayerChange): boolean {
 
 function closeStint(stint: StintRow, snapshotDate: string): StintRow {
   const prior = dayBefore(snapshotDate);
-  return { ...stint, toDate: prior < stint.fromDate ? stint.fromDate : prior };
+  let toDate = prior;
+  if (stint.fromDate > prior) {
+    toDate = stint.fromDate;
+  }
+  return { ...stint, toDate };
 }

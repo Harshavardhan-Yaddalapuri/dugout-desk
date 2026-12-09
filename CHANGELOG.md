@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-09 D16
+
+- `pnpm backtest` scores a seeded synthetic 2025 season against a league-mean baseline.
+- The report is `results/backtest.json`. It is a synthetic fixture season, not real MLB results.
+- A plate appearance dated D is scored only from rows before D. The availability scorecard covers 2023, 2024, and 2025.
+
 ## 2026-12-09 D15
 
 - A platoon rate shrinks toward the league mean by `(onBase + k * mean) / (pa + k)`.

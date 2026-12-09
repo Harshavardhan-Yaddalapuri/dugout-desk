@@ -75,6 +75,15 @@ pnpm scorecard -- --from 2024-05-01 --to 2024-05-02
 
 Accuracy on that window is 0.667, n = 3. The same bytes are `results/scorecard-p3.json`.
 
+`pnpm backtest` writes `results/backtest.json`. The season is synthetic, generated from seed 20231209. It is not real MLB results.
+
+| | Log loss | Brier |
+| --- | --- | --- |
+| Shrunk hitter rate | 0.672767 | 0.239945 |
+| League-mean baseline | 0.674849 | 0.240866 |
+
+The availability scorecard on that same synthetic season is 0.500 on n = 6.
+
 Postgres uses the same card after a seed:
 
 ```bash

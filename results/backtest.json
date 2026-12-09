@@ -1,0 +1,1304 @@
+{
+  "baseline": {
+    "brier": 0.240866,
+    "calibration": [
+      {
+        "bin": 0,
+        "meanPredicted": null,
+        "n": 0,
+        "observed": null
+      },
+      {
+        "bin": 1,
+        "meanPredicted": null,
+        "n": 0,
+        "observed": null
+      },
+      {
+        "bin": 2,
+        "meanPredicted": null,
+        "n": 0,
+        "observed": null
+      },
+      {
+        "bin": 3,
+        "meanPredicted": 0.392157,
+        "n": 3,
+        "observed": 1
+      },
+      {
+        "bin": 4,
+        "meanPredicted": 0.436813,
+        "n": 141,
+        "observed": 0.368794
+      },
+      {
+        "bin": 5,
+        "meanPredicted": null,
+        "n": 0,
+        "observed": null
+      },
+      {
+        "bin": 6,
+        "meanPredicted": null,
+        "n": 0,
+        "observed": null
+      },
+      {
+        "bin": 7,
+        "meanPredicted": null,
+        "n": 0,
+        "observed": null
+      },
+      {
+        "bin": 8,
+        "meanPredicted": null,
+        "n": 0,
+        "observed": null
+      },
+      {
+        "bin": 9,
+        "meanPredicted": null,
+        "n": 0,
+        "observed": null
+      }
+    ],
+    "logLoss": 0.674849
+  },
+  "design": "Priors are refit from every plate appearance dated before the game. The estimate is the hitter rate against the pitcher hand, shrunk to that pairing's league mean. There is no pitcher term.",
+  "label": "synthetic fixture season, not real MLB results",
+  "model": {
+    "brier": 0.239945,
+    "calibration": [
+      {
+        "bin": 0,
+        "meanPredicted": null,
+        "n": 0,
+        "observed": null
+      },
+      {
+        "bin": 1,
+        "meanPredicted": null,
+        "n": 0,
+        "observed": null
+      },
+      {
+        "bin": 2,
+        "meanPredicted": 0.284312,
+        "n": 4,
+        "observed": 0.5
+      },
+      {
+        "bin": 3,
+        "meanPredicted": 0.333822,
+        "n": 38,
+        "observed": 0.289474
+      },
+      {
+        "bin": 4,
+        "meanPredicted": 0.45888,
+        "n": 67,
+        "observed": 0.41791
+      },
+      {
+        "bin": 5,
+        "meanPredicted": 0.519301,
+        "n": 35,
+        "observed": 0.4
+      },
+      {
+        "bin": 6,
+        "meanPredicted": null,
+        "n": 0,
+        "observed": null
+      },
+      {
+        "bin": 7,
+        "meanPredicted": null,
+        "n": 0,
+        "observed": null
+      },
+      {
+        "bin": 8,
+        "meanPredicted": null,
+        "n": 0,
+        "observed": null
+      },
+      {
+        "bin": 9,
+        "meanPredicted": null,
+        "n": 0,
+        "observed": null
+      }
+    ],
+    "logLoss": 0.672767
+  },
+  "predictions": [
+    {
+      "baseline": 0.40625,
+      "batterId": 1,
+      "date": "2025-04-03",
+      "estimate": 0.447917,
+      "onBase": true,
+      "pitchHand": "R"
+    },
+    {
+      "baseline": 0.46875,
+      "batterId": 2,
+      "date": "2025-04-03",
+      "estimate": 0.565972,
+      "onBase": false,
+      "pitchHand": "L"
+    },
+    {
+      "baseline": 0.40625,
+      "batterId": 3,
+      "date": "2025-04-03",
+      "estimate": 0.447917,
+      "onBase": false,
+      "pitchHand": "R"
+    },
+    {
+      "baseline": 0.46875,
+      "batterId": 4,
+      "date": "2025-04-03",
+      "estimate": 0.510417,
+      "onBase": false,
+      "pitchHand": "L"
+    },
+    {
+      "baseline": 0.40625,
+      "batterId": 5,
+      "date": "2025-04-03",
+      "estimate": 0.475694,
+      "onBase": false,
+      "pitchHand": "R"
+    },
+    {
+      "baseline": 0.46875,
+      "batterId": 6,
+      "date": "2025-04-03",
+      "estimate": 0.510417,
+      "onBase": true,
+      "pitchHand": "L"
+    },
+    {
+      "baseline": 0.464646,
+      "batterId": 1,
+      "date": "2025-04-06",
+      "estimate": 0.397026,
+      "onBase": true,
+      "pitchHand": "L"
+    },
+    {
+      "baseline": 0.40404,
+      "batterId": 2,
+      "date": "2025-04-06",
+      "estimate": 0.335578,
+      "onBase": false,
+      "pitchHand": "R"
+    },
+    {
+      "baseline": 0.464646,
+      "batterId": 3,
+      "date": "2025-04-06",
+      "estimate": 0.313692,
+      "onBase": true,
+      "pitchHand": "L"
+    },
+    {
+      "baseline": 0.40404,
+      "batterId": 4,
+      "date": "2025-04-06",
+      "estimate": 0.280022,
+      "onBase": false,
+      "pitchHand": "R"
+    },
+    {
+      "baseline": 0.464646,
+      "batterId": 5,
+      "date": "2025-04-06",
+      "estimate": 0.508137,
+      "onBase": true,
+      "pitchHand": "L"
+    },
+    {
+      "baseline": 0.40404,
+      "batterId": 6,
+      "date": "2025-04-06",
+      "estimate": 0.446689,
+      "onBase": false,
+      "pitchHand": "R"
+    },
+    {
+      "baseline": 0.392157,
+      "batterId": 1,
+      "date": "2025-04-09",
+      "estimate": 0.45522,
+      "onBase": true,
+      "pitchHand": "R"
+    },
+    {
+      "baseline": 0.480392,
+      "batterId": 2,
+      "date": "2025-04-09",
+      "estimate": 0.556969,
+      "onBase": false,
+      "pitchHand": "L"
+    },
+    {
+      "baseline": 0.392157,
+      "batterId": 3,
+      "date": "2025-04-09",
+      "estimate": 0.428193,
+      "onBase": true,
+      "pitchHand": "R"
+    },
+    {
+      "baseline": 0.480392,
+      "batterId": 4,
+      "date": "2025-04-09",
+      "estimate": 0.502915,
+      "onBase": true,
+      "pitchHand": "L"
+    },
+    {
+      "baseline": 0.392157,
+      "batterId": 5,
+      "date": "2025-04-09",
+      "estimate": 0.45522,
+      "onBase": true,
+      "pitchHand": "R"
+    },
+    {
+      "baseline": 0.480392,
+      "batterId": 6,
+      "date": "2025-04-09",
+      "estimate": 0.529942,
+      "onBase": true,
+      "pitchHand": "L"
+    },
+    {
+      "baseline": 0.485714,
+      "batterId": 1,
+      "date": "2025-04-12",
+      "estimate": 0.42471,
+      "onBase": false,
+      "pitchHand": "L"
+    },
+    {
+      "baseline": 0.409524,
+      "batterId": 2,
+      "date": "2025-04-12",
+      "estimate": 0.329472,
+      "onBase": false,
+      "pitchHand": "R"
+    },
+    {
+      "baseline": 0.485714,
+      "batterId": 3,
+      "date": "2025-04-12",
+      "estimate": 0.343629,
+      "onBase": false,
+      "pitchHand": "L"
+    },
+    {
+      "baseline": 0.409524,
+      "batterId": 4,
+      "date": "2025-04-12",
+      "estimate": 0.275418,
+      "onBase": true,
+      "pitchHand": "R"
+    },
+    {
+      "baseline": 0.485714,
+      "batterId": 5,
+      "date": "2025-04-12",
+      "estimate": 0.532819,
+      "onBase": false,
+      "pitchHand": "L"
+    },
+    {
+      "baseline": 0.409524,
+      "batterId": 6,
+      "date": "2025-04-12",
+      "estimate": 0.43758,
+      "onBase": false,
+      "pitchHand": "R"
+    },
+    {
+      "baseline": 0.407407,
+      "batterId": 1,
+      "date": "2025-04-15",
+      "estimate": 0.477583,
+      "onBase": true,
+      "pitchHand": "R"
+    },
+    {
+      "baseline": 0.472222,
+      "batterId": 2,
+      "date": "2025-04-15",
+      "estimate": 0.538012,
+      "onBase": false,
+      "pitchHand": "L"
+    },
+    {
+      "baseline": 0.407407,
+      "batterId": 3,
+      "date": "2025-04-15",
+      "estimate": 0.451267,
+      "onBase": false,
+      "pitchHand": "R"
+    },
+    {
+      "baseline": 0.472222,
+      "batterId": 4,
+      "date": "2025-04-15",
+      "estimate": 0.511696,
+      "onBase": true,
+      "pitchHand": "L"
+    },
+    {
+      "baseline": 0.407407,
+      "batterId": 5,
+      "date": "2025-04-15",
+      "estimate": 0.477583,
+      "onBase": false,
+      "pitchHand": "R"
+    },
+    {
+      "baseline": 0.472222,
+      "batterId": 6,
+      "date": "2025-04-15",
+      "estimate": 0.538012,
+      "onBase": false,
+      "pitchHand": "L"
+    },
+    {
+      "baseline": 0.468468,
+      "batterId": 1,
+      "date": "2025-04-18",
+      "estimate": 0.404457,
+      "onBase": false,
+      "pitchHand": "L"
+    },
+    {
+      "baseline": 0.405405,
+      "batterId": 2,
+      "date": "2025-04-18",
+      "estimate": 0.318634,
+      "onBase": false,
+      "pitchHand": "R"
+    },
+    {
+      "baseline": 0.468468,
+      "batterId": 3,
+      "date": "2025-04-18",
+      "estimate": 0.32551,
+      "onBase": true,
+      "pitchHand": "L"
+    },
+    {
+      "baseline": 0.405405,
+      "batterId": 4,
+      "date": "2025-04-18",
+      "estimate": 0.292319,
+      "onBase": true,
+      "pitchHand": "R"
+    },
+    {
+      "baseline": 0.468468,
+      "batterId": 5,
+      "date": "2025-04-18",
+      "estimate": 0.50972,
+      "onBase": false,
+      "pitchHand": "L"
+    },
+    {
+      "baseline": 0.405405,
+      "batterId": 6,
+      "date": "2025-04-18",
+      "estimate": 0.423898,
+      "onBase": true,
+      "pitchHand": "R"
+    },
+    {
+      "baseline": 0.412281,
+      "batterId": 1,
+      "date": "2025-04-21",
+      "estimate": 0.493477,
+      "onBase": false,
+      "pitchHand": "R"
+    },
+    {
+      "baseline": 0.464912,
+      "batterId": 2,
+      "date": "2025-04-21",
+      "estimate": 0.520468,
+      "onBase": true,
+      "pitchHand": "L"
+    },
+    {
+      "baseline": 0.412281,
+      "batterId": 3,
+      "date": "2025-04-21",
+      "estimate": 0.442195,
+      "onBase": true,
+      "pitchHand": "R"
+    },
+    {
+      "baseline": 0.464912,
+      "batterId": 4,
+      "date": "2025-04-21",
+      "estimate": 0.520468,
+      "onBase": false,
+      "pitchHand": "L"
+    },
+    {
+      "baseline": 0.412281,
+      "batterId": 5,
+      "date": "2025-04-21",
+      "estimate": 0.467836,
+      "onBase": true,
+      "pitchHand": "R"
+    },
+    {
+      "baseline": 0.464912,
+      "batterId": 6,
+      "date": "2025-04-21",
+      "estimate": 0.520468,
+      "onBase": false,
+      "pitchHand": "L"
+    },
+    {
+      "baseline": 0.461538,
+      "batterId": 1,
+      "date": "2025-04-24",
+      "estimate": 0.390533,
+      "onBase": true,
+      "pitchHand": "L"
+    },
+    {
+      "baseline": 0.418803,
+      "batterId": 2,
+      "date": "2025-04-24",
+      "estimate": 0.317335,
+      "onBase": false,
+      "pitchHand": "R"
+    },
+    {
+      "baseline": 0.461538,
+      "batterId": 3,
+      "date": "2025-04-24",
+      "estimate": 0.33925,
+      "onBase": false,
+      "pitchHand": "L"
+    },
+    {
+      "baseline": 0.418803,
+      "batterId": 4,
+      "date": "2025-04-24",
+      "estimate": 0.317335,
+      "onBase": false,
+      "pitchHand": "R"
+    },
+    {
+      "baseline": 0.461538,
+      "batterId": 5,
+      "date": "2025-04-24",
+      "estimate": 0.493097,
+      "onBase": false,
+      "pitchHand": "L"
+    },
+    {
+      "baseline": 0.418803,
+      "batterId": 6,
+      "date": "2025-04-24",
+      "estimate": 0.44554,
+      "onBase": true,
+      "pitchHand": "R"
+    },
+    {
+      "baseline": 0.416667,
+      "batterId": 1,
+      "date": "2025-04-27",
+      "estimate": 0.483333,
+      "onBase": false,
+      "pitchHand": "R"
+    },
+    {
+      "baseline": 0.458333,
+      "batterId": 2,
+      "date": "2025-04-27",
+      "estimate": 0.527163,
+      "onBase": true,
+      "pitchHand": "L"
+    },
+    {
+      "baseline": 0.416667,
+      "batterId": 3,
+      "date": "2025-04-27",
+      "estimate": 0.458333,
+      "onBase": false,
+      "pitchHand": "R"
+    },
+    {
+      "baseline": 0.458333,
+      "batterId": 4,
+      "date": "2025-04-27",
+      "estimate": 0.50287,
+      "onBase": false,
+      "pitchHand": "L"
+    },
+    {
+      "baseline": 0.416667,
+      "batterId": 5,
+      "date": "2025-04-27",
+      "estimate": 0.483333,
+      "onBase": false,
+      "pitchHand": "R"
+    },
+    {
+      "baseline": 0.458333,
+      "batterId": 6,
+      "date": "2025-04-27",
+      "estimate": 0.50287,
+      "onBase": false,
+      "pitchHand": "L"
+    },
+    {
+      "baseline": 0.455285,
+      "batterId": 1,
+      "date": "2025-04-30",
+      "estimate": 0.405165,
+      "onBase": true,
+      "pitchHand": "L"
+    },
+    {
+      "baseline": 0.406504,
+      "batterId": 2,
+      "date": "2025-04-30",
+      "estimate": 0.303252,
+      "onBase": false,
+      "pitchHand": "R"
+    },
+    {
+      "baseline": 0.455285,
+      "batterId": 3,
+      "date": "2025-04-30",
+      "estimate": 0.33376,
+      "onBase": false,
+      "pitchHand": "L"
+    },
+    {
+      "baseline": 0.406504,
+      "batterId": 4,
+      "date": "2025-04-30",
+      "estimate": 0.303252,
+      "onBase": true,
+      "pitchHand": "R"
+    },
+    {
+      "baseline": 0.455285,
+      "batterId": 5,
+      "date": "2025-04-30",
+      "estimate": 0.476571,
+      "onBase": false,
+      "pitchHand": "L"
+    },
+    {
+      "baseline": 0.406504,
+      "batterId": 6,
+      "date": "2025-04-30",
+      "estimate": 0.453252,
+      "onBase": false,
+      "pitchHand": "R"
+    },
+    {
+      "baseline": 0.404762,
+      "batterId": 1,
+      "date": "2025-05-03",
+      "estimate": 0.464887,
+      "onBase": true,
+      "pitchHand": "R"
+    },
+    {
+      "baseline": 0.452381,
+      "batterId": 2,
+      "date": "2025-05-03",
+      "estimate": 0.534031,
+      "onBase": false,
+      "pitchHand": "L"
+    },
+    {
+      "baseline": 0.404762,
+      "batterId": 3,
+      "date": "2025-05-03",
+      "estimate": 0.440837,
+      "onBase": true,
+      "pitchHand": "R"
+    },
+    {
+      "baseline": 0.452381,
+      "batterId": 4,
+      "date": "2025-05-03",
+      "estimate": 0.487374,
+      "onBase": true,
+      "pitchHand": "L"
+    },
+    {
+      "baseline": 0.404762,
+      "batterId": 5,
+      "date": "2025-05-03",
+      "estimate": 0.464887,
+      "onBase": true,
+      "pitchHand": "R"
+    },
+    {
+      "baseline": 0.452381,
+      "batterId": 6,
+      "date": "2025-05-03",
+      "estimate": 0.487374,
+      "onBase": true,
+      "pitchHand": "L"
+    },
+    {
+      "baseline": 0.457364,
+      "batterId": 1,
+      "date": "2025-05-06",
+      "estimate": 0.420437,
+      "onBase": false,
+      "pitchHand": "L"
+    },
+    {
+      "baseline": 0.418605,
+      "batterId": 2,
+      "date": "2025-05-06",
+      "estimate": 0.301758,
+      "onBase": true,
+      "pitchHand": "R"
+    },
+    {
+      "baseline": 0.457364,
+      "batterId": 3,
+      "date": "2025-05-06",
+      "estimate": 0.328388,
+      "onBase": false,
+      "pitchHand": "L"
+    },
+    {
+      "baseline": 0.418605,
+      "batterId": 4,
+      "date": "2025-05-06",
+      "estimate": 0.326149,
+      "onBase": false,
+      "pitchHand": "R"
+    },
+    {
+      "baseline": 0.457364,
+      "batterId": 5,
+      "date": "2025-05-06",
+      "estimate": 0.466462,
+      "onBase": true,
+      "pitchHand": "L"
+    },
+    {
+      "baseline": 0.418605,
+      "batterId": 6,
+      "date": "2025-05-06",
+      "estimate": 0.4481,
+      "onBase": false,
+      "pitchHand": "R"
+    },
+    {
+      "baseline": 0.416667,
+      "batterId": 1,
+      "date": "2025-05-09",
+      "estimate": 0.484127,
+      "onBase": true,
+      "pitchHand": "R"
+    },
+    {
+      "baseline": 0.454545,
+      "batterId": 2,
+      "date": "2025-05-09",
+      "estimate": 0.525974,
+      "onBase": false,
+      "pitchHand": "L"
+    },
+    {
+      "baseline": 0.416667,
+      "batterId": 3,
+      "date": "2025-05-09",
+      "estimate": 0.460317,
+      "onBase": true,
+      "pitchHand": "R"
+    },
+    {
+      "baseline": 0.454545,
+      "batterId": 4,
+      "date": "2025-05-09",
+      "estimate": 0.502165,
+      "onBase": false,
+      "pitchHand": "L"
+    },
+    {
+      "baseline": 0.416667,
+      "batterId": 5,
+      "date": "2025-05-09",
+      "estimate": 0.484127,
+      "onBase": false,
+      "pitchHand": "R"
+    },
+    {
+      "baseline": 0.454545,
+      "batterId": 6,
+      "date": "2025-05-09",
+      "estimate": 0.502165,
+      "onBase": true,
+      "pitchHand": "L"
+    },
+    {
+      "baseline": 0.451852,
+      "batterId": 1,
+      "date": "2025-05-12",
+      "estimate": 0.4059,
+      "onBase": false,
+      "pitchHand": "L"
+    },
+    {
+      "baseline": 0.422222,
+      "batterId": 2,
+      "date": "2025-05-12",
+      "estimate": 0.320106,
+      "onBase": true,
+      "pitchHand": "R"
+    },
+    {
+      "baseline": 0.451852,
+      "batterId": 3,
+      "date": "2025-05-12",
+      "estimate": 0.31119,
+      "onBase": true,
+      "pitchHand": "L"
+    },
+    {
+      "baseline": 0.422222,
+      "batterId": 4,
+      "date": "2025-05-12",
+      "estimate": 0.320106,
+      "onBase": false,
+      "pitchHand": "R"
+    },
+    {
+      "baseline": 0.451852,
+      "batterId": 5,
+      "date": "2025-05-12",
+      "estimate": 0.476933,
+      "onBase": false,
+      "pitchHand": "L"
+    },
+    {
+      "baseline": 0.422222,
+      "batterId": 6,
+      "date": "2025-05-12",
+      "estimate": 0.439153,
+      "onBase": false,
+      "pitchHand": "R"
+    },
+    {
+      "baseline": 0.42029,
+      "batterId": 1,
+      "date": "2025-05-15",
+      "estimate": 0.49666,
+      "onBase": false,
+      "pitchHand": "R"
+    },
+    {
+      "baseline": 0.449275,
+      "batterId": 2,
+      "date": "2025-05-15",
+      "estimate": 0.502421,
+      "onBase": true,
+      "pitchHand": "L"
+    },
+    {
+      "baseline": 0.42029,
+      "batterId": 3,
+      "date": "2025-05-15",
+      "estimate": 0.473749,
+      "onBase": true,
+      "pitchHand": "R"
+    },
+    {
+      "baseline": 0.449275,
+      "batterId": 4,
+      "date": "2025-05-15",
+      "estimate": 0.482491,
+      "onBase": false,
+      "pitchHand": "L"
+    },
+    {
+      "baseline": 0.42029,
+      "batterId": 5,
+      "date": "2025-05-15",
+      "estimate": 0.473749,
+      "onBase": true,
+      "pitchHand": "R"
+    },
+    {
+      "baseline": 0.449275,
+      "batterId": 6,
+      "date": "2025-05-15",
+      "estimate": 0.502421,
+      "onBase": true,
+      "pitchHand": "L"
+    },
+    {
+      "baseline": 0.453901,
+      "batterId": 1,
+      "date": "2025-05-18",
+      "estimate": 0.401343,
+      "onBase": false,
+      "pitchHand": "L"
+    },
+    {
+      "baseline": 0.425532,
+      "batterId": 2,
+      "date": "2025-05-18",
+      "estimate": 0.337457,
+      "onBase": false,
+      "pitchHand": "R"
+    },
+    {
+      "baseline": 0.453901,
+      "batterId": 3,
+      "date": "2025-05-18",
+      "estimate": 0.336715,
+      "onBase": false,
+      "pitchHand": "L"
+    },
+    {
+      "baseline": 0.425532,
+      "batterId": 4,
+      "date": "2025-05-18",
+      "estimate": 0.314201,
+      "onBase": true,
+      "pitchHand": "R"
+    },
+    {
+      "baseline": 0.453901,
+      "batterId": 5,
+      "date": "2025-05-18",
+      "estimate": 0.465971,
+      "onBase": false,
+      "pitchHand": "L"
+    },
+    {
+      "baseline": 0.425532,
+      "batterId": 6,
+      "date": "2025-05-18",
+      "estimate": 0.43048,
+      "onBase": false,
+      "pitchHand": "R"
+    },
+    {
+      "baseline": 0.423611,
+      "batterId": 1,
+      "date": "2025-05-21",
+      "estimate": 0.484595,
+      "onBase": true,
+      "pitchHand": "R"
+    },
+    {
+      "baseline": 0.444444,
+      "batterId": 2,
+      "date": "2025-05-21",
+      "estimate": 0.520202,
+      "onBase": true,
+      "pitchHand": "L"
+    },
+    {
+      "baseline": 0.423611,
+      "batterId": 3,
+      "date": "2025-05-21",
+      "estimate": 0.484595,
+      "onBase": true,
+      "pitchHand": "R"
+    },
+    {
+      "baseline": 0.444444,
+      "batterId": 4,
+      "date": "2025-05-21",
+      "estimate": 0.474747,
+      "onBase": true,
+      "pitchHand": "L"
+    },
+    {
+      "baseline": 0.423611,
+      "batterId": 5,
+      "date": "2025-05-21",
+      "estimate": 0.484595,
+      "onBase": true,
+      "pitchHand": "R"
+    },
+    {
+      "baseline": 0.444444,
+      "batterId": 6,
+      "date": "2025-05-21",
+      "estimate": 0.520202,
+      "onBase": false,
+      "pitchHand": "L"
+    },
+    {
+      "baseline": 0.44898,
+      "batterId": 1,
+      "date": "2025-05-24",
+      "estimate": 0.3859,
+      "onBase": true,
+      "pitchHand": "L"
+    },
+    {
+      "baseline": 0.435374,
+      "batterId": 2,
+      "date": "2025-05-24",
+      "estimate": 0.334261,
+      "onBase": false,
+      "pitchHand": "R"
+    },
+    {
+      "baseline": 0.44898,
+      "batterId": 3,
+      "date": "2025-05-24",
+      "estimate": 0.317718,
+      "onBase": false,
+      "pitchHand": "L"
+    },
+    {
+      "baseline": 0.435374,
+      "batterId": 4,
+      "date": "2025-05-24",
+      "estimate": 0.334261,
+      "onBase": true,
+      "pitchHand": "R"
+    },
+    {
+      "baseline": 0.44898,
+      "batterId": 5,
+      "date": "2025-05-24",
+      "estimate": 0.454082,
+      "onBase": false,
+      "pitchHand": "L"
+    },
+    {
+      "baseline": 0.435374,
+      "batterId": 6,
+      "date": "2025-05-24",
+      "estimate": 0.42517,
+      "onBase": false,
+      "pitchHand": "R"
+    },
+    {
+      "baseline": 0.433333,
+      "batterId": 1,
+      "date": "2025-05-27",
+      "estimate": 0.503704,
+      "onBase": false,
+      "pitchHand": "R"
+    },
+    {
+      "baseline": 0.446667,
+      "batterId": 2,
+      "date": "2025-05-27",
+      "estimate": 0.531852,
+      "onBase": true,
+      "pitchHand": "L"
+    },
+    {
+      "baseline": 0.433333,
+      "batterId": 3,
+      "date": "2025-05-27",
+      "estimate": 0.503704,
+      "onBase": false,
+      "pitchHand": "R"
+    },
+    {
+      "baseline": 0.446667,
+      "batterId": 4,
+      "date": "2025-05-27",
+      "estimate": 0.487407,
+      "onBase": false,
+      "pitchHand": "L"
+    },
+    {
+      "baseline": 0.433333,
+      "batterId": 5,
+      "date": "2025-05-27",
+      "estimate": 0.503704,
+      "onBase": true,
+      "pitchHand": "R"
+    },
+    {
+      "baseline": 0.446667,
+      "batterId": 6,
+      "date": "2025-05-27",
+      "estimate": 0.50963,
+      "onBase": false,
+      "pitchHand": "L"
+    },
+    {
+      "baseline": 0.444444,
+      "batterId": 1,
+      "date": "2025-05-30",
+      "estimate": 0.397531,
+      "onBase": false,
+      "pitchHand": "L"
+    },
+    {
+      "baseline": 0.431373,
+      "batterId": 2,
+      "date": "2025-05-30",
+      "estimate": 0.326256,
+      "onBase": false,
+      "pitchHand": "R"
+    },
+    {
+      "baseline": 0.444444,
+      "batterId": 3,
+      "date": "2025-05-30",
+      "estimate": 0.308642,
+      "onBase": false,
+      "pitchHand": "L"
+    },
+    {
+      "baseline": 0.431373,
+      "batterId": 4,
+      "date": "2025-05-30",
+      "estimate": 0.348227,
+      "onBase": false,
+      "pitchHand": "R"
+    },
+    {
+      "baseline": 0.444444,
+      "batterId": 5,
+      "date": "2025-05-30",
+      "estimate": 0.441975,
+      "onBase": false,
+      "pitchHand": "L"
+    },
+    {
+      "baseline": 0.431373,
+      "batterId": 6,
+      "date": "2025-05-30",
+      "estimate": 0.41414,
+      "onBase": true,
+      "pitchHand": "R"
+    },
+    {
+      "baseline": 0.429487,
+      "batterId": 1,
+      "date": "2025-06-02",
+      "estimate": 0.491081,
+      "onBase": false,
+      "pitchHand": "R"
+    },
+    {
+      "baseline": 0.435897,
+      "batterId": 2,
+      "date": "2025-06-02",
+      "estimate": 0.537347,
+      "onBase": true,
+      "pitchHand": "L"
+    },
+    {
+      "baseline": 0.429487,
+      "batterId": 3,
+      "date": "2025-06-02",
+      "estimate": 0.491081,
+      "onBase": false,
+      "pitchHand": "R"
+    },
+    {
+      "baseline": 0.435897,
+      "batterId": 4,
+      "date": "2025-06-02",
+      "estimate": 0.472129,
+      "onBase": false,
+      "pitchHand": "L"
+    },
+    {
+      "baseline": 0.429487,
+      "batterId": 5,
+      "date": "2025-06-02",
+      "estimate": 0.512821,
+      "onBase": false,
+      "pitchHand": "R"
+    },
+    {
+      "baseline": 0.435897,
+      "batterId": 6,
+      "date": "2025-06-02",
+      "estimate": 0.493868,
+      "onBase": true,
+      "pitchHand": "L"
+    },
+    {
+      "baseline": 0.440252,
+      "batterId": 1,
+      "date": "2025-06-05",
+      "estimate": 0.387066,
+      "onBase": false,
+      "pitchHand": "L"
+    },
+    {
+      "baseline": 0.421384,
+      "batterId": 2,
+      "date": "2025-06-05",
+      "estimate": 0.320432,
+      "onBase": false,
+      "pitchHand": "R"
+    },
+    {
+      "baseline": 0.440252,
+      "batterId": 3,
+      "date": "2025-06-05",
+      "estimate": 0.300109,
+      "onBase": false,
+      "pitchHand": "L"
+    },
+    {
+      "baseline": 0.421384,
+      "batterId": 4,
+      "date": "2025-06-05",
+      "estimate": 0.340802,
+      "onBase": false,
+      "pitchHand": "R"
+    },
+    {
+      "baseline": 0.440252,
+      "batterId": 5,
+      "date": "2025-06-05",
+      "estimate": 0.430544,
+      "onBase": true,
+      "pitchHand": "L"
+    },
+    {
+      "baseline": 0.421384,
+      "batterId": 6,
+      "date": "2025-06-05",
+      "estimate": 0.42228,
+      "onBase": true,
+      "pitchHand": "R"
+    },
+    {
+      "baseline": 0.419753,
+      "batterId": 1,
+      "date": "2025-06-08",
+      "estimate": 0.476491,
+      "onBase": false,
+      "pitchHand": "R"
+    },
+    {
+      "baseline": 0.438272,
+      "batterId": 2,
+      "date": "2025-06-08",
+      "estimate": 0.548201,
+      "onBase": false,
+      "pitchHand": "L"
+    },
+    {
+      "baseline": 0.419753,
+      "batterId": 3,
+      "date": "2025-06-08",
+      "estimate": 0.476491,
+      "onBase": false,
+      "pitchHand": "R"
+    },
+    {
+      "baseline": 0.438272,
+      "batterId": 4,
+      "date": "2025-06-08",
+      "estimate": 0.463094,
+      "onBase": false,
+      "pitchHand": "L"
+    },
+    {
+      "baseline": 0.419753,
+      "batterId": 5,
+      "date": "2025-06-08",
+      "estimate": 0.497767,
+      "onBase": false,
+      "pitchHand": "R"
+    },
+    {
+      "baseline": 0.438272,
+      "batterId": 6,
+      "date": "2025-06-08",
+      "estimate": 0.505647,
+      "onBase": false,
+      "pitchHand": "L"
+    },
+    {
+      "baseline": 0.430303,
+      "batterId": 1,
+      "date": "2025-06-11",
+      "estimate": 0.374597,
+      "onBase": false,
+      "pitchHand": "L"
+    },
+    {
+      "baseline": 0.412121,
+      "batterId": 2,
+      "date": "2025-06-11",
+      "estimate": 0.312875,
+      "onBase": false,
+      "pitchHand": "R"
+    },
+    {
+      "baseline": 0.430303,
+      "batterId": 3,
+      "date": "2025-06-11",
+      "estimate": 0.289491,
+      "onBase": false,
+      "pitchHand": "L"
+    },
+    {
+      "baseline": 0.412121,
+      "batterId": 4,
+      "date": "2025-06-11",
+      "estimate": 0.332232,
+      "onBase": false,
+      "pitchHand": "R"
+    },
+    {
+      "baseline": 0.430303,
+      "batterId": 5,
+      "date": "2025-06-11",
+      "estimate": 0.438427,
+      "onBase": false,
+      "pitchHand": "L"
+    },
+    {
+      "baseline": 0.412121,
+      "batterId": 6,
+      "date": "2025-06-11",
+      "estimate": 0.429014,
+      "onBase": false,
+      "pitchHand": "R"
+    }
+  ],
+  "scorecard": {
+    "accuracy": "0.500",
+    "from": "2023-06-15",
+    "hits": 3,
+    "misses": 3,
+    "n": 6,
+    "seasons": [
+      2023,
+      2024,
+      2025
+    ],
+    "to": "2025-06-15"
+  },
+  "seed": 20231209
+}

@@ -66,6 +66,25 @@ shrink(sample: CountPair, mean: number, priorWeight: number): ShrinkEstimate
 `fitPriorWeight` is Kleinman's method of moments on the per-player `(pa, onBase)` rows. A non-positive intraclass correlation returns 100. A weight below 20 or above 100 is clamped. `ShrinkEstimate` is `{ estimate, pa, onBase, mean, priorWeight }`.
 
 ```ts
+generateSeason(seed: number): SyntheticPa[]
+scoreSeason(rows: readonly SyntheticPa[]): BacktestReport
+runBacktest(seed?: number): string
+```
+
+`runBacktest` returns canonical JSON with sorted keys. `pnpm backtest` writes `results/backtest.json`. A prediction dated D uses only rows with `date < D`.
+
+```mermaid
+sequenceDiagram
+  participant cli as pnpm backtest
+  participant gen as generateSeason
+  participant score as scoreSeason
+  cli->>gen: seed 20231209
+  gen-->>cli: plate appearances
+  cli->>score: rows
+  score-->>cli: log loss, Brier, calibration, scorecard
+```
+
+```ts
 syncTeamRoster(input: { date: string; rosterType: "active" | "40Man"; team: Team; client: MlbClient; cache: CacheStore; writer: StatsWriter }): Promise<void>
 ```
 

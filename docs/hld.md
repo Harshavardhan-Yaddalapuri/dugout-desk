@@ -106,6 +106,8 @@ The spot check is Ada Ace (501), a switch hitter stored once from the left and o
 
 `shrink` is `(onBase + priorWeight * mean) / (pa + priorWeight)`. `mean` is the league on-base rate for that handedness pairing on the training rows. `priorWeight` is a beta-binomial method-of-moments fit on those rows, one weight per pairing, clamped to 20 through 100. The fraction of the way from the raw rate to the mean is `priorWeight / (pa + priorWeight)`. There is no pitcher term and no log5.
 
+`pnpm backtest` scores a seeded synthetic season. Priors for a 2025 plate appearance are refit from every stored plate appearance dated before that game. The committed file is `results/backtest.json`. It is a synthetic fixture season, not real MLB results. Real-season numbers wait for the later backfill. The availability scorecard in that file covers the three synthetic seasons.
+
 ## What changed
 
 `/board` compares the card with the club's previous game date. Off days and postponed or cancelled games are skipped, so 2024-06-18 compares with 2024-06-17. Three buckets. More available means the state improved, and the reason is the rule that no longer applies. Less available means the state worsened, and the reason is the new rule. Roster changes are arms added to or removed from the active roster between those dates, with the status description. A rest that expires and makes the arm more available is the first bucket. A starter who falls off the board because the last start is no longer short rest, and who is still on the active roster, is not a roster change.

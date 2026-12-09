@@ -86,7 +86,8 @@ export class PostgresWriter implements StatsWriter {
         [String(input.snapshot.teamId), input.snapshot.rosterType],
       );
       await upsertTeam(client, input.team);
-      for (const person of input.people) {
+      const people = [...input.people].sort((left, right) => left.id - right.id);
+      for (const person of people) {
         await upsertPerson(client, person);
       }
       await client.query(

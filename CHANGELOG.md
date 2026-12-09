@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-09 p1 minors
+
+- `optionState` uses `Object.hasOwn`, so `toString`, `constructor`, `valueOf`, and `__proto__` are `unknown`.
+- `syncRoster` upserts people in person-id order. Concurrent `active` and `40Man` syncs of the same people no longer deadlock.
+- `pnpm backfill` prints one line and exits 1 when a date is outside 2023-2025.
+- `docs/schema.md` no longer says it was generated. The README says a missing live feed is never fetched.
+
 ## 2026-12-09 p1.2
 
 Fixes after the check of tag `p1.1`. Tag `p1.1` is unchanged. Tag `p1.2` points at this merge.

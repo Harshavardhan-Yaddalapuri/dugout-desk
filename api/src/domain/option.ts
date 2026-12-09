@@ -9,7 +9,7 @@ const OPTION_BY_CODE = {
 export type OptionState = (typeof OPTION_BY_CODE)[keyof typeof OPTION_BY_CODE] | "unknown";
 
 export function optionState(code: string | null | undefined): OptionState {
-  if (code === undefined || code === null || !(code in OPTION_BY_CODE)) {
+  if (code === undefined || code === null || !Object.hasOwn(OPTION_BY_CODE, code)) {
     return "unknown";
   }
   return OPTION_BY_CODE[code as keyof typeof OPTION_BY_CODE];

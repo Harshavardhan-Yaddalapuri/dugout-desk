@@ -1,0 +1,19 @@
+{
+  "url": "http://127.0.0.1:3010/board",
+  "formFactor": "mobile",
+  "scores": {
+    "accessibility": 1
+  },
+  "audits": {
+    "tap-targets": {
+      "id": "target-size",
+      "score": 1,
+      "title": "Touch targets have sufficient size and spacing."
+    },
+    "color-contrast": {
+      "id": "color-contrast",
+      "score": 1,
+      "title": "Background and foreground colors have a sufficient contrast ratio"
+    }
+  }
+}

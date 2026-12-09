@@ -100,6 +100,10 @@ The scored population is `boardRows`. That is the active roster, with starters i
 
 `/board` compares the card with the club's previous game date. Off days and postponed or cancelled games are skipped, so 2024-06-18 compares with 2024-06-17. Three buckets. More available means the state improved, and the reason is the rule that no longer applies. Less available means the state worsened, and the reason is the new rule. Roster changes are arms added to or removed from the active roster between those dates, with the status description. A rest that expires and makes the arm more available is the first bucket. A starter who falls off the board because the last start is no longer short rest, and who is still on the active roster, is not a roster change.
 
+## Mobile
+
+At 390px `/board` hides the table and shows one card per pitcher: name, state, reason, 3-day pitches, 7-day pitches, and rest. Links and buttons are at least 44 by 44 pixels. The page does not scroll horizontally. A sticky nav sits at the bottom. Print keeps the table. Lighthouse's current mobile audit for tap targets is `target-size`. The script records that id under `tap-targets` in `results/lighthouse-p3.json`. Both that audit and `color-contrast` scored 1.
+
 ## Reports
 
 `POST /api/report` is a public write. The body is `{ cellPath, note? }`. `cellPath` is `<date>/<personId>/<metric>` and must be a numeric cell on the board that date would render. Anything else is 400. The note is optional plain text, at most 500 characters. The row stores `id`, `cell_path`, `note`, `value_shown`, and `created_at`. It does not store an IP address, a user agent, or the rate-limit key. That key is a hash held only in process memory. The eleventh report from the same client in an hour is 429. `/admin/reports` returns 404 unless a header `x-admin-token` or cookie `admin_token` matches `ADMIN_TOKEN`. If `ADMIN_TOKEN` is unset, the page is 404. Fixture mode keeps the same store interface in memory. There is no email.

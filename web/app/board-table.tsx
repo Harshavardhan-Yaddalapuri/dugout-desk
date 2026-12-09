@@ -20,6 +20,21 @@ export function BoardTable({
   const metric = openKey?.slice(openKey.indexOf(":") + 1);
   return (
     <>
+      <ul className={styles.cards}>
+        {rows.map((row) => (
+          <li key={row.personId} className={styles.card} data-card={row.personId}>
+            <p className={styles.cardName}>{row.name}</p>
+            <span className={styles.chip}>{row.state}</span>
+            <p>{row.reasons.join("; ") || "No limiting rule."}</p>
+            <p>Pitches 3d {windowText(row.pitches3d, row.appearanceIds.pitches3d.length, 3)}</p>
+            <p>Pitches 7d {windowText(row.pitches7d, row.appearanceIds.pitches7d.length, 7)}</p>
+            <p>Rest {row.daysRest === null ? "none" : String(row.daysRest)}</p>
+            <div className={styles.cardActions}>
+              <CardActions row={row} date={date} onOpen={setOpenKey} />
+            </div>
+          </li>
+        ))}
+      </ul>
       <table className={styles.table}>
         <thead>
           <tr>
@@ -127,6 +142,46 @@ export function BoardTable({
           </button>
         </dialog>
       ) : null}
+    </>
+  );
+}
+
+function CardActions({
+  row,
+  date,
+  onOpen,
+}: {
+  row: BoardRow;
+  date: string;
+  onOpen: (key: string) => void;
+}) {
+  const metrics = [
+    "daysRest",
+    "pitches3d",
+    "pitches7d",
+    "battersFaced3d",
+    "battersFaced7d",
+  ] as const;
+  return (
+    <>
+      {metrics.map((metric) => {
+        const label = reportableLabel(row, metric);
+        if (label === null) {
+          return null;
+        }
+        return (
+          <span key={metric}>
+            <button
+              type="button"
+              data-metric={metric}
+              onClick={() => onOpen(`${row.personId}:${metric}`)}
+            >
+              {label}
+            </button>
+            <ReportControl cellPath={`${date}/${row.personId}/${metric}`} />
+          </span>
+        );
+      })}
     </>
   );
 }

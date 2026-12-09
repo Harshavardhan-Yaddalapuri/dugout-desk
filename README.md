@@ -101,6 +101,10 @@ Fetched from `https://gdx.mlb.com/components/copyright.txt` on 2026-12-09. The s
 
 ![Bullpen board for 2024-06-18](docs/img/board.png)
 
+At 390px the same card is a list. Print still uses the table.
+
+![Bullpen board at 390px](docs/img/board-390.png)
+
 ```
 The accounts, descriptions, data and presentation in the referring page (the "Materials") are proprietary content of MLB Advanced Media, L.P ("MLBAM").  
 Only individual, non-commercial, non-bulk use of the Materials is permitted and any other use of the Materials is prohibited without prior written authorization from MLBAM.  

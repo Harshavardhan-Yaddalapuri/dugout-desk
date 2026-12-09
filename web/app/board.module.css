@@ -56,3 +56,76 @@
   border: 2px solid #111;
   padding: 16px;
 }
+
+.cards,
+.mobileNav {
+  display: none;
+}
+
+.card {
+  list-style: none;
+  border: 2px solid #111;
+  margin: 0 0 12px;
+  padding: 12px;
+  background: #fff;
+  color: #111;
+}
+
+.cardName {
+  font-size: 20px;
+  margin: 0 0 8px;
+}
+
+.cardActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.card button,
+.mobileNav a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 8px 12px;
+  background: #fff;
+  color: #111;
+  border: 2px solid #111;
+  font-size: 18px;
+  text-decoration: none;
+}
+
+@media (max-width: 420px) {
+  .table {
+    display: none;
+  }
+
+  .cards {
+    display: block;
+    margin: 0;
+    padding: 0;
+  }
+
+  .mobileNav {
+    display: flex;
+    position: sticky;
+    bottom: 0;
+    gap: 8px;
+    padding: 8px;
+    background: #fff;
+    border-top: 2px solid #111;
+  }
+}
+
+@media print {
+  .cards,
+  .mobileNav {
+    display: none;
+  }
+
+  .table {
+    display: table;
+  }
+}

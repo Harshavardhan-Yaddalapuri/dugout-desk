@@ -10,7 +10,8 @@
     "typecheck": "NEXT_TELEMETRY_DISABLED=1 next typegen --webpack && tsc -p tsconfig.json --noEmit",
     "lint": "biome check app lib test",
     "test": "vitest run",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "lighthouse": "node scripts/lighthouse-mobile.mjs"
   },
   "dependencies": {
     "@dugout-desk/api": "workspace:*",
@@ -20,11 +21,12 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.10",
+    "@playwright/test": "1.65.2",
     "@types/node": "^22.15.0",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
+    "lighthouse": "^13.7.0",
     "typescript": "^5.8.3",
-    "@playwright/test": "1.65.2",
     "vitest": "^3.2.4"
   }
 }

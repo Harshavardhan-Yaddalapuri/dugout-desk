@@ -1,0 +1,41 @@
+import { expect, test } from "@playwright/test";
+
+test.use({ viewport: { width: 390, height: 844 } });
+
+test("the board is a compact list at 390px", async ({ page }) => {
+  await page.route("**/*", (route) => {
+    const url = route.request().url();
+    if (url.startsWith("http://127.0.0.1") || url.startsWith("http://localhost")) {
+      return route.continue();
+    }
+    return route.abort();
+  });
+  await page.goto("/board");
+  await expect(page.locator("table")).toBeHidden();
+  await expect(page.locator("[data-card='2']")).toContainText("Bea");
+  await expect(page.locator("[data-card='2']")).toContainText("Pitches 3d");
+  await expect(page.locator("[data-card='2']")).toContainText("Rest");
+  const scroll = await page.evaluate(() => ({
+    width: document.documentElement.scrollWidth,
+    client: document.documentElement.clientWidth,
+  }));
+  expect(scroll.width).toBeLessThanOrEqual(scroll.client);
+  const small = await page.locator("a, button, input").evaluateAll((elements) =>
+    elements
+      .filter((element) => element.getClientRects().length > 0)
+      .map((element) => {
+        const box = element.getBoundingClientRect();
+        return {
+          text: (element.textContent ?? "").trim().slice(0, 40),
+          width: box.width,
+          height: box.height,
+        };
+      })
+      .filter((box) => box.width < 44 || box.height < 44),
+  );
+  expect(small).toEqual([]);
+  await page.screenshot({
+    path: new URL("../../docs/img/board-390.png", import.meta.url).pathname,
+    fullPage: true,
+  });
+});

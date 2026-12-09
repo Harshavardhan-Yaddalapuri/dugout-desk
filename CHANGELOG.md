@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-09 D33
+
+- At 390px the board is one card per pitcher. Targets are at least 44px, and the page does not scroll sideways.
+- `pnpm --filter @dugout-desk/web lighthouse` checks the mobile tap-target and contrast audits. The summary is `results/lighthouse-p3.json`.
+
 ## 2026-12-09 D32
 
 - A Report control on a numeric cell posts the cell path and an optional note to `POST /api/report`.

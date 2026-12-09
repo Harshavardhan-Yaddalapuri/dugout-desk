@@ -109,6 +109,7 @@ try {
         earnedRuns: row.earnedRuns,
       })),
       pitches: pitches.map((pitch) => ({ gamePk: sample.gamePk, ...pitch })),
+      plateAppearances: [],
       gamesWithKnownPitches: [sample.gamePk],
     });
     sizes.push(await totalBytes(pool));

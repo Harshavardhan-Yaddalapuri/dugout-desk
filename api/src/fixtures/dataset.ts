@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { optionState } from "../domain/option.js";
+import type { BattedSide, StoredPlateAppearance } from "../domain/plate.js";
 import type {
   Appearance,
   Dataset,
@@ -120,6 +121,10 @@ export function parseDataset(value: unknown): Dataset {
     appearances: asArray(record.appearances, "appearances").map((row) => parseAppearance(row)),
     rosterStints: asArray(record.rosterStints, "rosterStints").map((row) => parseRosterStint(row)),
     pitches: asArray(record.pitches, "pitches").map((row) => parsePitch(row)),
+    plateAppearances:
+      record.plateAppearances === undefined
+        ? []
+        : asArray(record.plateAppearances, "plateAppearances").map((row) => parsePlate(row)),
   };
 }
 
@@ -197,6 +202,28 @@ function parseRosterStint(value: unknown): RosterStint {
     statusDescription: optionalText(row.statusDescription, "rosterStint.statusDescription"),
     optionState: optionState(optionalText(row.statusCode, "rosterStint.statusCode")),
   };
+}
+
+function parsePlate(value: unknown): StoredPlateAppearance {
+  const row = asRecord(value, "plateAppearance");
+  return {
+    gamePk: asNumber(row.gamePk, "plateAppearance.gamePk"),
+    atBatIndex: asNumber(row.atBatIndex, "plateAppearance.atBatIndex"),
+    batterId: asNumber(row.batterId, "plateAppearance.batterId"),
+    pitcherId: asNumber(row.pitcherId, "plateAppearance.pitcherId"),
+    batSide: asBattedSide(row.batSide),
+    pitchHand: asBattedSide(row.pitchHand),
+    eventType: asString(row.eventType, "plateAppearance.eventType"),
+    onBase: asBoolean(row.onBase, "plateAppearance.onBase"),
+    countsInObp: asBoolean(row.countsInObp, "plateAppearance.countsInObp"),
+  };
+}
+
+function asBattedSide(value: unknown): BattedSide {
+  if (value === "L" || value === "R") {
+    return value;
+  }
+  throw new FixtureShapeError("plate appearance side must be L or R");
 }
 
 function parsePitch(value: unknown): Pitch {

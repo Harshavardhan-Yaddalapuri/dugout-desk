@@ -9,6 +9,7 @@ import { FixtureStore } from "../src/ingest/fixture-store.js";
 import type { CachedBody, CacheStore } from "../src/mlb/client.js";
 import { MlbClient } from "../src/mlb/client.js";
 import { migrationsDir, repoRoot } from "../src/paths.js";
+import { PostgresRepository } from "../src/repository/postgres.js";
 import { PostgresWriter } from "../src/repository/postgres-writer.js";
 
 const databaseUrl =
@@ -115,10 +116,26 @@ describe("ingest postgres", () => {
     const firstCounts = await counts(pool);
     const firstSignature = await signature(pool);
     expect(firstCounts).toEqual({ games: 2, appearances: 5, pitches: 2 });
+    const repo = new PostgresRepository(pool);
+    const firstSplits = await namedSplits(repo);
+    expect(firstSplits).toEqual(expectedIngestSplits);
+    const firstPlates = await plateRows(pool);
+    expect(firstPlates).toHaveLength(10);
+    expect(firstPlates.find((row) => row.at_bat_index === 1)).toMatchObject({
+      batter_id: 501,
+      bat_side: "L",
+      pitch_hand: "R",
+    });
+    expect(firstPlates.find((row) => row.at_bat_index === 5)).toMatchObject({
+      batter_id: 501,
+      bat_side: "R",
+    });
 
     await ingestDate("2024-06-30", clientFor(new MapCache(bodies)), writer);
     expect(await counts(pool)).toEqual(firstCounts);
     expect(await signature(pool)).toBe(firstSignature);
+    expect(await plateRows(pool)).toEqual(firstPlates);
+    expect(await namedSplits(repo)).toEqual(firstSplits);
 
     const boxUrl = "https://statsapi.mlb.com/api/v1/game/1001/boxscore";
     const box = JSON.parse(new TextDecoder().decode(bodies.get(boxUrl))) as {
@@ -133,8 +150,45 @@ describe("ingest postgres", () => {
     );
     expect(updated.rows[0]?.pitches).toBe(70);
     expect(await signature(pool)).not.toBe(firstSignature);
+    expect(await plateRows(pool)).toEqual(firstPlates);
   });
 });
+
+const expectedIngestSplits = [
+  { personId: 501, role: "hitter", versus: "L", season: 2024, pa: 1, onBase: 1 },
+  { personId: 501, role: "hitter", versus: "L", season: "window", pa: 1, onBase: 1 },
+  { personId: 501, role: "hitter", versus: "R", season: 2024, pa: 3, onBase: 2 },
+  { personId: 501, role: "hitter", versus: "R", season: "window", pa: 3, onBase: 2 },
+  { personId: 502, role: "hitter", versus: "L", season: 2024, pa: 2, onBase: 1 },
+  { personId: 502, role: "hitter", versus: "L", season: "window", pa: 2, onBase: 1 },
+  { personId: 503, role: "pitcher", versus: "L", season: 2024, pa: 2, onBase: 1 },
+  { personId: 503, role: "pitcher", versus: "L", season: "window", pa: 2, onBase: 1 },
+  { personId: 503, role: "pitcher", versus: "R", season: 2024, pa: 1, onBase: 0 },
+  { personId: 503, role: "pitcher", versus: "R", season: "window", pa: 1, onBase: 0 },
+];
+
+async function namedSplits(repo: PostgresRepository) {
+  const hitters = await repo.listSplits({ personIds: [501, 502], role: "hitter" });
+  const pitchers = await repo.listSplits({ personIds: [503], role: "pitcher" });
+  return [...hitters, ...pitchers];
+}
+
+async function plateRows(pool: pg.Pool) {
+  const result = await pool.query<{
+    game_pk: string;
+    at_bat_index: number;
+    batter_id: number;
+    bat_side: string;
+    pitch_hand: string;
+    event_type: string;
+    on_base: boolean;
+    counts_in_obp: boolean;
+  }>(
+    `SELECT game_pk::text, at_bat_index, batter_id, bat_side, pitch_hand, event_type, on_base, counts_in_obp
+     FROM plate_appearances ORDER BY at_bat_index`,
+  );
+  return result.rows;
+}
 
 describe("ingest fixture bytes", () => {
   it("keeps each committed ingest fixture under 20 KB", () => {

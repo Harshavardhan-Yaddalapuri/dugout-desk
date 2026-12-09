@@ -7,6 +7,7 @@ import type {
   IngestBatch,
   IngestRunWrite,
   PitchWrite,
+  PlateAppearanceWrite,
   RosterSync,
   StatsWriter,
 } from "./writer.js";
@@ -66,6 +67,20 @@ export class PostgresWriter implements StatsWriter {
       for (const [key, list] of grouped) {
         const [gamePk, personId] = key.split(":");
         await replacePitches(client, Number(gamePk), Number(personId), list);
+      }
+      const plateRows = new Map<number, typeof batch.plateAppearances>();
+      for (const gamePk of knownPitches) {
+        plateRows.set(gamePk, []);
+      }
+      for (const row of batch.plateAppearances) {
+        const list = plateRows.get(row.gamePk);
+        if (!list) {
+          continue;
+        }
+        list.push(row);
+      }
+      for (const [gamePk, rows] of plateRows) {
+        await replacePlateAppearances(client, gamePk, rows);
       }
       await client.query("COMMIT");
       return { pitchesUnmatched };
@@ -162,6 +177,33 @@ export class PostgresWriter implements StatsWriter {
       `INSERT INTO ingest_runs (kind, from_date, to_date, finished_at, ok)
        VALUES ($1, $2, $3, $4, true)`,
       [run.kind, run.fromDate, run.toDate, run.finishedAt],
+    );
+  }
+}
+
+async function replacePlateAppearances(
+  client: pg.PoolClient,
+  gamePk: number,
+  rows: PlateAppearanceWrite[],
+): Promise<void> {
+  await client.query("DELETE FROM plate_appearances WHERE game_pk = $1", [gamePk]);
+  for (const row of rows) {
+    await client.query(
+      `INSERT INTO plate_appearances (
+         game_pk, at_bat_index, batter_id, pitcher_id, bat_side, pitch_hand,
+         event_type, on_base, counts_in_obp
+       ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
+      [
+        gamePk,
+        row.atBatIndex,
+        row.batterId,
+        row.pitcherId,
+        row.batSide,
+        row.pitchHand,
+        row.eventType,
+        row.onBase,
+        row.countsInObp,
+      ],
     );
   }
 }

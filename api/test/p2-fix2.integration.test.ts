@@ -32,6 +32,7 @@ function batch(ids: number[]): IngestBatch {
     games: [],
     appearances: [],
     pitches: [],
+    plateAppearances: [],
     gamesWithKnownPitches: [],
   };
 }

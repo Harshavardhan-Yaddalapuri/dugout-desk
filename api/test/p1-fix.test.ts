@@ -193,5 +193,6 @@ function emptyDataset(): Dataset {
     appearances: [],
     rosterStints: [],
     pitches: [],
+    plateAppearances: [],
   };
 }

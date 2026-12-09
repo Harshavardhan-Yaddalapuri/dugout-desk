@@ -1,6 +1,6 @@
 # Schema
 
-Describes `db/migrations/0001_init.up.sql` through `0009_drop_scorecard_as_of_idx.up.sql`. `0004_integrity.up.sql` is unchanged. Nothing generates this file. Those SQL files are the source of truth for CHECK constraints and foreign keys. `api/src/db/schema.ts` maps the columns the query code uses, including `ingest_runs` and `roster_snapshots`. The writer still inserts `ingest_runs` with SQL. Each `down.sql` reverses its own `up.sql`. `0001`, `0002`, and `0003` were not edited for the p1.1 checks. `0002` added roster status columns. `0004` adds non-negative checks, the roster overlap exclusion, and `roster_snapshots`. `schema_migrations` is the runner's bookkeeping table and is not part of the model.
+Describes `db/migrations/0001_init.up.sql` through `0010_plate_appearances.up.sql`. `0004_integrity.up.sql` is unchanged. Nothing generates this file. Those SQL files are the source of truth for CHECK constraints and foreign keys. `api/src/db/schema.ts` maps the columns the query code uses, including `ingest_runs` and `roster_snapshots`. The writer still inserts `ingest_runs` with SQL. Each `down.sql` reverses its own `up.sql`. `0001`, `0002`, and `0003` were not edited for the p1.1 checks. `0002` added roster status columns. `0004` adds non-negative checks, the roster overlap exclusion, and `roster_snapshots`. `schema_migrations` is the runner's bookkeeping table and is not part of the model.
 
 `games.season` is checked to 2023 through 2025. That is the product window. Person ids and team ids are the feed's ids. An appearance is unique per `(game_pk, person_id)`.
 
@@ -15,6 +15,9 @@ erDiagram
   people ||--o{ roster_stints : "person_id"
   teams ||--o{ roster_stints : "team_id"
   appearances ||--o{ pitches : "appearance_id"
+  games ||--o{ plate_appearances : "game_pk"
+  people ||--o{ plate_appearances : "batter_id"
+  people ||--o{ plate_appearances : "pitcher_id"
   games ||--o{ scorecard_entries : "game_pk"
   people ||--o{ scorecard_entries : "person_id"
   reports
@@ -144,6 +147,26 @@ Added in `0004_integrity`. One row per team, roster type, and date. `syncRoster`
 | roster_type | text | not null |
 | snapshot_date | date | not null |
 | players | jsonb | not null. The players on that snapshot |
+
+## plate_appearances
+
+Added in `0010_plate_appearances`. One row per plate appearance in a live feed. The primary key is `(game_pk, at_bat_index)`. `bat_side` and `pitch_hand` are `L` or `R`, the side the batter actually batted and the pitcher's hand. A switch hitter is not stored as `S`. `on_base` is true for a hit, a walk, or a hit by pitch. `counts_in_obp` is true when the plate appearance is in the OBP denominator. A sacrifice bunt is stored with both flags false.
+
+`writeBatch` deletes the rows for a game whose live feed was read, then inserts the feed's rows. That is the query the primary key serves.
+
+`listSplits` filters `batter_id` for a hitter and `pitcher_id` for a pitcher, and joins `games` for the season and the date. `plate_appearances_batter_idx` serves the hitter filter. `plate_appearances_pitcher_idx` serves the pitcher filter.
+
+| Column | Type | Key |
+| --- | --- | --- |
+| game_pk | bigint | not null, references games. Primary key with at_bat_index |
+| at_bat_index | integer | not null |
+| batter_id | integer | not null, references people |
+| pitcher_id | integer | not null, references people |
+| bat_side | text | not null. `L` or `R` |
+| pitch_hand | text | not null. `L` or `R` |
+| event_type | text | not null |
+| on_base | boolean | not null |
+| counts_in_obp | boolean | not null |
 
 ## scorecard_entries
 

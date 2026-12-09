@@ -1,3 +1,4 @@
+import type { BattedSide } from "../domain/plate.js";
 import type { Game, Person, Team } from "../domain/types.js";
 import type { RosterSnapshot } from "../ingest/stints.js";
 
@@ -28,12 +29,25 @@ export type PitchWrite = {
   strikes: number | null;
 };
 
+export type PlateAppearanceWrite = {
+  gamePk: number;
+  atBatIndex: number;
+  batterId: number;
+  pitcherId: number;
+  batSide: BattedSide;
+  pitchHand: BattedSide;
+  eventType: string;
+  onBase: boolean;
+  countsInObp: boolean;
+};
+
 export type IngestBatch = {
   teams: Team[];
   people: Person[];
   games: Game[];
   appearances: AppearanceWrite[];
   pitches: PitchWrite[];
+  plateAppearances: PlateAppearanceWrite[];
   gamesWithKnownPitches: number[];
 };
 

@@ -1,4 +1,5 @@
 import type { OptionState } from "./option.js";
+import type { StoredPlateAppearance } from "./plate.js";
 
 export type Hand = "L" | "R" | "S";
 
@@ -84,4 +85,5 @@ export type Dataset = {
   appearances: Appearance[];
   rosterStints: RosterStint[];
   pitches: Pitch[];
+  plateAppearances: StoredPlateAppearance[];
 };

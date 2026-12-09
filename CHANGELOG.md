@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-09 D14
+
+- Plate appearances from a cached live feed are stored in `plate_appearances` (migration `0010`).
+- Hitter and pitcher splits by hand report plate appearances and on-base count, by season and for the 2023-2025 window.
+- Ada Ace, Bo Right, and Cal Lefty are the hand-counted spot check. Ada is stored with the side she batted.
+
 ## 2026-12-09 p3-minor
 
 - The quickstart names Postgres 16, through Docker or a local install.

@@ -1,3 +1,4 @@
+import { type BattedSide, classifyEvent } from "../domain/plate.js";
 import type { Hand, Person } from "../domain/types.js";
 import { isRecord } from "../json.js";
 import { assertSeasonYear } from "../mlb/window.js";
@@ -228,6 +229,79 @@ export function parseLiveFeed(body: Uint8Array): ParsedPitch[] {
     }
   }
   return pitches;
+}
+
+export type ParsedPlateAppearance = {
+  atBatIndex: number;
+  batterId: number;
+  batterName: string | null;
+  pitcherId: number;
+  pitcherName: string | null;
+  batSide: BattedSide;
+  pitchHand: BattedSide;
+  eventType: string;
+  onBase: boolean;
+  countsInObp: boolean;
+};
+
+export function parsePlateAppearances(body: Uint8Array): ParsedPlateAppearance[] {
+  const plays = playsOf(decode(body));
+  const rows: ParsedPlateAppearance[] = [];
+  const seen = new Set<number>();
+  for (const play of plays) {
+    if (!isRecord(play) || !isRecord(play.result)) {
+      continue;
+    }
+    const eventType = text(play.result.eventType);
+    if (!eventType) {
+      continue;
+    }
+    const classified = classifyEvent(eventType);
+    if (!classified) {
+      throw new IngestShapeError(`unknown event type ${eventType}`);
+    }
+    if (!isRecord(play.about)) {
+      throw new IngestShapeError("plate appearance is missing atBatIndex");
+    }
+    const atBatIndex = whole(play.about.atBatIndex);
+    if (atBatIndex === null) {
+      throw new IngestShapeError("plate appearance is missing atBatIndex");
+    }
+    if (seen.has(atBatIndex)) {
+      throw new IngestShapeError(`duplicate atBatIndex ${atBatIndex}`);
+    }
+    seen.add(atBatIndex);
+    if (!isRecord(play.matchup)) {
+      throw new IngestShapeError(`plate appearance ${atBatIndex} is missing matchup`);
+    }
+    const batterId = readPersonId(play.matchup.batter);
+    const pitcherId = readPersonId(play.matchup.pitcher);
+    if (batterId === null || pitcherId === null) {
+      throw new IngestShapeError(`plate appearance ${atBatIndex} is missing a player id`);
+    }
+    const batter = isRecord(play.matchup.batter) ? play.matchup.batter : null;
+    const pitcher = isRecord(play.matchup.pitcher) ? play.matchup.pitcher : null;
+    rows.push({
+      atBatIndex,
+      batterId,
+      batterName: batter ? text(batter.fullName) : null,
+      pitcherId,
+      pitcherName: pitcher ? text(pitcher.fullName) : null,
+      batSide: battedSide(play.matchup.batSide, atBatIndex, "bat"),
+      pitchHand: battedSide(play.matchup.pitchHand, atBatIndex, "pitch"),
+      eventType,
+      onBase: classified.onBase,
+      countsInObp: classified.countsInObp,
+    });
+  }
+  return rows;
+}
+
+function battedSide(value: unknown, atBatIndex: number, which: string): BattedSide {
+  if (!isRecord(value) || (value.code !== "L" && value.code !== "R")) {
+    throw new IngestShapeError(`plate appearance ${atBatIndex} is missing the ${which} side`);
+  }
+  return value.code;
 }
 
 function readScheduleGame(value: unknown): ParsedGame | null {

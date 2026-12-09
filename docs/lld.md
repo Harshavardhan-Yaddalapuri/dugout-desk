@@ -28,6 +28,7 @@ listGamesByDate(officialDate: string): Promise<Game[]>
 listAppearances(gamePk: number): Promise<Appearance[]>
 listRosterStints(teamId: number, onDate: string): Promise<RosterStint[]>
 listPitches(appearanceId: number): Promise<Pitch[]>
+listSplits(query: SplitQuery): Promise<SplitLine[]>
 ```
 
 `FixtureRepository` calls `verifyFixtures` once, in its constructor, then serves the loaded `fixtures/sample.json` on later reads. Its data version is the dataset's `dataVersion`. The default web `DATA_MODE=fixtures` path does not use that sample. It calls `buildDeskCard()`, the same function `pnpm seed:fixtures` inserts, and serves it from `DeskMemoryRepository`. `PostgresRepository` runs the same methods with Drizzle against one shared pool. Its data version is `max(games.official_date)`. `createRepository` selects the adapter from `DATA_MODE`. An unset or empty value means the desk card. `listPersonAppearances(personIds, throughDate?)` drops games after `throughDate`.
@@ -46,7 +47,15 @@ ingestDate(date: string, client: MlbClient, writer: StatsWriter, options?: { liv
 writeBatch(batch: IngestBatch): Promise<{ pitchesUnmatched: number }>
 ```
 
-`PostgresWriter.writeBatch` runs in one transaction. Inserts use `ON CONFLICT` and update only when a stored value `IS DISTINCT FROM` the new value. A second identical run does not change the checksum in `api/test/ingest.integration.test.ts`.
+`PostgresWriter.writeBatch` runs in one transaction. Inserts use `ON CONFLICT` and update only when a stored value `IS DISTINCT FROM` the new value. A second identical run does not change the checksum in `api/test/ingest.integration.test.ts`. For each game in `gamesWithKnownPitches`, the writer deletes `plate_appearances` for that `game_pk` and inserts the batch. A second run writes the same rows.
+
+```ts
+classifyEvent(eventType: string): { onBase: boolean; countsInObp: boolean } | null
+parsePlateAppearances(body: Uint8Array): ParsedPlateAppearance[]
+listSplitLines(rows: readonly DatedSplitInput[], query: SplitQuery): SplitLine[]
+```
+
+`classifyEvent` returns null for an event type it does not know, and `parsePlateAppearances` throws `IngestShapeError`. A play with no `result` is skipped. `batSide.code` and `pitchHand.code` must be `L` or `R`. `listSplitLines` is the split both repository adapters return. `beforeDate` drops rows on that date and later.
 
 ```ts
 syncTeamRoster(input: { date: string; rosterType: "active" | "40Man"; team: Team; client: MlbClient; cache: CacheStore; writer: StatsWriter }): Promise<void>

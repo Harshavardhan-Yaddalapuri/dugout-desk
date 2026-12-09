@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, inArray, isNull, lte, max, or } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNull, lt, lte, max, or } from "drizzle-orm";
 import type pg from "pg";
 import { createDatabase, mapDatabaseError, ping } from "../db/client.js";
 import {
@@ -7,10 +7,17 @@ import {
   ingestRuns,
   people,
   pitches,
+  plateAppearances,
   rosterStints,
   teams,
 } from "../db/schema.js";
 import { optionState } from "../domain/option.js";
+import {
+  type BattedSide,
+  listSplitLines,
+  type SplitLine,
+  type SplitQuery,
+} from "../domain/plate.js";
 import type { Appearance, Game, Hand, Person, Pitch, RosterStint, Team } from "../domain/types.js";
 import type { AppearanceLog, IngestStamp, StatsRepository } from "./stats.js";
 
@@ -198,6 +205,47 @@ export class PostgresRepository implements StatsRepository {
     });
   }
 
+  async listSplits(query: SplitQuery): Promise<SplitLine[]> {
+    if (query.personIds.length === 0) {
+      return [];
+    }
+    return this.run(async () => {
+      const subject =
+        query.role === "hitter" ? plateAppearances.batterId : plateAppearances.pitcherId;
+      const filters = [inArray(subject, [...query.personIds])];
+      if (query.beforeDate !== undefined) {
+        filters.push(lt(games.officialDate, query.beforeDate));
+      }
+      const rows = await this.db
+        .select({
+          batterId: plateAppearances.batterId,
+          pitcherId: plateAppearances.pitcherId,
+          batSide: plateAppearances.batSide,
+          pitchHand: plateAppearances.pitchHand,
+          season: games.season,
+          officialDate: games.officialDate,
+          onBase: plateAppearances.onBase,
+          countsInObp: plateAppearances.countsInObp,
+        })
+        .from(plateAppearances)
+        .innerJoin(games, eq(games.gamePk, plateAppearances.gamePk))
+        .where(and(...filters));
+      return listSplitLines(
+        rows.map((row) => ({
+          batterId: row.batterId,
+          pitcherId: row.pitcherId,
+          batSide: asSide(row.batSide),
+          pitchHand: asSide(row.pitchHand),
+          season: row.season,
+          officialDate: row.officialDate,
+          onBase: row.onBase,
+          countsInObp: row.countsInObp,
+        })),
+        query,
+      );
+    });
+  }
+
   async listPitches(appearanceId: number): Promise<Pitch[]> {
     return this.run(async () => {
       const rows = await this.db
@@ -247,6 +295,13 @@ function mapGame(row: typeof games.$inferSelect): Game {
     resumedFromPk: row.resumedFromPk,
     confidencePadding: row.confidencePadding,
   };
+}
+
+function asSide(value: string): BattedSide {
+  if (value === "L" || value === "R") {
+    return value;
+  }
+  throw new Error(`unexpected side ${value}`);
 }
 
 function asHand(value: string | null): Hand | null {

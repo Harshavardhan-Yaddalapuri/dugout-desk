@@ -1,3 +1,4 @@
+import { listSplitLines, type SplitLine, type SplitQuery } from "../domain/plate.js";
 import type { Appearance, Game, Person, Pitch, RosterStint, Team } from "../domain/types.js";
 import type { DeskCard } from "../seed/desk.js";
 import type { AppearanceLog, IngestStamp, StatsRepository } from "./stats.js";
@@ -85,6 +86,28 @@ export class DeskMemoryRepository implements StatsRepository {
           (row.toDate === null || row.toDate >= onDate),
       )
       .sort((left, right) => left.personId - right.personId);
+  }
+
+  async listSplits(query: SplitQuery): Promise<SplitLine[]> {
+    const rows = this.card.plateAppearances.flatMap((row) => {
+      const game = this.card.games.find((item) => item.gamePk === row.gamePk);
+      if (!game) {
+        return [];
+      }
+      return [
+        {
+          batterId: row.batterId,
+          pitcherId: row.pitcherId,
+          batSide: row.batSide,
+          pitchHand: row.pitchHand,
+          season: game.season,
+          officialDate: game.officialDate,
+          onBase: row.onBase,
+          countsInObp: row.countsInObp,
+        },
+      ];
+    });
+    return listSplitLines(rows, query);
   }
 
   async listPitches(): Promise<Pitch[]> {

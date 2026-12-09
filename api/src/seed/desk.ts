@@ -3,6 +3,7 @@ import path from "node:path";
 import type pg from "pg";
 import { migrate } from "../db/migrate.js";
 import { optionState } from "../domain/option.js";
+import type { StoredPlateAppearance } from "../domain/plate.js";
 import type { Appearance, Game, Person, RosterStint, Team } from "../domain/types.js";
 import { isRecord } from "../json.js";
 import { migrationsDir, repoRoot } from "../paths.js";
@@ -48,6 +49,7 @@ export type DeskCard = {
   games: Game[];
   appearances: Appearance[];
   rosterStints: RosterStint[];
+  plateAppearances: StoredPlateAppearance[];
 };
 
 export function buildDeskCard(): DeskCard {
@@ -206,6 +208,7 @@ export function buildDeskCard(): DeskCard {
     games: [...games.values()],
     appearances,
     rosterStints,
+    plateAppearances: [],
   };
 }
 

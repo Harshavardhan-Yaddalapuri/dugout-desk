@@ -12,6 +12,66 @@
               "count": { "balls": 0, "strikes": 1 }
             }
           ]
+        },
+        {
+          "about": { "atBatIndex": 1 },
+          "matchup": { "batter": { "id": 501, "fullName": "Ada Ace" }, "batSide": { "code": "L" }, "pitcher": { "id": 10 }, "pitchHand": { "code": "R" } },
+          "result": { "eventType": "single" },
+          "playEvents": []
+        },
+        {
+          "about": { "atBatIndex": 2 },
+          "matchup": { "batter": { "id": 501, "fullName": "Ada Ace" }, "batSide": { "code": "L" }, "pitcher": { "id": 10 }, "pitchHand": { "code": "R" } },
+          "result": { "eventType": "single" },
+          "playEvents": []
+        },
+        {
+          "about": { "atBatIndex": 3 },
+          "matchup": { "batter": { "id": 501, "fullName": "Ada Ace" }, "batSide": { "code": "L" }, "pitcher": { "id": 10 }, "pitchHand": { "code": "R" } },
+          "result": { "eventType": "strikeout" },
+          "playEvents": []
+        },
+        {
+          "about": { "atBatIndex": 4 },
+          "matchup": { "batter": { "id": 501, "fullName": "Ada Ace" }, "batSide": { "code": "L" }, "pitcher": { "id": 10 }, "pitchHand": { "code": "R" } },
+          "result": { "eventType": "sac_bunt" },
+          "playEvents": []
+        },
+        {
+          "about": { "atBatIndex": 5 },
+          "matchup": { "batter": { "id": 501, "fullName": "Ada Ace" }, "batSide": { "code": "R" }, "pitcher": { "id": 12 }, "pitchHand": { "code": "L" } },
+          "result": { "eventType": "walk" },
+          "playEvents": []
+        },
+        {
+          "about": { "atBatIndex": 6 },
+          "matchup": { "batter": { "id": 502, "fullName": "Bo Right" }, "batSide": { "code": "R" }, "pitcher": { "id": 12 }, "pitchHand": { "code": "L" } },
+          "result": { "eventType": "field_error" },
+          "playEvents": []
+        },
+        {
+          "about": { "atBatIndex": 7 },
+          "matchup": { "batter": { "id": 502, "fullName": "Bo Right" }, "batSide": { "code": "R" }, "pitcher": { "id": 12 }, "pitchHand": { "code": "L" } },
+          "result": { "eventType": "intent_walk" },
+          "playEvents": []
+        },
+        {
+          "about": { "atBatIndex": 8 },
+          "matchup": { "batter": { "id": 504, "fullName": "Dee Left" }, "batSide": { "code": "L" }, "pitcher": { "id": 503, "fullName": "Cal Lefty" }, "pitchHand": { "code": "L" } },
+          "result": { "eventType": "single" },
+          "playEvents": []
+        },
+        {
+          "about": { "atBatIndex": 9 },
+          "matchup": { "batter": { "id": 504, "fullName": "Dee Left" }, "batSide": { "code": "L" }, "pitcher": { "id": 503, "fullName": "Cal Lefty" }, "pitchHand": { "code": "L" } },
+          "result": { "eventType": "sac_fly" },
+          "playEvents": []
+        },
+        {
+          "about": { "atBatIndex": 10 },
+          "matchup": { "batter": { "id": 505, "fullName": "Ed Right" }, "batSide": { "code": "R" }, "pitcher": { "id": 503, "fullName": "Cal Lefty" }, "pitchHand": { "code": "L" } },
+          "result": { "eventType": "strikeout" },
+          "playEvents": []
         }
       ]
     }

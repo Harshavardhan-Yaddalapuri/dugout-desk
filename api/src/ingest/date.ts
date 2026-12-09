@@ -7,14 +7,17 @@ import type {
   AppearanceWrite,
   IngestBatch,
   PitchWrite,
+  PlateAppearanceWrite,
   StatsWriter,
 } from "../repository/writer.js";
 import {
   IngestShapeError,
   type ParsedAppearance,
+  type ParsedPlateAppearance,
   type ParsedTeam,
   parseBoxscore,
   parseLiveFeed,
+  parsePlateAppearances,
   parseSchedule,
 } from "./parse.js";
 
@@ -70,6 +73,7 @@ export async function ingestDate(
   const games: Game[] = [];
   const appearances: AppearanceWrite[] = [];
   const pitches: PitchWrite[] = [];
+  const plateAppearances: PlateAppearanceWrite[] = [];
   const gamesWithKnownPitches: number[] = [];
   let feedsMissing = 0;
   let boxscoresMissing = 0;
@@ -111,6 +115,11 @@ export async function ingestDate(
       for (const pitch of parseLiveFeed(feed.body)) {
         pitches.push({ gamePk: parsed.gamePk, ...pitch });
       }
+      for (const plate of parsePlateAppearances(feed.body)) {
+        rememberNamed(people, plate.batterId, plate.batterName);
+        rememberNamed(people, plate.pitcherId, plate.pitcherName);
+        plateAppearances.push(toPlateWrite(parsed.gamePk, plate));
+      }
     } else {
       feedsMissing += 1;
     }
@@ -142,6 +151,7 @@ export async function ingestDate(
     games,
     appearances,
     pitches,
+    plateAppearances,
     gamesWithKnownPitches,
   };
   await writer.writeBatch(batch);
@@ -177,6 +187,35 @@ function requireTeam(team: ParsedTeam | undefined, gamePk: number): Team {
     league: team.league,
     division: team.division,
   };
+}
+
+function toPlateWrite(gamePk: number, plate: ParsedPlateAppearance): PlateAppearanceWrite {
+  return {
+    gamePk,
+    atBatIndex: plate.atBatIndex,
+    batterId: plate.batterId,
+    pitcherId: plate.pitcherId,
+    batSide: plate.batSide,
+    pitchHand: plate.pitchHand,
+    eventType: plate.eventType,
+    onBase: plate.onBase,
+    countsInObp: plate.countsInObp,
+  };
+}
+
+function rememberNamed(people: Map<number, Person>, id: number, name: string | null): void {
+  const current = people.get(id);
+  const placeholder = `Person ${id}`;
+  const fullName =
+    current && current.fullName !== placeholder ? current.fullName : (name ?? placeholder);
+  people.set(id, {
+    id,
+    fullName,
+    bats: current?.bats ?? null,
+    throws: current?.throws ?? null,
+    primaryPosition: current?.primaryPosition ?? null,
+    debut: current?.debut ?? null,
+  });
 }
 
 function rememberId(people: Map<number, Person>, id: number | null): void {

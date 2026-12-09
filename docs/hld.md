@@ -55,6 +55,8 @@ flowchart LR
 | Raw responses | Gitignored `.cache/mlb/` | Committing MLB JSON into this public repo |
 | API shape | Read-only GraphQL over `StatsRepository` | Mutations. A Retrosheet-shaped query API. |
 | Models | None | Any paid LLM SDK or key |
+| Career | The 2023-2025 window. "Career" in a split is that window. | Seasons before 2023. The spec's 2015-2025 backtest. Priors warm on 2023-2024 and the walk-forward is 2025. The scorecard in that backtest covers the seasons that are loaded. |
+| On-base | OBP. On base is a hit, a walk, or a hit by pitch. The denominator is at-bats, walks, hit by pitches, and sacrifice flies. A sacrifice bunt is stored and left out. | wOBA. A raw MLB response as the public payload. |
 
 ## Phase 1
 
@@ -95,6 +97,12 @@ After a game is final, `scoreRange` recomputes each listed pitcher's pre-game ve
 Accuracy is hits divided by hits plus misses, and only Down calls are judged. Down and appeared is a miss. Down and not appeared is a hit. Available and Limited are `unjudged`. The page reports how many of those calls appeared, and it does not call them right. A partial verdict is `incomplete` and stays out of the denominator. The May fixture replay is 2 hits and 1 miss, accuracy 0.667, n = 3, before and after strict same-day order, because the May games are already strictly ordered. `results/scorecard-p3.json` is that replay and was not regenerated. The other active arms on those dates are unjudged. The season page still says it is computed from the data loaded. Its headline is the rollup of non-padding games: Down-call accuracy 0.917 on n = 12 from 2023-01-01 to 2025-12-31 (11 hits, 1 miss). A same-day start counts toward scorecard membership only when `countsBefore` says it is known and strictly earlier. The live board still treats an unknown or equal same-day start as already thrown. Roster stints are calendar dates with no start time, so a same-day roster move covers the whole date. Season appearance counts include every stored appearance on or before that date; the scorecard does not display that count. `previousClubDate` picks the previous calendar date and skips confidence-padding games.
 
 The scored population is `boardRows`. That is the active roster, with starters included only on short rest. The spec's "expired rests" is a what-changed bucket, not a scorecard outcome.
+
+## Matchup
+
+`classifyEvent` maps a feed `eventType` to `onBase` and `countsInObp`. `parsePlateAppearances` reads `allPlays[].matchup` and `result.eventType` from a live feed that is already cached. It does not call a new endpoint. `listSplitLines` sums plate appearances that count in OBP, for a hitter against pitcher hand and for a pitcher against batter side, by season and for the rows in the query. A date in `beforeDate` is excluded, so a morning-of query does not see that day's plate appearances. A pairing with no counted plate appearance has no row.
+
+The spot check is Ada Ace (501), a switch hitter stored once from the left and once from the right, Bo Right (502), and Cal Lefty (503). The counts are written in `api/test/plate.test.ts`. The same 2024 rows are in `fixtures/ingest/feed-1001.json`.
 
 ## What changed
 

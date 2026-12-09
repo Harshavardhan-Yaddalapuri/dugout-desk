@@ -17,6 +17,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ d
     <main>
       <GameHeader view={view} />
       <nav className={styles.dates}>
+        <a href="/board">Bullpen board</a>
         {DATES.map((day) => (
           <a key={day} href={`/?date=${day}`}>
             {day}

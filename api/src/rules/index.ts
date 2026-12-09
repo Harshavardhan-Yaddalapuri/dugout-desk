@@ -13,4 +13,5 @@ export {
 } from "./availability.js";
 export { type BoardPitcher, type BoardRole, type BoardRow, boardRows } from "./board.js";
 export { defaultRules, parseRules, type Rules, RulesError } from "./defaults.js";
+export { type Freshness, freshness } from "./freshness.js";
 export { firstPitchLabel, gameDayHeader, type HeaderGame, type HeaderView } from "./header.js";

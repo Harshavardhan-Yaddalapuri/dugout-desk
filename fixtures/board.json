@@ -1,0 +1,133 @@
+{
+  "dataVersion": "p2-board",
+  "generatedAt": "2024-06-18T15:00:00.000Z",
+  "asOf": "2024-06-18",
+  "pitchers": [
+    {
+      "personId": 1,
+      "name": "Ace",
+      "role": "reliever",
+      "onActiveRoster": true,
+      "seasonAppearances": 0,
+      "lastStartDate": null,
+      "appearances": []
+    },
+    {
+      "personId": 2,
+      "name": "Bea",
+      "role": "reliever",
+      "onActiveRoster": true,
+      "seasonAppearances": 6,
+      "lastStartDate": null,
+      "appearances": [
+        {
+          "id": 20,
+          "gamePk": 200,
+          "date": "2024-06-17",
+          "pitches": 10,
+          "battersFaced": 3,
+          "isStarter": false
+        }
+      ]
+    },
+    {
+      "personId": 3,
+      "name": "Cy",
+      "role": "reliever",
+      "onActiveRoster": true,
+      "seasonAppearances": 15,
+      "lastStartDate": null,
+      "appearances": [
+        {
+          "id": 30,
+          "gamePk": 300,
+          "date": "2024-06-17",
+          "pitches": 30,
+          "battersFaced": 8,
+          "isStarter": false
+        }
+      ]
+    },
+    {
+      "personId": 4,
+      "name": "Dee",
+      "role": "reliever",
+      "onActiveRoster": true,
+      "seasonAppearances": 4,
+      "lastStartDate": null,
+      "appearances": [
+        {
+          "id": 40,
+          "gamePk": 400,
+          "date": "2024-06-15",
+          "pitches": 49,
+          "battersFaced": 4,
+          "isStarter": false
+        }
+      ]
+    },
+    {
+      "personId": 5,
+      "name": "Eve",
+      "role": "reliever",
+      "onActiveRoster": true,
+      "seasonAppearances": 5,
+      "lastStartDate": null,
+      "appearances": [
+        {
+          "id": 50,
+          "gamePk": 500,
+          "date": "2024-06-15",
+          "pitches": 50,
+          "battersFaced": 4,
+          "isStarter": false
+        }
+      ]
+    },
+    {
+      "personId": 6,
+      "name": "Flo",
+      "role": "starter",
+      "onActiveRoster": true,
+      "seasonAppearances": 10,
+      "lastStartDate": "2024-06-14",
+      "appearances": [
+        {
+          "id": 60,
+          "gamePk": 600,
+          "date": "2024-06-14",
+          "pitches": 90,
+          "battersFaced": 20,
+          "isStarter": true
+        }
+      ]
+    },
+    {
+      "personId": 7,
+      "name": "Gus",
+      "role": "starter",
+      "onActiveRoster": true,
+      "seasonAppearances": 16,
+      "lastStartDate": "2024-06-15",
+      "appearances": [
+        {
+          "id": 70,
+          "gamePk": 700,
+          "date": "2024-06-15",
+          "pitches": 10,
+          "battersFaced": 3,
+          "isStarter": true
+        }
+      ]
+    },
+    {
+      "personId": 8,
+      "name": "Hal",
+      "role": "reliever",
+      "onActiveRoster": false,
+      "seasonAppearances": 9,
+      "lastStartDate": null,
+      "appearances": []
+    }
+  ]
+}

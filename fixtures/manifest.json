@@ -63,6 +63,14 @@
       "sha256": "f2b25af219774351702765c037d255efa8c9ce0392d8dae8f3215df385da730b",
       "bytes": 1638,
       "note": "synthetic no-game, doubleheader, TBD starter, and postponed dates"
+    },
+    {
+      "path": "board.json",
+      "url": "synthetic://p2/board",
+      "fetched_at": "2026-12-09T17:20:00.000Z",
+      "sha256": "4948be362da7ac1dde3c38262f56b85b9218ff0be1e33915b0e53e505e626bf2",
+      "bytes": 2811,
+      "note": "synthetic bullpen card for 2024-06-18"
     }
   ]
 }

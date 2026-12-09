@@ -14,6 +14,7 @@ These words are the product's, not MLB's. The cutoffs are in `api/src/rules/defa
 | Earlier today | An appearance in another game that started before the as-of game. The live board counts an unknown or equal same-day start as pitched today. The scorecard counts only a known, strictly earlier same-day start. On the board, a missing or equal start is still Down, with the reason that the start order is unknown. |
 | Short rest | A starter whose last start was 3 or fewer days ago. |
 | Confidence | Season appearances. Low is under 5, medium is 5 to 14, high is 15 or more. |
+| PA confidence | Plate appearances behind a matchup cell. Low is under 20, medium is 20 to 99, high is 100 or more. |
 | Incomplete | A pitch count or batter count in the window is missing and the known pitches do not already cross the cutoff. The cell says incomplete, not a total and not 0. |
 | As-of date | The game's venue-local date, not the server clock. |
 | Scorecard | The pre-game verdict for each listed pitcher in a final game, compared with whether that pitcher appeared. |

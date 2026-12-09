@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-09 D17
+
+- `/matchup` lists the club's active relievers, except the day's starter, against the opponent's nine hitters with the most plate appearances.
+- A cell shows the shrunk estimate, the plate appearance count, and a confidence chip. An empty pairing says no data.
+- PA confidence is low under 20, medium from 20 to 99, and high at 100 or more.
+
 ## 2026-12-09 D16
 
 - `pnpm backtest` scores a seeded synthetic 2025 season against a league-mean baseline.

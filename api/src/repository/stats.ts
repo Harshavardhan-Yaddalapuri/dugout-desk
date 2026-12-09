@@ -1,4 +1,4 @@
-import type { SplitLine, SplitQuery } from "../domain/plate.js";
+import type { DatedSplitInput, SplitLine, SplitQuery } from "../domain/plate.js";
 import type { Appearance, Game, Person, Pitch, RosterStint, Team } from "../domain/types.js";
 
 export type AppearanceLog = Appearance & {
@@ -26,4 +26,5 @@ export interface StatsRepository {
   listRosterStints(teamId: number, onDate: string): Promise<RosterStint[]>;
   listPitches(appearanceId: number): Promise<Pitch[]>;
   listSplits(query: SplitQuery): Promise<SplitLine[]>;
+  listPlateAppearances(beforeDate?: string): Promise<DatedSplitInput[]>;
 }

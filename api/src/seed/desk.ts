@@ -3,7 +3,7 @@ import path from "node:path";
 import type pg from "pg";
 import { migrate } from "../db/migrate.js";
 import { optionState } from "../domain/option.js";
-import type { StoredPlateAppearance } from "../domain/plate.js";
+import type { BattedSide, StoredPlateAppearance } from "../domain/plate.js";
 import type { Appearance, Game, Person, RosterStint, Team } from "../domain/types.js";
 import { isRecord } from "../json.js";
 import { migrationsDir, repoRoot } from "../paths.js";
@@ -199,16 +199,17 @@ export function buildDeskCard(): DeskCard {
       { id: 1, abbreviation: "HOM", league: "AL", division: "ALE" },
       { id: 2, abbreviation: "AWY", league: "AL", division: "ALE" },
     ],
+    games: [...games.values(), matchupGame(), priorGame()],
+    appearances,
+    rosterStints: [...rosterStints, ...hitterStints()],
+    plateAppearances: matchupPlates(),
     people: [
       namedPerson(HOME_PROBABLE_ID, "Home Starter"),
       namedPerson(AWAY_PROBABLE_ID, "Away Starter"),
       ...board.pitchers.map((pitcher) => namedPerson(pitcher.personId, pitcher.name)),
       ...scorecard.people.map((person) => namedPerson(person.personId, person.name)),
-    ],
-    games: [...games.values()],
-    appearances,
-    rosterStints,
-    plateAppearances: [],
+      ...hitterPeople(),
+    ].map((person) => (person.id === 3 ? { ...person, throws: "L" as const } : person)),
   };
 }
 
@@ -276,6 +277,25 @@ export async function seedDesk(pool: pg.Pool): Promise<void> {
         ],
       );
     }
+    for (const plate of card.plateAppearances) {
+      await client.query(
+        `INSERT INTO plate_appearances (
+           game_pk, at_bat_index, batter_id, pitcher_id, bat_side, pitch_hand,
+           event_type, on_base, counts_in_obp
+         ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
+        [
+          plate.gamePk,
+          plate.atBatIndex,
+          plate.batterId,
+          plate.pitcherId,
+          plate.batSide,
+          plate.pitchHand,
+          plate.eventType,
+          plate.onBase,
+          plate.countsInObp,
+        ],
+      );
+    }
     for (const stint of card.rosterStints) {
       await client.query(
         `INSERT INTO roster_stints (
@@ -305,6 +325,103 @@ export async function seedDesk(pool: pg.Pool): Promise<void> {
   } finally {
     client.release();
   }
+}
+
+const HITTERS = [
+  { id: 201, name: "Ivy" },
+  { id: 202, name: "Jo" },
+  { id: 203, name: "Kit" },
+  { id: 204, name: "Len" },
+] as const;
+
+function hitterPeople(): Person[] {
+  return HITTERS.map((hitter) => ({
+    id: hitter.id,
+    fullName: hitter.name,
+    bats: "R",
+    throws: "R",
+    primaryPosition: "OF",
+    debut: "2023-04-01",
+  }));
+}
+
+function hitterStints(): RosterStint[] {
+  return HITTERS.map((hitter, index) => ({
+    id: 500 + index,
+    personId: hitter.id,
+    teamId: 2,
+    fromDate: "2024-04-01",
+    toDate: null,
+    rosterType: "active",
+    position: "OF",
+    statusCode: "A",
+    statusDescription: "Active",
+    optionState: optionState("A"),
+  }));
+}
+
+function matchupGame(): Game {
+  return {
+    gamePk: 618,
+    officialDate: "2024-06-18",
+    season: 2024,
+    gameType: "R",
+    homeTeamId: 1,
+    awayTeamId: 2,
+    startTimeUtc: "2024-06-18T23:00:00.000Z",
+    venueId: 500,
+    venueName: "Home Park",
+    homeProbableId: HOME_PROBABLE_ID,
+    awayProbableId: AWAY_PROBABLE_ID,
+    status: "Scheduled",
+    doubleheaderFlag: "N",
+    resumedFromPk: null,
+  };
+}
+
+function priorGame(): Game {
+  return {
+    gamePk: 617,
+    officialDate: "2024-06-01",
+    season: 2024,
+    gameType: "R",
+    homeTeamId: 1,
+    awayTeamId: 2,
+    startTimeUtc: "2024-06-01T17:00:00.000Z",
+    venueId: 500,
+    venueName: "Home Park",
+    homeProbableId: null,
+    awayProbableId: null,
+    status: "Final",
+    doubleheaderFlag: "N",
+    resumedFromPk: null,
+  };
+}
+
+function matchupPlates(): StoredPlateAppearance[] {
+  const rows: StoredPlateAppearance[] = [];
+  let index = 1;
+  const push = (batterId: number, hand: BattedSide, onBase: boolean, copies: number) => {
+    for (let copy = 0; copy < copies; copy += 1) {
+      rows.push({
+        gamePk: 617,
+        atBatIndex: index,
+        batterId,
+        pitcherId: hand === "L" ? 3 : 2,
+        batSide: "R",
+        pitchHand: hand,
+        eventType: onBase ? "single" : "strikeout",
+        onBase,
+        countsInObp: true,
+      });
+      index += 1;
+    }
+  };
+  push(201, "R", true, 16);
+  push(201, "R", false, 24);
+  push(202, "L", true, 10);
+  push(203, "R", false, 5);
+  return rows;
 }
 
 function namedPerson(id: number, name: string): Person {

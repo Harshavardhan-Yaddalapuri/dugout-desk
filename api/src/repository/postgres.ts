@@ -14,6 +14,7 @@ import {
 import { optionState } from "../domain/option.js";
 import {
   type BattedSide,
+  type DatedSplitInput,
   listSplitLines,
   type SplitLine,
   type SplitQuery,
@@ -201,6 +202,36 @@ export class PostgresRepository implements StatsRepository {
         statusCode: row.statusCode,
         statusDescription: row.statusDescription,
         optionState: optionState(row.statusCode),
+      }));
+    });
+  }
+
+  async listPlateAppearances(beforeDate?: string): Promise<DatedSplitInput[]> {
+    return this.run(async () => {
+      const filters = beforeDate === undefined ? [] : [lt(games.officialDate, beforeDate)];
+      const rows = await this.db
+        .select({
+          batterId: plateAppearances.batterId,
+          pitcherId: plateAppearances.pitcherId,
+          batSide: plateAppearances.batSide,
+          pitchHand: plateAppearances.pitchHand,
+          season: games.season,
+          officialDate: games.officialDate,
+          onBase: plateAppearances.onBase,
+          countsInObp: plateAppearances.countsInObp,
+        })
+        .from(plateAppearances)
+        .innerJoin(games, eq(games.gamePk, plateAppearances.gamePk))
+        .where(filters.length === 0 ? undefined : and(...filters));
+      return rows.map((row) => ({
+        batterId: row.batterId,
+        pitcherId: row.pitcherId,
+        batSide: asSide(row.batSide),
+        pitchHand: asSide(row.pitchHand),
+        season: row.season,
+        officialDate: row.officialDate,
+        onBase: row.onBase,
+        countsInObp: row.countsInObp,
       }));
     });
   }

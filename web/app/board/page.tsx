@@ -86,6 +86,7 @@ export default async function BoardPage() {
       <BoardTable rows={rows} traces={traces} date={DESK_BOARD_DATE} />
       <nav className={styles.mobileNav} aria-label="Dugout">
         <a href="/board">Board</a>
+        <a href="/matchup?date=2024-06-18&gamePk=618">Matchup</a>
         <a href="/scorecard">Scorecard</a>
         <a href="/how">How</a>
       </nav>

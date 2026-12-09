@@ -84,6 +84,10 @@ Accuracy on that window is 0.667, n = 3. The same bytes are `results/scorecard-p
 
 The availability scorecard on that same synthetic season is 0.500 on n = 6.
 
+`/matchup?date=2024-06-18&gamePk=618` is the reliever-by-hitter grid. A cell with no plate appearances against that hand says no data.
+
+![Matchup grid for 2024-06-18](docs/img/matchup.png)
+
 Postgres uses the same card after a seed:
 
 ```bash

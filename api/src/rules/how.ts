@@ -17,6 +17,8 @@ export function howText(rules: Rules): string {
     "Confidence is low, medium, or high from appearances this season.",
     "Shrinkage pulls a platoon on-base rate toward the league mean. Prior weight is the plate appearances in that pull.",
     "Log loss scores a predicted on-base probability. Calibration compares the average prediction in a bin with the share that reached base.",
+    "The matchup grid lists each reliever with an availability chip and each hitter. A cell shows the shrunk estimate, the PA count, and PA confidence.",
+    "PA confidence is low under 20 plate appearances, medium from 20 to 99, and high at 100 or more.",
     "Back-to-back means an appearance on each of the previous consecutive days in the Down rule.",
     "Incomplete means a pitch count or batter count in the window is missing and the known sum has not crossed the cutoff. The cell says incomplete.",
     "On the live board, earlier today counts another game on the as-of date that started sooner.",

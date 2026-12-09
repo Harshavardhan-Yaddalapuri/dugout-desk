@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { GRID_FIELDS } from "../src/matchup/grid.js";
 import { repoRoot } from "../src/paths.js";
 import { BOARD_FIELDS } from "../src/rules/board.js";
 import { defaultRules, parseRules } from "../src/rules/defaults.js";
@@ -9,9 +10,12 @@ import { howText } from "../src/rules/how.js";
 describe("how this is computed", () => {
   it("names every board field and every defined glossary term", () => {
     const text = howText(defaultRules).toLowerCase();
-    for (const field of BOARD_FIELDS) {
-      expect(text).toContain(field.toLowerCase());
+    for (const field of [...BOARD_FIELDS, ...GRID_FIELDS]) {
+      expect(text, field).toContain(field.toLowerCase());
     }
+    expect(text).toContain("low under 20");
+    expect(text).toContain("medium from 20 to 99");
+    expect(text).toContain("high at 100");
     const glossary = readFileSync(path.join(repoRoot(), "docs/glossary.md"), "utf8");
     const words = glossary
       .split("\n")

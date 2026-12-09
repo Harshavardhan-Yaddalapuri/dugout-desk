@@ -73,6 +73,23 @@ runBacktest(seed?: number): string
 
 `runBacktest` returns canonical JSON with sorted keys. `pnpm backtest` writes `results/backtest.json`. A prediction dated D uses only rows with `date < D`.
 
+```ts
+matchupGrid(input): MatchupGrid
+paConfidence(pa: number): "low" | "medium" | "high"
+```
+
+`/matchup` reads the game, the club's active relievers who have not started, and the opponent's active hitters. `matchupGrid` keeps the nine hitters with the most plate appearances before the game date.
+
+```mermaid
+sequenceDiagram
+  participant page as /matchup
+  participant repo as StatsRepository
+  participant grid as matchupGrid
+  page->>repo: game, roster, plate appearances before the date
+  page->>grid: relievers, hitters, plates
+  grid-->>page: estimate, PA, confidence, tooltip
+```
+
 ```mermaid
 sequenceDiagram
   participant cli as pnpm backtest

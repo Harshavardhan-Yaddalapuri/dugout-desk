@@ -1,4 +1,9 @@
-import { listSplitLines, type SplitLine, type SplitQuery } from "../domain/plate.js";
+import {
+  type DatedSplitInput,
+  listSplitLines,
+  type SplitLine,
+  type SplitQuery,
+} from "../domain/plate.js";
 import type { Appearance, Game, Person, Pitch, RosterStint, Team } from "../domain/types.js";
 import { readDataset } from "../fixtures/dataset.js";
 import type { AppearanceLog, IngestStamp, StatsRepository } from "./stats.js";
@@ -99,6 +104,30 @@ export class FixtureRepository implements StatsRepository {
           (row.toDate === null || row.toDate >= onDate),
       )
       .sort((a, b) => a.personId - b.personId);
+  }
+
+  async listPlateAppearances(beforeDate?: string): Promise<DatedSplitInput[]> {
+    return this.data.plateAppearances.flatMap((row) => {
+      const game = this.data.games.find((item) => item.gamePk === row.gamePk);
+      if (!game) {
+        return [];
+      }
+      if (beforeDate !== undefined && game.officialDate >= beforeDate) {
+        return [];
+      }
+      return [
+        {
+          batterId: row.batterId,
+          pitcherId: row.pitcherId,
+          batSide: row.batSide,
+          pitchHand: row.pitchHand,
+          season: game.season,
+          officialDate: game.officialDate,
+          onBase: row.onBase,
+          countsInObp: row.countsInObp,
+        },
+      ];
+    });
   }
 
   async listSplits(query: SplitQuery): Promise<SplitLine[]> {

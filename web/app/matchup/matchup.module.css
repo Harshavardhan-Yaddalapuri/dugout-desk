@@ -1,0 +1,38 @@
+.scroll {
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.table {
+  border-collapse: collapse;
+  min-width: 640px;
+}
+
+.table th,
+.table td {
+  border: 1px solid #111;
+  padding: 8px;
+  text-align: left;
+  vertical-align: top;
+}
+
+.chip {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 2px 8px;
+  border: 1px solid #111;
+}
+
+.cell button {
+  display: flex;
+  flex-direction: column;
+  min-width: 44px;
+  min-height: 44px;
+  background: #fff;
+  color: #111;
+}
+
+.tip {
+  max-width: 240px;
+  margin: 8px 0 0;
+}

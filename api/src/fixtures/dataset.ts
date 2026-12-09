@@ -188,6 +188,8 @@ function parseRosterStint(value: unknown): RosterStint {
     toDate: asStringOrNull(row.toDate, "rosterStint.toDate"),
     rosterType: asString(row.rosterType, "rosterStint.rosterType"),
     position: asString(row.position, "rosterStint.position"),
+    statusCode: optionalText(row.statusCode, "rosterStint.statusCode"),
+    statusDescription: optionalText(row.statusDescription, "rosterStint.statusDescription"),
   };
 }
 
@@ -226,6 +228,13 @@ function asString(value: unknown, label: string): string {
     throw new FixtureShapeError(`${label} must be a string`);
   }
   return value;
+}
+
+function optionalText(value: unknown, label: string): string | null {
+  if (value === undefined || value === null) {
+    return null;
+  }
+  return asString(value, label);
 }
 
 function asStringOrNull(value: unknown, label: string): string | null {

@@ -1,6 +1,14 @@
 import type pg from "pg";
 import type { Game, Person, Team } from "../domain/types.js";
-import type { AppearanceWrite, IngestBatch, PitchWrite, StatsWriter } from "./writer.js";
+import type { StintRow } from "../ingest/stints.js";
+import { applySnapshot } from "../ingest/stints.js";
+import type {
+  AppearanceWrite,
+  IngestBatch,
+  PitchWrite,
+  RosterSync,
+  StatsWriter,
+} from "./writer.js";
 
 export class PostgresWriter implements StatsWriter {
   constructor(private readonly pool: pg.Pool) {}
@@ -46,6 +54,73 @@ export class PostgresWriter implements StatsWriter {
       for (const [key, list] of grouped) {
         const [gamePk, personId] = key.split(":");
         await replacePitches(client, Number(gamePk), Number(personId), list);
+      }
+      await client.query("COMMIT");
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+
+  async syncRoster(input: RosterSync): Promise<void> {
+    const client = await this.pool.connect();
+    try {
+      await client.query("BEGIN");
+      await upsertTeam(client, input.team);
+      for (const person of input.people) {
+        await upsertPerson(client, person);
+      }
+      const loaded = await client.query<{
+        person_id: number;
+        team_id: number;
+        from_date: string;
+        to_date: string | null;
+        roster_type: string;
+        position: string;
+        status_code: string | null;
+        status_description: string | null;
+      }>(
+        `SELECT person_id, team_id,
+                to_char(from_date, 'YYYY-MM-DD') AS from_date,
+                to_char(to_date, 'YYYY-MM-DD') AS to_date,
+                roster_type, position, status_code, status_description
+         FROM roster_stints
+         WHERE roster_type = $1`,
+        [input.snapshot.rosterType],
+      );
+      const existing: StintRow[] = loaded.rows.map((row) => ({
+        personId: row.person_id,
+        teamId: row.team_id,
+        fromDate: row.from_date,
+        toDate: row.to_date,
+        rosterType: row.roster_type,
+        position: row.position,
+        statusCode: row.status_code,
+        statusDescription: row.status_description,
+      }));
+      const next = applySnapshot(existing, input.snapshot);
+      await client.query("DELETE FROM roster_stints WHERE roster_type = $1", [
+        input.snapshot.rosterType,
+      ]);
+      for (const row of next) {
+        await client.query(
+          `INSERT INTO roster_stints (
+             person_id, team_id, from_date, to_date, roster_type, position,
+             status_code, status_description
+           ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
+          [
+            row.personId,
+            row.teamId,
+            row.fromDate,
+            row.toDate,
+            row.rosterType,
+            row.position,
+            row.statusCode,
+            row.statusDescription,
+          ],
+        );
       }
       await client.query("COMMIT");
     } catch (error) {

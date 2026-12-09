@@ -141,6 +141,9 @@ describe("ingest date window", () => {
         async writeBatch() {
           return undefined;
         },
+        async syncRoster() {
+          return undefined;
+        },
       }),
     ).rejects.toBeInstanceOf(SeasonWindowError);
     expect(calls).toBe(0);

@@ -1,0 +1,12 @@
+{
+  "people": [
+    {
+      "id": 608324,
+      "fullName": "Alex Bregman",
+      "batSide": { "code": "R" },
+      "pitchHand": { "code": "R" },
+      "primaryPosition": { "abbreviation": "3B" },
+      "mlbDebutDate": "2016-07-25"
+    }
+  ]
+}

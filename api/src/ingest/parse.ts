@@ -1,3 +1,4 @@
+import type { Hand, Person } from "../domain/types.js";
 import { isRecord } from "../json.js";
 import { assertSeasonYear } from "../mlb/window.js";
 
@@ -116,6 +117,71 @@ export function parseBoxscore(body: Uint8Array): {
     }
   }
   return { teams, appearances };
+}
+
+export type ParsedRosterPlayer = {
+  personId: number;
+  fullName: string;
+  position: string;
+  statusCode: string | null;
+  statusDescription: string | null;
+  bats: Hand | null;
+  throws: Hand | null;
+  primaryPosition: string | null;
+  debut: string | null;
+};
+
+export function parseRoster(body: Uint8Array): ParsedRosterPlayer[] {
+  const parsed = decode(body);
+  if (!isRecord(parsed) || !Array.isArray(parsed.roster)) {
+    return [];
+  }
+  const players: ParsedRosterPlayer[] = [];
+  for (const row of parsed.roster) {
+    if (!isRecord(row) || !isRecord(row.person) || typeof row.person.id !== "number") {
+      continue;
+    }
+    if (!isRecord(row.position) || typeof row.position.abbreviation !== "string") {
+      throw new IngestShapeError(`roster person ${row.person.id} is missing a position`);
+    }
+    const status = isRecord(row.status) ? row.status : null;
+    const position = row.position.abbreviation;
+    players.push({
+      personId: row.person.id,
+      fullName: text(row.person.fullName) ?? `Person ${row.person.id}`,
+      position,
+      statusCode: status ? text(status.code) : null,
+      statusDescription: status ? text(status.description) : null,
+      bats: hand(isRecord(row.person.batSide) ? row.person.batSide.code : null),
+      throws: hand(isRecord(row.person.pitchHand) ? row.person.pitchHand.code : null),
+      primaryPosition: position,
+      debut: null,
+    });
+  }
+  return players;
+}
+
+export function parsePeople(body: Uint8Array): Person[] {
+  const parsed = decode(body);
+  if (!isRecord(parsed) || !Array.isArray(parsed.people)) {
+    return [];
+  }
+  const people: Person[] = [];
+  for (const row of parsed.people) {
+    if (!isRecord(row) || typeof row.id !== "number") {
+      continue;
+    }
+    const position = isRecord(row.primaryPosition) ? text(row.primaryPosition.abbreviation) : null;
+    people.push({
+      id: row.id,
+      fullName: text(row.fullName) ?? `Person ${row.id}`,
+      bats: hand(isRecord(row.batSide) ? row.batSide.code : null),
+      throws: hand(isRecord(row.pitchHand) ? row.pitchHand.code : null),
+      primaryPosition: position,
+      debut: text(row.mlbDebutDate),
+    });
+  }
+  return people;
 }
 
 export function parseLiveFeed(body: Uint8Array): ParsedPitch[] {
@@ -273,6 +339,10 @@ function decimalText(value: unknown): string | null {
     return String(value);
   }
   return null;
+}
+
+function hand(value: unknown): Hand | null {
+  return value === "L" || value === "R" || value === "S" ? value : null;
 }
 
 function speed(value: unknown): string | null {

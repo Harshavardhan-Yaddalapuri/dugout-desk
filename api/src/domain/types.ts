@@ -52,6 +52,8 @@ export type RosterStint = {
   toDate: string | null;
   rosterType: string;
   position: string;
+  statusCode: string | null;
+  statusDescription: string | null;
 };
 
 export type Pitch = {

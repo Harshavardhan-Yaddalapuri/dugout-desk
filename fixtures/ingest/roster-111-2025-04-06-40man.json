@@ -1,0 +1,14 @@
+{
+  "roster": [
+    {
+      "person": { "id": 608324, "fullName": "Alex Bregman" },
+      "position": { "abbreviation": "3B" },
+      "status": { "code": "A", "description": "Active" }
+    },
+    {
+      "person": { "id": 666165, "fullName": "Blake Sabol" },
+      "position": { "abbreviation": "C" },
+      "status": { "code": "RM", "description": "Reassigned to Minors" }
+    }
+  ]
+}

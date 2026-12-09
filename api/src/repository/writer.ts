@@ -1,4 +1,5 @@
 import type { Game, Person, Team } from "../domain/types.js";
+import type { RosterSnapshot } from "../ingest/stints.js";
 
 export type AppearanceWrite = {
   gamePk: number;
@@ -35,6 +36,13 @@ export type IngestBatch = {
   pitches: PitchWrite[];
 };
 
+export type RosterSync = {
+  team: Team;
+  people: Person[];
+  snapshot: RosterSnapshot;
+};
+
 export interface StatsWriter {
   writeBatch(batch: IngestBatch): Promise<void>;
+  syncRoster(input: RosterSync): Promise<void>;
 }

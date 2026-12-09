@@ -1,0 +1,29 @@
+.sheet {
+  max-width: 720px;
+}
+
+.line {
+  margin: 0 0 12px;
+}
+
+.flag {
+  display: inline-block;
+  margin-left: 8px;
+  border: 1px solid #111;
+  padding: 0 6px;
+}
+
+@media print {
+  .nav {
+    display: none;
+  }
+
+  .sheet {
+    max-width: none;
+  }
+}
+
+@page {
+  size: letter;
+  margin: 0.6in;
+}

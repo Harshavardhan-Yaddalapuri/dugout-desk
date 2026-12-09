@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-09 D18
+
+- `/card` ranks the available relievers by the lowest mean shrunk rate against the nine hitters. Down arms are left off. Limited arms stay, with the state in the reason.
+- The page is one letter-size sheet. A low plate-appearance count is flagged. The source line names MLB.
+
 ## 2026-12-09 D17
 
 - `/matchup` lists the club's active relievers, except the day's starter, against the opponent's nine hitters with the most plate appearances.

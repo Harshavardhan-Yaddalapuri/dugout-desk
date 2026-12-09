@@ -1,10 +1,5 @@
-import { CLUB_TEAM_ID } from "@dugout-desk/api/config";
-import { matchupGrid } from "@dugout-desk/api/matchup";
-import { createRepository } from "@dugout-desk/api/repository";
-import { boardRows, defaultRules, resolveAsOf } from "@dugout-desk/api/rules";
-import { loadClubPitchers } from "@dugout-desk/api/scorecard";
 import { notFound } from "next/navigation";
-import { loadHeaderGames } from "../../lib/desk";
+import { loadMatchup } from "../../lib/matchup";
 import { MatchupCell } from "./cell";
 import styles from "./matchup.module.css";
 
@@ -21,52 +16,10 @@ export default async function MatchupPage({
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isInteger(gamePk)) {
     notFound();
   }
-  const repo = createRepository();
-  const game = await repo.getGame(gamePk);
-  if (!game || game.officialDate !== date) {
+  const grid = await loadMatchup(date, gamePk);
+  if (!grid) {
     notFound();
   }
-  const clubHome = game.homeTeamId === CLUB_TEAM_ID;
-  const opponentId = clubHome ? game.awayTeamId : game.homeTeamId;
-  const starterId = clubHome ? game.homeProbableId : game.awayProbableId;
-  const [loaded, header, stints, plates] = await Promise.all([
-    loadClubPitchers(repo, CLUB_TEAM_ID, date),
-    loadHeaderGames(date),
-    repo.listRosterStints(opponentId, date),
-    repo.listPlateAppearances(date),
-  ]);
-  const asOf = resolveAsOf(date, CLUB_TEAM_ID, header);
-  const board = boardRows(loaded, asOf, defaultRules);
-  const relievers = [];
-  for (const row of board) {
-    const pitcher = loaded.find((item) => item.personId === row.personId);
-    if (!pitcher || pitcher.appearances.some((item) => item.isStarter)) {
-      continue;
-    }
-    if (row.personId === starterId) {
-      continue;
-    }
-    const person = await repo.getPerson(row.personId);
-    const throws = person?.throws === "L" || person?.throws === "R" ? person.throws : null;
-    relievers.push({
-      personId: row.personId,
-      name: row.name,
-      throws,
-      state: row.state,
-    });
-  }
-  const opponents = [];
-  for (const stint of stints) {
-    if (stint.rosterType !== "active" || stint.position === "P") {
-      continue;
-    }
-    const person = await repo.getPerson(stint.personId);
-    if (!person) {
-      continue;
-    }
-    opponents.push({ personId: person.id, name: person.fullName });
-  }
-  const grid = matchupGrid({ date, gamePk, relievers, opponents, plates });
   return (
     <main>
       <h1>Matchup {date}</h1>

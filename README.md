@@ -88,6 +88,10 @@ The availability scorecard on that same synthetic season is 0.500 on n = 6.
 
 ![Matchup grid for 2024-06-18](docs/img/matchup.png)
 
+`/card?date=2024-06-18&gamePk=618` is the one-page recommendation. Down arms are left off. A low plate-appearance count is flagged.
+
+![Recommendation card at letter size](docs/img/card-letter.png)
+
 Postgres uses the same card after a seed:
 
 ```bash

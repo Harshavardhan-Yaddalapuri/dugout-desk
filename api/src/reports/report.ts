@@ -60,7 +60,7 @@ export async function submitReport(input: {
   id?: string;
 }): Promise<{ status: number; report?: ReportRow; error?: string }> {
   const parsed = parseBody(input.body);
-  if (parsed.error) {
+  if (!parsed.ok) {
     return { status: 400, error: parsed.error };
   }
   const hash = clientHash(input.clientKey);
@@ -84,24 +84,24 @@ export async function submitReport(input: {
 
 function parseBody(
   body: unknown,
-): { cellPath: string; note: string | null; error?: undefined } | { error: string } {
+): { ok: true; cellPath: string; note: string | null } | { ok: false; error: string } {
   if (typeof body !== "object" || body === null || Array.isArray(body)) {
-    return { error: "body must be an object" };
+    return { ok: false, error: "body must be an object" };
   }
   const record = body as Record<string, unknown>;
   if (typeof record.cellPath !== "string" || !cellPathShape(record.cellPath)) {
-    return { error: "cellPath is not a board cell" };
+    return { ok: false, error: "cellPath is not a board cell" };
   }
   if (record.note === undefined || record.note === null || record.note === "") {
-    return { cellPath: record.cellPath, note: null };
+    return { ok: true, cellPath: record.cellPath, note: null };
   }
   if (typeof record.note !== "string") {
-    return { error: "note must be text" };
+    return { ok: false, error: "note must be text" };
   }
   if (record.note.length > NOTE_MAX) {
-    return { error: "note is too long" };
+    return { ok: false, error: "note is too long" };
   }
-  return { cellPath: record.cellPath, note: record.note };
+  return { ok: true, cellPath: record.cellPath, note: record.note };
 }
 
 function cellPathShape(value: string): boolean {

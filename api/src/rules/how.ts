@@ -17,7 +17,7 @@ export function howText(rules: Rules): string {
     "Confidence is low, medium, or high from appearances this season.",
     "Back-to-back means an appearance on each of the previous consecutive days in the Down rule.",
     "Incomplete means a pitch count or batter count in the window is missing and the known sum has not crossed the cutoff. The cell says incomplete.",
-    "Earlier today counts another game on the as-of date that started sooner.",
+    "On the live board, earlier today counts another game on the as-of date that started sooner.",
     "Short rest keeps a starter on the board.",
     "As-of date is the game's venue-local date, not the server clock.",
     "Scorecard compares the pre-game verdict with whether the pitcher appeared. Accuracy is hits divided by hits plus misses, and only Down calls are judged.",

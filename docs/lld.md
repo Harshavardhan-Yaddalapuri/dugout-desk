@@ -146,6 +146,7 @@ sequenceDiagram
 
 ```typescript
 evaluateAvailability(appearances: readonly EngineAppearance[], asOf: AsOf, rules: Rules, options?: { sameDayOrder?: "conservative" | "strict" }): Availability
+countsBefore(row: EngineAppearance, asOf: AsOf, sameDayOrder: "conservative" | "strict"): boolean
 ```
 
 `EngineAppearance` is `{ id, gamePk, date, pitches, battersFaced, isStarter, startTimeUtc? }`. `date` is the venue-local rest date, `YYYY-MM-DD`. `AsOf` is `{ date, gamePk?, startTimeUtc? }`.

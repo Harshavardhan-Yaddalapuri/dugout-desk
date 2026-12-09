@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-09 p3-minor
+
+- The quickstart names Postgres 16, through Docker or a local install.
+- `/how` states the medium confidence band from the live rules. The how-page test checks glossary terms, not every token in the definitions.
+- `0009_drop_scorecard_as_of_idx` drops `scorecard_entries_as_of_date_idx`. Nothing selects scorecard rows by `as_of_date`.
+
 ## 2026-12-09 p3.2
 
 - Scorecard membership uses the same strict same-day predicate as the verdict. A later, equal, or unknown start does not put a starter on the card.

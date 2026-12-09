@@ -110,7 +110,7 @@ At 390px `/board` hides the table and shows one card per pitcher: name, state, r
 
 ## How this is computed
 
-`/how` prints `howText(defaultRules)`. The cutoffs in that text are the live rules object, so a change in `api/src/rules/defaults.ts` changes the sentence. The page names every column on the board and every word in `docs/glossary.md`. The board header and the footer link to it.
+`/how` prints `howText(defaultRules)`. The cutoffs in that text are the live rules object, so a change in `api/src/rules/defaults.ts` changes the sentence. The test checks that the page names every board column and every defined term in the glossary table. The board header and the footer link to it.
 
 ## Failure modes
 

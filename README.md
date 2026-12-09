@@ -8,7 +8,7 @@ The data window is the 2023 through 2025 seasons. The 2023 rule changes (pitch c
 
 ## Quickstart
 
-You need Node 22, pnpm 9, and Docker.
+You need Node 22, pnpm 9, and Postgres 16 (Docker or local).
 
 ```bash
 git clone https://github.com/Harshavardhan-Yaddalapuri/dugout-desk.git

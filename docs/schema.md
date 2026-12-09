@@ -1,6 +1,6 @@
 # Schema
 
-Describes `db/migrations/0001_init.up.sql` through `0008_confidence_padding.up.sql`. `0004_integrity.up.sql` is unchanged. Nothing generates this file. Those SQL files are the source of truth for CHECK constraints and foreign keys. `api/src/db/schema.ts` maps the columns the query code uses, including `ingest_runs` and `roster_snapshots`. The writer still inserts `ingest_runs` with SQL. Each `down.sql` reverses its own `up.sql`. `0001`, `0002`, and `0003` were not edited for the p1.1 checks. `0002` added roster status columns. `0004` adds non-negative checks, the roster overlap exclusion, and `roster_snapshots`. `schema_migrations` is the runner's bookkeeping table and is not part of the model.
+Describes `db/migrations/0001_init.up.sql` through `0009_drop_scorecard_as_of_idx.up.sql`. `0004_integrity.up.sql` is unchanged. Nothing generates this file. Those SQL files are the source of truth for CHECK constraints and foreign keys. `api/src/db/schema.ts` maps the columns the query code uses, including `ingest_runs` and `roster_snapshots`. The writer still inserts `ingest_runs` with SQL. Each `down.sql` reverses its own `up.sql`. `0001`, `0002`, and `0003` were not edited for the p1.1 checks. `0002` added roster status columns. `0004` adds non-negative checks, the roster overlap exclusion, and `roster_snapshots`. `schema_migrations` is the runner's bookkeeping table and is not part of the model.
 
 `games.season` is checked to 2023 through 2025. That is the product window. Person ids and team ids are the feed's ids. An appearance is unique per `(game_pk, person_id)`.
 
@@ -161,7 +161,7 @@ Added in `0006_scorecard`. One row per pitcher, game, and rules hash. `pnpm scor
 | outcome | text | not null. `hit`, `miss`, `unjudged`, or `incomplete` |
 | rules_hash | text | not null. SHA-256 of the rules object with sorted keys |
 
-The primary key leads with `game_pk`, so one game's rows are one index range. `scorecard_entries_as_of_date_idx` on `as_of_date` serves a month rollup without scanning every game.
+The primary key leads with `game_pk`, so one game's rows are one index range. Nothing selects this table by `as_of_date`. The pages recompute the rollup, so that column is not indexed. `0009_drop_scorecard_as_of_idx` removes the date index `0006` added.
 
 ## reports
 

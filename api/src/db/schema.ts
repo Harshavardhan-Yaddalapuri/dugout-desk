@@ -123,10 +123,7 @@ export const scorecardEntries = pgTable(
     outcome: text("outcome").notNull(),
     rulesHash: text("rules_hash").notNull(),
   },
-  (table) => [
-    primaryKey({ columns: [table.gamePk, table.personId, table.rulesHash] }),
-    index("scorecard_entries_as_of_date_idx").on(table.asOfDate),
-  ],
+  (table) => [primaryKey({ columns: [table.gamePk, table.personId, table.rulesHash] })],
 );
 
 export const pitches = pgTable(

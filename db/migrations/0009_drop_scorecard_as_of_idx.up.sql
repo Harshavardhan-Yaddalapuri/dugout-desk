@@ -1,0 +1,1 @@
+DROP INDEX scorecard_entries_as_of_date_idx;

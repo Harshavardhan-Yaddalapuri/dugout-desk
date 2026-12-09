@@ -40,13 +40,36 @@ Fixture: `fixtures/evidence/pitch.json`.
 
 ## How far back does it go?
 
-Partial, by decision. The window starts in 2023. A schedule request for 2023-06-15 returned 10 games, including game 717753 (Toronto Blue Jays at Baltimore Orioles, `doubleHeader` `N`). Seasons before 2023 were not requested. The sampled 2025 pitch above has a `startSpeed`. This recon did not compute a season-wide velocity percentage.
+Partial, by decision. The window starts in 2023. A schedule request for 2023-06-15 returned 10 games.
+
+```json
+{
+  "gamePk": 717753,
+  "officialDate": "2023-06-15",
+  "doubleHeader": "N",
+  "home": { "id": 110, "name": "Baltimore Orioles" },
+  "away": { "id": 141, "name": "Toronto Blue Jays" }
+}
+```
+
+Seasons before 2023 were not requested. The sampled 2025 pitch above has a `startSpeed`. This recon did not compute a season-wide velocity percentage.
 
 Fixture: `fixtures/evidence/schedule-2023-06-15.json`.
 
 ## How are doubleheaders represented?
 
-Yes. The 2025 regular-season schedule uses `doubleHeader` with three values. Counts from that response: `N` 2403, `S` 49, `Y` 12. A split pair shares a date, the two clubs, and `gameNumber` 1 and 2, with a distinct `gamePk` each. A straight pair uses `Y` the same way.
+Yes. The 2025 regular-season schedule uses `doubleHeader` with three values. Counts from that response: `N` 2403, `S` 49, `Y` 12.
+
+```json
+{
+  "doubleHeader": "S",
+  "gameNumber": 1,
+  "gamePk": 778443,
+  "officialDate": "2025-04-06"
+}
+```
+
+A split pair shares a date, the two clubs, and `gameNumber` 1 and 2, with a distinct `gamePk` each. A straight pair uses `Y` the same way.
 
 Split, 2025-04-06, St. Louis Cardinals at Boston Red Sox: gamePks 778443 and 778432.
 
@@ -58,7 +81,20 @@ Fixture: `fixtures/evidence/doubleheader.json`.
 
 ## Are rosters available for a past date, or only today?
 
-Yes for a past date inside the window. The active roster and the 40-man roster for team 111 on 2025-04-06 both returned players. 2026-12-09 is outside the window and was not requested.
+Yes for a past date inside the window. The active roster and the 40-man roster for team 111 on 2025-04-06 both returned players.
+
+```json
+{
+  "personId": 608324,
+  "fullName": "Alex Bregman",
+  "position": "3B",
+  "statusCode": "A",
+  "bats": "R",
+  "throws": "R"
+}
+```
+
+2026-12-09 is outside the window and was not requested.
 
 Fixture: `fixtures/evidence/roster.json`.
 

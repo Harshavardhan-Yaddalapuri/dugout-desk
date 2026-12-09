@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { FIXTURE_BYTE_CAP, SEASON_MAX, SEASON_MIN, USER_AGENT } from "../config.js";
 import type { FixtureManifest, FixtureManifestEntry } from "../fixtures/dataset.js";
@@ -8,6 +8,7 @@ import {
   DiskCache,
   type LiveLog,
   MlbClient,
+  MlbGiveUpError,
   systemClock,
 } from "../mlb/client.js";
 import {
@@ -26,6 +27,7 @@ import { defaultCacheDir, defaultFixturesDir } from "../paths.js";
 const cacheDir = defaultCacheDir();
 const fixturesDir = defaultFixturesDir();
 const evidenceDir = path.join(fixturesDir, "evidence");
+const logPath = path.join(fixturesDir, "recon-log.txt");
 const live: LiveLog[] = [];
 
 function assertUrlWindow(url: string): void {
@@ -45,6 +47,10 @@ function assertUrlWindow(url: string): void {
 async function main(): Promise<void> {
   mkdirSync(cacheDir, { recursive: true });
   mkdirSync(evidenceDir, { recursive: true });
+  writeFileSync(
+    logPath,
+    "# dugout-desk recon. Live requests only. Response bodies stay in .cache/mlb.\n",
+  );
   const client = new MlbClient({
     transport: createFetchTransport(),
     cache: new DiskCache(cacheDir),
@@ -52,7 +58,9 @@ async function main(): Promise<void> {
     userAgent: USER_AGENT,
     onLive(entry) {
       live.push(entry);
-      console.log(`${entry.at} ${entry.status} ${entry.bytes} ${entry.url}`);
+      const line = `${entry.startedAt} start ${entry.at} done ${entry.status} ${entry.bytes} ${entry.url}`;
+      console.log(line);
+      appendFileSync(logPath, `${line}\n`);
     },
   });
 
@@ -480,4 +488,11 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-await main();
+try {
+  await main();
+} catch (error) {
+  if (error instanceof MlbGiveUpError) {
+    appendFileSync(logPath, `gave up after ${error.attempts} attempts ${error.url}\n`);
+  }
+  throw error;
+}

@@ -84,9 +84,21 @@ describe("mlb client", () => {
         return { status: 429, body: new Uint8Array() };
       },
     };
-    const client = clientFor({ clock, transport });
+    const logged: number[] = [];
+    const client = new MlbClient({
+      transport,
+      cache: new MemoryCache(),
+      clock,
+      userAgent: "dugout-desk-test",
+      onLive(entry) {
+        if (typeof entry.status === "number") {
+          logged.push(entry.status);
+        }
+      },
+    });
     await expect(client.get(URL_A)).rejects.toBeInstanceOf(MlbGiveUpError);
     expect(calls).toBe(5);
+    expect(logged).toEqual([429, 429, 429, 429, 429]);
     expect(clock.sleeps).toEqual([2000, 4000, 8000, 16000]);
   });
 

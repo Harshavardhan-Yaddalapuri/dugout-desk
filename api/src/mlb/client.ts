@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { MIN_REQUEST_INTERVAL_MS } from "../config.js";
 
 export class TimeoutError extends Error {
   constructor() {
@@ -127,7 +128,10 @@ export class MlbClient {
   }
 
   private async waitTurn(): Promise<number> {
-    const minInterval = this.deps.minIntervalMs ?? 1000;
+    const minInterval = Math.max(
+      this.deps.minIntervalMs ?? MIN_REQUEST_INTERVAL_MS,
+      MIN_REQUEST_INTERVAL_MS,
+    );
     if (this.lastLiveAt !== null) {
       const elapsed = this.deps.clock.now() - this.lastLiveAt;
       if (elapsed < minInterval) {

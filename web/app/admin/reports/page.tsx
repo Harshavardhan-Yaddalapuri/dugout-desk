@@ -1,4 +1,4 @@
-import { openReportStore } from "@dugout-desk/api/reports";
+import { openReportStore, tokenMatches } from "@dugout-desk/api/reports";
 import { cookies, headers } from "next/headers";
 import { notFound } from "next/navigation";
 
@@ -8,7 +8,7 @@ export default async function ReportsPage() {
   const expected = process.env.ADMIN_TOKEN;
   const header = (await headers()).get("x-admin-token");
   const cookie = (await cookies()).get("admin_token")?.value ?? null;
-  if (!expected || (header !== expected && cookie !== expected)) {
+  if (!tokenMatches(expected, header) && !tokenMatches(expected, cookie)) {
     notFound();
   }
   const rows = await openReportStore().list();

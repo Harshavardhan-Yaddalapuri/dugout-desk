@@ -1,7 +1,7 @@
 import { CLUB_TEAM_ID, SEASON_MAX, SEASON_MIN } from "@dugout-desk/api/config";
 import { createRepository } from "@dugout-desk/api/repository";
 import { defaultRules } from "@dugout-desk/api/rules";
-import { rollup, rulesHash, scoreRange } from "@dugout-desk/api/scorecard";
+import { rollup, rulesHash, scorecardHeadline, scoreRange } from "@dugout-desk/api/scorecard";
 import styles from "../scorecard.module.css";
 
 export const dynamic = "force-dynamic";
@@ -24,8 +24,7 @@ export default async function ScorecardPage() {
       <h1>Scorecard</h1>
       <p>Computed from the data loaded.</p>
       <p>
-        Down-call accuracy {report.accuracy ?? "none"} on n = {report.n} ({report.hits} hits,{" "}
-        {report.misses} misses). Available and Limited calls are not counted as right or wrong.
+        {scorecardHeadline(report)} Available and Limited calls are not counted as right or wrong.
       </p>
       <p>
         Available calls {report.available.calls}, appeared {report.available.appeared}. Limited

@@ -19,5 +19,11 @@ export function openReportStore(env: NodeJS.ProcessEnv = process.env): ReportSto
 }
 
 export { lookupCell } from "./lookup.js";
-export { escapeText, submitReport } from "./report.js";
+export {
+  clientKey,
+  escapeText,
+  readReportBody,
+  submitReport,
+  tokenMatches,
+} from "./report.js";
 export { sharedLimiter };

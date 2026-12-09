@@ -36,6 +36,41 @@ export type AsOf = {
   startTimeUtc?: string | null;
 };
 
+export type SameDayOrder = "conservative" | "strict";
+
+export function reasonText(id: RuleId, rules: Rules): string {
+  switch (id) {
+    case RULE_IDS.pitchedEarlierToday:
+      return "pitched earlier today";
+    case RULE_IDS.sameDayOrderUnknown:
+      return "pitched in another game today, start order unknown";
+    case RULE_IDS.downConsecutiveDays:
+      return `pitched in each of the previous ${rules.downConsecutiveDays} calendar days`;
+    case RULE_IDS.downPitchesYesterday:
+      return `${rules.downPitchesYesterday} or more pitches yesterday`;
+    case RULE_IDS.downPitches3d:
+      return `${rules.downPitches3d} or more pitches in the last 3 days`;
+    case RULE_IDS.pitchedYesterday:
+      return "pitched yesterday";
+    case RULE_IDS.yesterdayCountMissing:
+      return "yesterday pitch count missing";
+    case RULE_IDS.limitedPitches7d:
+      return `${rules.limitedPitches7d} or more pitches in the last 7 days`;
+    case RULE_IDS.sevenDayCountMissing:
+      return "7-day pitch count missing";
+    case RULE_IDS.threeDayCountMissing:
+      return "3-day pitch count missing";
+    case RULE_IDS.limitedBatters3d:
+      return `${rules.limitedBatters3d} or more batters faced in the last 3 days`;
+    case RULE_IDS.threeDayBattersMissing:
+      return "3-day batter count missing";
+    default: {
+      const never: never = id;
+      return never;
+    }
+  }
+}
+
 export type Availability = {
   state: AvailabilityState;
   daysRest: number | null;
@@ -112,8 +147,10 @@ export function evaluateAvailability(
   appearances: readonly EngineAppearance[],
   asOf: AsOf,
   rules: Rules,
+  options?: { sameDayOrder?: SameDayOrder },
 ): Availability {
-  const prior = appearances.filter((row) => countsBefore(row, asOf));
+  const sameDayOrder = options?.sameDayOrder ?? "conservative";
+  const prior = appearances.filter((row) => countsBefore(row, asOf, sameDayOrder));
   const today = prior.filter((row) => row.date === asOf.date);
   const yesterday = shiftDate(asOf.date, -1);
   const yesterdayRows = prior.filter((row) => row.date === yesterday);
@@ -127,31 +164,25 @@ export function evaluateAvailability(
   const backToBack = pitchedEachPreviousDay(prior, asOf.date, rules.downConsecutiveDays);
   const reasons: string[] = [];
   const ruleIds: RuleId[] = [];
-  const addReason = (id: RuleId, text: string) => {
+  const addReason = (id: RuleId) => {
     ruleIds.push(id);
-    reasons.push(text);
+    reasons.push(reasonText(id, rules));
   };
   const earlierToday = today.filter((row) => startedEarlier(row, asOf));
   if (earlierToday.length > 0) {
-    addReason(RULE_IDS.pitchedEarlierToday, "pitched earlier today");
+    addReason(RULE_IDS.pitchedEarlierToday);
   }
   if (today.length > earlierToday.length) {
-    addReason(RULE_IDS.sameDayOrderUnknown, "pitched in another game today, start order unknown");
+    addReason(RULE_IDS.sameDayOrderUnknown);
   }
   if (backToBack) {
-    addReason(
-      RULE_IDS.downConsecutiveDays,
-      `pitched in each of the previous ${rules.downConsecutiveDays} calendar days`,
-    );
+    addReason(RULE_IDS.downConsecutiveDays);
   }
   if (pitchesYesterday.known >= rules.downPitchesYesterday) {
-    addReason(
-      RULE_IDS.downPitchesYesterday,
-      `${rules.downPitchesYesterday} or more pitches yesterday`,
-    );
+    addReason(RULE_IDS.downPitchesYesterday);
   }
   if (pitches3d.known >= rules.downPitches3d) {
-    addReason(RULE_IDS.downPitches3d, `${rules.downPitches3d} or more pitches in the last 3 days`);
+    addReason(RULE_IDS.downPitches3d);
   }
   const down = reasons.length > 0;
   if (
@@ -159,37 +190,31 @@ export function evaluateAvailability(
     pitchesYesterday.missing &&
     pitchesYesterday.known < rules.downPitchesYesterday
   ) {
-    addReason(RULE_IDS.yesterdayCountMissing, "yesterday pitch count missing");
+    addReason(RULE_IDS.yesterdayCountMissing);
   } else if (
     !down &&
     yesterdayRows.length > 0 &&
     !pitchesYesterday.missing &&
     pitchesYesterday.known < rules.downPitchesYesterday
   ) {
-    addReason(RULE_IDS.pitchedYesterday, "pitched yesterday");
+    addReason(RULE_IDS.pitchedYesterday);
   }
   if (pitches7d.known >= rules.limitedPitches7d) {
     if (!down) {
-      addReason(
-        RULE_IDS.limitedPitches7d,
-        `${rules.limitedPitches7d} or more pitches in the last 7 days`,
-      );
+      addReason(RULE_IDS.limitedPitches7d);
     }
   } else if (pitches7d.missing) {
-    addReason(RULE_IDS.sevenDayCountMissing, "7-day pitch count missing");
+    addReason(RULE_IDS.sevenDayCountMissing);
   }
   if (pitches3d.missing && pitches3d.known < rules.downPitches3d) {
-    addReason(RULE_IDS.threeDayCountMissing, "3-day pitch count missing");
+    addReason(RULE_IDS.threeDayCountMissing);
   }
   if (battersFaced3d.known >= rules.limitedBatters3d) {
     if (!down) {
-      addReason(
-        RULE_IDS.limitedBatters3d,
-        `${rules.limitedBatters3d} or more batters faced in the last 3 days`,
-      );
+      addReason(RULE_IDS.limitedBatters3d);
     }
   } else if (battersFaced3d.missing) {
-    addReason(RULE_IDS.threeDayBattersMissing, "3-day batter count missing");
+    addReason(RULE_IDS.threeDayBattersMissing);
   }
   const lastAppearance = latestDate(prior);
   const counted = prior.filter((row) => row.date === asOf.date || inWindow(row.date, asOf.date, 7));
@@ -248,7 +273,7 @@ function pitchedEachPreviousDay(
 
 type KnownSum = { known: number; missing: boolean };
 
-function countsBefore(row: EngineAppearance, asOf: AsOf): boolean {
+function countsBefore(row: EngineAppearance, asOf: AsOf, sameDayOrder: SameDayOrder): boolean {
   if (asOf.gamePk !== undefined && row.gamePk === asOf.gamePk) {
     return false;
   }
@@ -257,6 +282,9 @@ function countsBefore(row: EngineAppearance, asOf: AsOf): boolean {
   }
   if (row.date < asOf.date) {
     return true;
+  }
+  if (sameDayOrder === "strict") {
+    return Boolean(asOf.startTimeUtc && row.startTimeUtc && row.startTimeUtc < asOf.startTimeUtc);
   }
   if (asOf.startTimeUtc && row.startTimeUtc && row.startTimeUtc > asOf.startTimeUtc) {
     return false;

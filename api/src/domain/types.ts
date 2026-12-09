@@ -33,6 +33,7 @@ export type Game = {
   status: string;
   doubleheaderFlag: string;
   resumedFromPk: number | null;
+  confidencePadding?: boolean;
 };
 
 export type Appearance = {

@@ -1,4 +1,5 @@
 import { assumptionLines } from "./assumptions.js";
+import { RULE_IDS, reasonText } from "./availability.js";
 import type { Rules } from "./defaults.js";
 
 export function howText(rules: Rules): string {
@@ -28,6 +29,10 @@ export function howText(rules: Rules): string {
     "Roster change means the pitcher was added to or removed from the active roster, with the status text.",
     "Report stores the cell path, the value shown, and the time.",
     "The board reads stored games, appearances, and roster stints. It does not call the MLB Stats API while you look at it.",
+    "On the board, a missing or equal same-day start still counts as pitched today.",
+    "The scorecard counts a same-day appearance only when that start time is known and strictly earlier.",
+    "A missing window count with a known sum under the cutoff is Limited. It does not lower the verdict.",
+    ...Object.values(RULE_IDS).map((id) => reasonText(id, rules)),
     ...assumptionLines(rules),
   ].join("\n");
 }

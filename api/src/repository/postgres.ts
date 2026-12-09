@@ -245,6 +245,7 @@ function mapGame(row: typeof games.$inferSelect): Game {
     status: row.status,
     doubleheaderFlag: row.doubleheaderFlag,
     resumedFromPk: row.resumedFromPk,
+    confidencePadding: row.confidencePadding,
   };
 }
 

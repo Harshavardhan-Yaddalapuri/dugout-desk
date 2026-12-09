@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-09 p3.1
+
+- Report rate limits ignore a spoofed `X-Forwarded-For`, cap the process at 100 stored reports an hour, and reject bodies over 4096 bytes.
+- The scorecard counts a same-day appearance only when its start is known and earlier. Confidence-padding games are marked and left out of the headline.
+- `/how` lists every engine reason, including a missing window count under the cutoff. `/scorecard` fits a 390px screen. `verify-offline` stops once if Postgres is down.
+
 ## 2026-12-09 D34
 
 - `/how` explains every board field, the formulas, and the cutoffs from the live rules config.

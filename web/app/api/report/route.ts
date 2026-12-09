@@ -1,17 +1,22 @@
-import { lookupCell, openReportStore, sharedLimiter, submitReport } from "@dugout-desk/api/reports";
+import {
+  clientKey,
+  lookupCell,
+  openReportStore,
+  readReportBody,
+  sharedLimiter,
+  submitReport,
+} from "@dugout-desk/api/reports";
 import { createRepository } from "@dugout-desk/api/repository";
 
 export async function POST(request: Request) {
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return Response.json({ error: "body must be an object" }, { status: 400 });
+  const read = await readReportBody(request);
+  if (!read.ok) {
+    return Response.json({ error: read.error }, { status: read.status });
   }
   const repo = createRepository();
   const result = await submitReport({
-    body,
-    clientKey: request.headers.get("x-forwarded-for") ?? "local",
+    body: read.body,
+    clientKey: clientKey(request.headers),
     now: new Date(),
     store: openReportStore(),
     lookup: (cellPath) => lookupCell(repo, cellPath),

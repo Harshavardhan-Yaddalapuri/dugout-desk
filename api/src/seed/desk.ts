@@ -108,6 +108,7 @@ export function buildDeskCard(): DeskCard {
             awayProbable: null,
           },
           date,
+          true,
         ),
       );
       appearances.push(
@@ -231,8 +232,8 @@ export async function seedDesk(pool: pg.Pool): Promise<void> {
         `INSERT INTO games (
            game_pk, official_date, season, game_type, home_team_id, away_team_id,
            start_time_utc, venue_id, venue_name, home_probable_id, away_probable_id,
-           status, doubleheader_flag, resumed_from_pk
-         ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,NULL)`,
+           status, doubleheader_flag, resumed_from_pk, confidence_padding
+         ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,NULL,$14)`,
         [
           game.gamePk,
           game.officialDate,
@@ -247,6 +248,7 @@ export async function seedDesk(pool: pg.Pool): Promise<void> {
           game.awayProbableId,
           game.status,
           game.doubleheaderFlag,
+          game.confidencePadding === true,
         ],
       );
     }
@@ -313,7 +315,7 @@ function namedPerson(id: number, name: string): Person {
   };
 }
 
-function toGame(row: SeedHeaderGame, officialDate: string): Game {
+function toGame(row: SeedHeaderGame, officialDate: string, confidencePadding = false): Game {
   return {
     gamePk: row.gamePk,
     officialDate,
@@ -329,6 +331,7 @@ function toGame(row: SeedHeaderGame, officialDate: string): Game {
     status: row.status,
     doubleheaderFlag: row.doubleheaderFlag,
     resumedFromPk: null,
+    confidencePadding,
   };
 }
 

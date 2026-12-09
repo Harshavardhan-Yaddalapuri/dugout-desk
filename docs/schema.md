@@ -1,6 +1,6 @@
 # Schema
 
-Describes `db/migrations/0001_init.up.sql` through `0006_scorecard.up.sql`. `0004_integrity.up.sql` is unchanged. Nothing generates this file. Those SQL files are the source of truth for CHECK constraints and foreign keys. `api/src/db/schema.ts` maps the columns the query code uses, including `ingest_runs` and `roster_snapshots`. The writer still inserts `ingest_runs` with SQL. Each `down.sql` reverses its own `up.sql`. `0001`, `0002`, and `0003` were not edited for the p1.1 checks. `0002` added roster status columns. `0004` adds non-negative checks, the roster overlap exclusion, and `roster_snapshots`. `schema_migrations` is the runner's bookkeeping table and is not part of the model.
+Describes `db/migrations/0001_init.up.sql` through `0008_confidence_padding.up.sql`. `0004_integrity.up.sql` is unchanged. Nothing generates this file. Those SQL files are the source of truth for CHECK constraints and foreign keys. `api/src/db/schema.ts` maps the columns the query code uses, including `ingest_runs` and `roster_snapshots`. The writer still inserts `ingest_runs` with SQL. Each `down.sql` reverses its own `up.sql`. `0001`, `0002`, and `0003` were not edited for the p1.1 checks. `0002` added roster status columns. `0004` adds non-negative checks, the roster overlap exclusion, and `roster_snapshots`. `schema_migrations` is the runner's bookkeeping table and is not part of the model.
 
 `games.season` is checked to 2023 through 2025. That is the product window. Person ids and team ids are the feed's ids. An appearance is unique per `(game_pk, person_id)`.
 
@@ -62,6 +62,7 @@ Lookups are by primary key. No secondary index.
 | status | text | not null |
 | doubleheader_flag | text | not null. Feed values seen: `N`, `S`, `Y` |
 | resumed_from_pk | bigint | null, references games |
+| confidence_padding | boolean | not null, default false. Seed rows that exist only to fill a confidence count. `0008_confidence_padding`. The scorecard skips them |
 
 `games_official_date_idx` on `official_date` serves `games(date)`.
 

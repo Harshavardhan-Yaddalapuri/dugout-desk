@@ -145,7 +145,7 @@ sequenceDiagram
 ## Availability
 
 ```typescript
-evaluateAvailability(appearances: readonly EngineAppearance[], asOf: AsOf, rules: Rules): Availability
+evaluateAvailability(appearances: readonly EngineAppearance[], asOf: AsOf, rules: Rules, options?: { sameDayOrder?: "conservative" | "strict" }): Availability
 ```
 
 `EngineAppearance` is `{ id, gamePk, date, pitches, battersFaced, isStarter, startTimeUtc? }`. `date` is the venue-local rest date, `YYYY-MM-DD`. `AsOf` is `{ date, gamePk?, startTimeUtc? }`.
@@ -239,20 +239,27 @@ sequenceDiagram
 ## Reports
 
 ```typescript
+clientKey(headers: Headers): string
+siteOrigin({ url, headers }): string
+readReportBody(request): Promise<{ ok: true, body } | { ok: false, status, error }>
 submitReport({ body, clientKey, now, store, lookup, limiter }): Promise<{ status, report?, error? }>
 lookupCell(repo, cellPath): Promise<string | null>
+tokenMatches(expected: string | undefined, presented: string | null): boolean
 escapeText(value: string): string
 ```
 
-`POST /api/report` reads JSON and calls `submitReport`. `lookupCell` rebuilds the board for the date in the path and returns the rendered label, or null.
+`clientKey` uses the first `x-vercel-forwarded-for` entry, then `x-real-ip`, then `"anon"`. It never reads `x-forwarded-for`. `siteOrigin` is `x-forwarded-proto` plus `x-forwarded-host` (else `Host`). `readReportBody` enforces the content type, origin, and 4096-byte cap before `submitReport`. `lookupCell` rebuilds the board for the date in the path and returns the rendered label, or null. A failed lookup does not call the limiter.
 
 | Status | When |
 | --- | --- |
 | 201 | The cell is on the board. The body is `{ cellPath, createdAt }`. |
-| 400 | The path is unknown, the note is not text, or the note is longer than 500 characters. |
-| 429 | This client hash already stored 10 reports in the past hour. |
+| 400 | The path is unknown, the note is not text, or the note is longer than 500 characters. These do not count toward the cap. |
+| 403 | `Origin` is present and is not `siteOrigin`. |
+| 413 | `content-length` is over 4096, or the stream exceeds 4096. |
+| 415 | `Content-Type` is not `application/json`. |
+| 429 | This client key already stored 10 reports in the past hour, or the process already stored 100. |
 
-`/admin/reports` lists the rows. Without a matching `x-admin-token` header or `admin_token` cookie, or with `ADMIN_TOKEN` unset, the response is 404. The note is rendered as text.
+`/admin/reports` lists the rows. `tokenMatches` uses `timingSafeEqual` on equal-length buffers. A missing, empty, wrong, or unset token is 404. The note is rendered as text.
 
 ```mermaid
 sequenceDiagram
@@ -264,7 +271,7 @@ sequenceDiagram
   route->>rules: rebuild the board cell
   rules-->>route: value shown, or null
   route->>store: insert id, path, note, value, time
-  route-->>browser: 201 or 400 or 429
+  route-->>browser: 201, 400, 403, 413, 415, or 429
 ```
 
 ## How this is computed

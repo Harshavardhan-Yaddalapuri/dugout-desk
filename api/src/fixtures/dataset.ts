@@ -162,6 +162,7 @@ function parseGame(value: unknown): Game {
     status: asString(row.status, "game.status"),
     doubleheaderFlag: asString(row.doubleheaderFlag, "game.doubleheaderFlag"),
     resumedFromPk: asNumberOrNull(row.resumedFromPk, "game.resumedFromPk"),
+    confidencePadding: row.confidencePadding === true,
   };
 }
 

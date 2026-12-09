@@ -83,7 +83,9 @@ export function scorePitcherGame(input: {
     startTimeUtc: input.game.startTimeUtc,
   };
   const appearances = input.pitcher.appearances.filter((row) => row.date <= asOf.date);
-  const availability = evaluateAvailability(appearances, asOf, input.rules);
+  const availability = evaluateAvailability(appearances, asOf, input.rules, {
+    sameDayOrder: "strict",
+  });
   const appeared = input.appeared !== null;
   return {
     gamePk: input.game.gamePk,
@@ -174,7 +176,7 @@ export async function scoreRange(
   const pitchersByDate = new Map<string, BoardPitcher[]>();
   const entries: ScorecardEntry[] = [];
   for (const game of games) {
-    if (!game.status.toLowerCase().includes("final")) {
+    if (game.confidencePadding || !game.status.toLowerCase().includes("final")) {
       continue;
     }
     let pitchers = pitchersByDate.get(game.officialDate);
@@ -249,6 +251,10 @@ export function rollup(
     }),
     entries: [...entries].sort(compareEntries),
   };
+}
+
+export function scorecardHeadline(report: ScorecardReport): string {
+  return `Down-call accuracy ${report.accuracy ?? "none"} on n = ${report.n} from ${report.from} to ${report.to} (${report.hits} hits, ${report.misses} misses).`;
 }
 
 export function canonicalScorecard(report: ScorecardReport): string {

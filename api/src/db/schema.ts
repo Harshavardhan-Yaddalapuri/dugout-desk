@@ -51,6 +51,7 @@ export const games = pgTable(
     status: text("status").notNull(),
     doubleheaderFlag: text("doubleheader_flag").notNull(),
     resumedFromPk: bigint("resumed_from_pk", { mode: "number" }),
+    confidencePadding: boolean("confidence_padding").notNull().default(false),
   },
   (table) => [index("games_official_date_idx").on(table.officialDate)],
 );

@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, timingSafeEqual } from "node:crypto";
 
 export type ReportRow = {
   id: string;
@@ -15,26 +15,117 @@ export interface ReportStore {
 
 const HOUR_MS = 3_600_000;
 const LIMIT = 10;
+const GLOBAL_LIMIT = 100;
+const BODY_MAX = 4096;
 const NOTE_MAX = 500;
 
 export class ReportLimiter {
   private readonly hits = new Map<string, number[]>();
+  private globalHits: number[] = [];
 
   constructor(
     private readonly limit = LIMIT,
     private readonly windowMs = HOUR_MS,
+    private readonly globalLimit = GLOBAL_LIMIT,
   ) {}
 
   allow(clientHash: string, nowMs: number): boolean {
     const start = nowMs - this.windowMs;
     const recent = (this.hits.get(clientHash) ?? []).filter((stamp) => stamp > start);
-    if (recent.length >= this.limit) {
+    this.globalHits = this.globalHits.filter((stamp) => stamp > start);
+    if (recent.length >= this.limit || this.globalHits.length >= this.globalLimit) {
       this.hits.set(clientHash, recent);
       return false;
     }
     recent.push(nowMs);
+    this.globalHits.push(nowMs);
     this.hits.set(clientHash, recent);
     return true;
+  }
+}
+
+export function clientKey(headers: Headers): string {
+  const vercel = headers.get("x-vercel-forwarded-for");
+  if (vercel) {
+    const first = vercel.split(",")[0]?.trim();
+    if (first) {
+      return first;
+    }
+  }
+  const real = headers.get("x-real-ip")?.trim();
+  if (real) {
+    return real;
+  }
+  return "anon";
+}
+
+export function tokenMatches(expected: string | undefined, presented: string | null): boolean {
+  if (!expected || presented === null) {
+    return false;
+  }
+  const left = Buffer.from(expected);
+  const right = Buffer.from(presented);
+  if (left.length !== right.length) {
+    return false;
+  }
+  return timingSafeEqual(left, right);
+}
+
+export type ReportBodyResult =
+  | { ok: true; body: unknown }
+  | { ok: false; status: number; error: string };
+
+export function siteOrigin(request: { url: string; headers: Headers }): string {
+  const forwardedHost = request.headers.get("x-forwarded-host")?.split(",")[0]?.trim();
+  const host = forwardedHost || request.headers.get("host");
+  if (!host) {
+    return new URL(request.url).origin;
+  }
+  const forwardedProto = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim();
+  const proto = forwardedProto || new URL(request.url).protocol.replace(":", "");
+  return `${proto}://${host}`;
+}
+
+export async function readReportBody(request: {
+  url: string;
+  headers: Headers;
+  body: ReadableStream<Uint8Array> | null;
+}): Promise<ReportBodyResult> {
+  const contentType = request.headers.get("content-type") ?? "";
+  if (!contentType.toLowerCase().startsWith("application/json")) {
+    return { ok: false, status: 415, error: "content type" };
+  }
+  const origin = request.headers.get("origin");
+  if (origin && origin !== siteOrigin(request)) {
+    return { ok: false, status: 403, error: "origin" };
+  }
+  const declared = request.headers.get("content-length");
+  if (declared !== null && Number(declared) > BODY_MAX) {
+    return { ok: false, status: 413, error: "too large" };
+  }
+  if (!request.body) {
+    return { ok: false, status: 400, error: "body must be an object" };
+  }
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  while (true) {
+    const step = await reader.read();
+    if (step.done) {
+      break;
+    }
+    total += step.value.byteLength;
+    if (total > BODY_MAX) {
+      await reader.cancel();
+      return { ok: false, status: 413, error: "too large" };
+    }
+    chunks.push(step.value);
+  }
+  const text = new TextDecoder().decode(Buffer.concat(chunks));
+  try {
+    return { ok: true, body: JSON.parse(text) as unknown };
+  } catch {
+    return { ok: false, status: 400, error: "body must be an object" };
   }
 }
 
@@ -63,13 +154,13 @@ export async function submitReport(input: {
   if (!parsed.ok) {
     return { status: 400, error: parsed.error };
   }
-  const hash = clientHash(input.clientKey);
-  if (!input.limiter.allow(hash, input.now.getTime())) {
-    return { status: 429, error: "too many reports" };
-  }
   const valueShown = await input.lookup(parsed.cellPath);
   if (valueShown === null) {
     return { status: 400, error: "unknown cell" };
+  }
+  const hash = clientHash(input.clientKey);
+  if (!input.limiter.allow(hash, input.now.getTime())) {
+    return { status: 429, error: "too many reports" };
   }
   const report: ReportRow = {
     id: input.id ?? crypto.randomUUID(),

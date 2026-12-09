@@ -19,9 +19,10 @@ type WriteDeclarations = (input: {
 
 describe("generated Next files", () => {
   it("leaves git status clean after a dev write and a build write", async () => {
-    const { writeAppTypeDeclarations } = require(
-      "next/dist/lib/typescript/writeAppTypeDeclarations.js",
-    ) as { writeAppTypeDeclarations: WriteDeclarations };
+    const { writeAppTypeDeclarations } =
+      require("next/dist/lib/typescript/writeAppTypeDeclarations.js") as {
+        writeAppTypeDeclarations: WriteDeclarations;
+      };
     const { writeAgentFiles } = require("next/dist/server/lib/generate-agent-files.js") as {
       writeAgentFiles: (dir: string) => unknown;
     };

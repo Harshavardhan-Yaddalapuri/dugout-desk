@@ -1,0 +1,65 @@
+{
+  "clubId": 1,
+  "clubAbbrev": "HOM",
+  "dates": {
+    "2024-07-01": [],
+    "2024-07-02": [
+      {
+        "gamePk": 8101,
+        "status": "Scheduled",
+        "doubleheaderFlag": "Y",
+        "startTimeUtc": "2024-07-02T21:05:00.000Z",
+        "venueName": "Home Park",
+        "homeTeamId": 1,
+        "awayTeamId": 2,
+        "homeAbbrev": "HOM",
+        "awayAbbrev": "AWY",
+        "homeProbable": "Home Starter",
+        "awayProbable": "Away Starter"
+      },
+      {
+        "gamePk": 8102,
+        "status": "Scheduled",
+        "doubleheaderFlag": "Y",
+        "startTimeUtc": "2024-07-02T23:40:00.000Z",
+        "venueName": "Home Park",
+        "homeTeamId": 1,
+        "awayTeamId": 2,
+        "homeAbbrev": "HOM",
+        "awayAbbrev": "AWY",
+        "homeProbable": "Home Starter",
+        "awayProbable": "Away Starter"
+      }
+    ],
+    "2024-07-03": [
+      {
+        "gamePk": 8201,
+        "status": "Scheduled",
+        "doubleheaderFlag": "N",
+        "startTimeUtc": "2024-07-03T23:10:00.000Z",
+        "venueName": "Home Park",
+        "homeTeamId": 1,
+        "awayTeamId": 2,
+        "homeAbbrev": "HOM",
+        "awayAbbrev": "AWY",
+        "homeProbable": null,
+        "awayProbable": "Away Starter"
+      }
+    ],
+    "2024-07-04": [
+      {
+        "gamePk": 8301,
+        "status": "Postponed",
+        "doubleheaderFlag": "N",
+        "startTimeUtc": null,
+        "venueName": "Home Park",
+        "homeTeamId": 1,
+        "awayTeamId": 2,
+        "homeAbbrev": "HOM",
+        "awayAbbrev": "AWY",
+        "homeProbable": "Home Starter",
+        "awayProbable": "Away Starter"
+      }
+    ]
+  }
+}

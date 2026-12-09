@@ -1,0 +1,36 @@
+.header {
+  background: #fff;
+  color: #111;
+}
+
+.line {
+  color: #111;
+  background: #fff;
+  font-size: 22px;
+}
+
+.header h1,
+.header p {
+  margin: 0 0 8px;
+  color: #111;
+}
+
+.dates {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 16px 0;
+}
+
+.dates a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 12px;
+  color: #111;
+  background: #fff;
+  border: 2px solid #111;
+  text-decoration: none;
+  font-size: 18px;
+}

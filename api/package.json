@@ -5,7 +5,8 @@
   "type": "module",
   "license": "MIT",
   "exports": {
-    "./rules": "./src/rules/index.ts"
+    "./rules": "./src/rules/index.ts",
+    "./gameday": "./src/gameday/schedule.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json --noEmit",

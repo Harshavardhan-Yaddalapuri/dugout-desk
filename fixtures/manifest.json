@@ -55,6 +55,14 @@
       "sha256": "7f8adfb6549ee6c96f003fad036a995fa5065cb04034a5006df77b7b9fe81cd9",
       "bytes": 331,
       "note": "one game from the first season in the window"
+    },
+    {
+      "path": "gameday.json",
+      "url": "synthetic://p2/gameday",
+      "fetched_at": "2026-12-09T17:14:00.000Z",
+      "sha256": "f2b25af219774351702765c037d255efa8c9ce0392d8dae8f3215df385da730b",
+      "bytes": 1638,
+      "note": "synthetic no-game, doubleheader, TBD starter, and postponed dates"
     }
   ]
 }

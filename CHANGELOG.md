@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-09 D11
+
+- The game-day header reads `fixtures/gameday.json`. Four dates cover no game, a doubleheader, a TBD starter, and a postponement.
+- Playwright, Chromium only, checks the doubleheader page and blocks every host except localhost.
+
 ## 2026-12-09 D10
 
 - Cutoffs stay in `api/src/rules/defaults.ts`. `parseRules` rejects a bad value with the field name.

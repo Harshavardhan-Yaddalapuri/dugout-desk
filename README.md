@@ -62,7 +62,7 @@ The Next.js app in `web/` reads the rules on the server. It does not call the ne
 pnpm --filter @dugout-desk/web dev
 ```
 
-Open http://localhost:3000. The footer lists the availability cutoffs and the MLB notice. `/?date=2024-07-01` has no game, `2024-07-02` is a doubleheader, `2024-07-03` has a TBD starter, and `2024-07-04` is postponed.
+Open http://localhost:3000. The footer lists the availability cutoffs and the MLB notice. `/?date=2024-07-01` has no game, `2024-07-02` is a doubleheader, `2024-07-03` has a TBD starter, and `2024-07-04` is postponed. `/board` is the 2024-06-18 bullpen card.
 
 ## Where to read next
 

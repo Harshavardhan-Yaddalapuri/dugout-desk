@@ -173,6 +173,13 @@ loadGameDay(dir?: string): GameDayFile
 
 `HeaderView` is `no-game`, `doubleheader`, `tbd`, `postponed`, or `scheduled`. A doubleheader is two games whose `doubleheaderFlag` is `Y` or `S`, ordered by `gamePk`. `firstPitchLabel` formats `startTimeUtc` in `America/New_York` and appends `ET`. `loadGameDay` reads `fixtures/gameday.json`. The page is `force-dynamic` and takes `?date=`.
 
+```typescript
+freshness({ generatedAt, now, scheduleHours?, rosterHours? }): Freshness
+loadBoard(dir?: string): BoardFile
+```
+
+`/board` calls `loadBoard`, `boardRows`, and `freshness` with `new Date().toISOString()` at the server boundary. `Freshness.banner` is null inside the windows. Past 2 hours it names the schedule. Past 3 hours it names the schedule and the roster.
+
 ## GraphQL
 
 Query fields: `health`, `dataVersion`, `teams`, `game(gamePk)`, `games(date)`. There is no mutation type.
@@ -212,3 +219,4 @@ Error `extensions.code` values:
 | Footer notice matches the copyright fixture | `web/test/footer.test.tsx` |
 | Four game-day header states | `api/test/header.test.ts`, `web/test/header.test.tsx` |
 | Doubleheader page in Chromium | `web/e2e/header.spec.ts` |
+| Freshness windows and the board page order | `api/test/freshness.test.ts`, `web/e2e/board.spec.ts` |

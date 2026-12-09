@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-09 D12
+
+- `/board` lists the 2024-06-18 card in availability order, with the reason on the row and a confidence chip.
+- An empty window says "no appearances in N days" instead of 0. A stamp older than 2 hours banners the schedule, and older than 3 hours banners the roster too.
+
 ## 2026-12-09 D11
 
 - The game-day header reads `fixtures/gameday.json`. Four dates cover no game, a doubleheader, a TBD starter, and a postponement.

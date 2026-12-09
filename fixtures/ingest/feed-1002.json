@@ -1,0 +1,19 @@
+{
+  "liveData": {
+    "plays": {
+      "allPlays": [
+        {
+          "matchup": { "pitcher": { "id": 11 } },
+          "playEvents": [
+            {
+              "isPitch": true,
+              "pitchData": { "startSpeed": 91.2, "zone": 8, "breaks": { "spinRate": 2100 } },
+              "details": { "type": { "code": "SL" }, "call": { "description": "Ball" } },
+              "count": { "balls": 1, "strikes": 0 }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "teams": {
+    "away": {
+      "team": { "id": 2, "name": "Away", "abbreviation": "AWY", "league": { "name": "AL" }, "division": { "name": "ALE" } },
+      "pitchers": [11],
+      "players": {
+        "ID11": {
+          "person": { "id": 11, "fullName": "Away Starter" },
+          "position": { "abbreviation": "P" },
+          "stats": { "pitching": { "numberOfPitches": 70, "battersFaced": 18, "inningsPitched": "5.0", "runs": 1, "earnedRuns": 1, "gamesStarted": 1 } }
+        }
+      }
+    },
+    "home": {
+      "team": { "id": 1, "name": "Home", "abbreviation": "HOM", "league": { "name": "AL" }, "division": { "name": "ALE" } },
+      "pitchers": [10],
+      "players": {
+        "ID10": {
+          "person": { "id": 10, "fullName": "Home Starter" },
+          "position": { "abbreviation": "P" },
+          "stats": { "pitching": { "numberOfPitches": 64, "battersFaced": 16, "inningsPitched": "4.2", "runs": 2, "earnedRuns": 2, "gamesStarted": 1 } }
+        }
+      }
+    }
+  }
+}

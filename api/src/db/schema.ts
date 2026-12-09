@@ -108,6 +108,25 @@ export const rosterSnapshots = pgTable(
   (table) => [primaryKey({ columns: [table.teamId, table.rosterType, table.snapshotDate] })],
 );
 
+export const scorecardEntries = pgTable(
+  "scorecard_entries",
+  {
+    gamePk: bigint("game_pk", { mode: "number" }).notNull(),
+    personId: integer("person_id").notNull(),
+    asOfDate: date("as_of_date", { mode: "string" }).notNull(),
+    verdict: text("verdict").notNull(),
+    drivingRule: text("driving_rule"),
+    appeared: boolean("appeared").notNull(),
+    pitches: integer("pitches"),
+    outcome: text("outcome").notNull(),
+    rulesHash: text("rules_hash").notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.gamePk, table.personId, table.rulesHash] }),
+    index("scorecard_entries_as_of_date_idx").on(table.asOfDate),
+  ],
+);
+
 export const pitches = pgTable(
   "pitches",
   {

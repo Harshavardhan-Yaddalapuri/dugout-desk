@@ -1,6 +1,6 @@
 # Schema
 
-Generated from `db/migrations/0001_init.up.sql`. That SQL file is the source of truth for CHECK constraints and foreign keys. `api/src/db/schema.ts` maps the columns and indexes the query code uses. It does not restate those checks or foreign keys. `0001_init.down.sql` drops these tables in reverse dependency order. `schema_migrations` is the runner's bookkeeping table and is not part of the model.
+Generated from `db/migrations/0001_init.up.sql`, `0002_roster_status.up.sql`, and `0003_ingest_runs.up.sql`. Those SQL files are the source of truth for CHECK constraints and foreign keys. `api/src/db/schema.ts` maps the columns and indexes the query code uses. It does not restate those checks or foreign keys. Each `down.sql` reverses its own `up.sql`. `0001` was not edited. `0002` adds roster status columns. That is a deliberate contract extension for roster sync. `schema_migrations` is the runner's bookkeeping table and is not part of the model.
 
 `games.season` is checked to 2023 through 2025. That is the product window. Person ids and team ids are the feed's ids. An appearance is unique per `(game_pk, person_id)`.
 
@@ -15,6 +15,7 @@ erDiagram
   people ||--o{ roster_stints : "person_id"
   teams ||--o{ roster_stints : "team_id"
   appearances ||--o{ pitches : "appearance_id"
+  ingest_runs
 ```
 
 ## teams
@@ -86,6 +87,8 @@ Lookups are by primary key. No secondary index.
 | to_date | date | null means the stint is open. Check `to_date` is null or on or after `from_date` |
 | roster_type | text | not null |
 | position | text | not null |
+| status_code | text | null. Raw roster `status.code`. Added in `0002_roster_status` |
+| status_description | text | null. Raw roster `status.description`. Added in `0002_roster_status` |
 
 `roster_stints_team_from_idx` on `(team_id, from_date)` serves "who was on this team's roster on a date".
 
@@ -104,7 +107,22 @@ Lookups are by primary key. No secondary index.
 | balls | smallint | null |
 | strikes | smallint | null |
 
-Primary key `(appearance_id, pitch_number)`. The leading column serves "pitches in this appearance". The table is in the contract now. Filling it is a later ingest task. Phase 0 GraphQL does not expose it.
+Primary key `(appearance_id, pitch_number)`. The leading column serves "pitches in this appearance". Ingest fills it from a live feed that is already cached or committed as a fixture. Phase 1 GraphQL does not expose it.
+
+## ingest_runs
+
+Added in `0003_ingest_runs`. One row per successful backfill or refresh.
+
+| Column | Type | Key |
+| --- | --- | --- |
+| id | bigint | identity primary key |
+| kind | text | not null. `backfill` or `refresh` |
+| from_date | date | null |
+| to_date | date | null |
+| finished_at | timestamptz | not null. The freshness timestamp |
+| ok | boolean | not null |
+
+There is no secondary index. The freshness check reads `max(finished_at)`.
 
 ## Dropped from the c1 migration
 

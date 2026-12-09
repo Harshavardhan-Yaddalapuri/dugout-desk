@@ -16,7 +16,15 @@ const databaseUrl =
   process.env.DATABASE_URL ??
   "postgresql://dugout:dugout@127.0.0.1:5432/dugout";
 
-const P0_TABLES = ["teams", "people", "games", "appearances", "roster_stints", "pitches"];
+const P0_TABLES = [
+  "teams",
+  "people",
+  "games",
+  "appearances",
+  "roster_stints",
+  "pitches",
+  "ingest_runs",
+];
 
 let pool: pg.Pool;
 

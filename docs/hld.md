@@ -56,6 +56,22 @@ flowchart LR
 | API shape | Read-only GraphQL over `StatsRepository` | Mutations. A Retrosheet-shaped query API. |
 | Models | None | Any paid LLM SDK or key |
 
+## Phase 1
+
+`StatsWriter` is the write seam. `StatsRepository` stays read-only. `ingestDate` reads one day's schedule, then each game's boxscore and live feed, through `MlbClient`. `PostgresWriter.writeBatch` upserts teams, people, games, appearances, and pitches on their natural keys. A second run with the same bodies does not change a content checksum.
+
+`doubleheader_flag` stores the feed's `doubleHeader` (`N`, `S`, or `Y`). Both legs stay, because each has its own `game_pk`. Leg order is `start_time_utc`. There is no `game_number` column.
+
+Pitches are stored when the feed body is already in `.cache/mlb` or `fixtures/ingest`. The run did not live-fetch a feed for every game. Game 778443's feed was 980,767 bytes. Doing that for every game would pass the 60-request cap.
+
+Roster sync builds stints from a dated snapshot. A player who leaves is closed on the day before the snapshot. A team change closes the old stint and opens a new one. Overlap is checked per person and roster type. Active and 40-man cover the same days on purpose. Handedness comes from a cached people response. A missing hand stays null.
+
+`optionState` maps the codes this feed has shown. `A` is `active`. `RM` is `reassigned-to-minors`. `D10`, `D15`, and `D60` are `injured-list`. Any other code, and a missing code, is `unknown`. It is never `eligible`. The raw code and description are columns on `roster_stints`, added by migration `0002`. That migration is a deliberate extension of the Phase 0 contract. `0001` was not edited.
+
+`pnpm integrity` prints a table and exits non-zero when a check fails. `pnpm verify` runs it. `pnpm backfill` and `pnpm refresh` write `ingest_runs.finished_at`. Without `--live` they skip a date whose schedule is not cached. The refresh workflow is `workflow_dispatch` only and does not pass `--live`.
+
+The size estimate is `results/db-size.json`. Four regular-season games, pitches included, are about 24.5% of 1 GB when the marginal page growth is applied to the 7,409 games on the 2023, 2024, and 2025 regular-season schedules. The method is in that file. One game alone was 243% of 1 GB because empty tables already occupy pages, and that figure is not the estimate.
+
 ## Failure modes
 
 The feed can be down, rate-limit, or time out. The client retries four times and then throws `MlbGiveUpError`. A later run with the same URL reads the cache and does not call the network. Tests never depend on the feed.

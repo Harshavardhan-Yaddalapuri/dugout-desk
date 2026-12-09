@@ -144,6 +144,9 @@ describe("ingest date window", () => {
         async syncRoster() {
           return undefined;
         },
+        async recordRun() {
+          return undefined;
+        },
       }),
     ).rejects.toBeInstanceOf(SeasonWindowError);
     expect(calls).toBe(0);

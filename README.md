@@ -23,6 +23,27 @@ pnpm example
 
 `pnpm example` runs one GraphQL query against the synthetic fixture set. It does not call the network.
 
+## Backfill and refresh
+
+Start Postgres, apply the migrations, then load the committed ingest fixtures. These commands do not call the network unless you pass `--live`.
+
+```bash
+docker compose up -d postgres
+pnpm migrate
+pnpm backfill -- --from 2024-06-30 --to 2024-06-30
+pnpm refresh -- --date 2024-06-30
+pnpm integrity
+pnpm db:size
+```
+
+`pnpm backfill` walks each date from `--from` through `--to`. A date whose schedule is not in `fixtures/ingest` or `.cache/mlb` is skipped. `--live` fetches the missing URLs through the rate-limited client. A date outside 2023-2025 is rejected.
+
+`pnpm refresh` re-ingests the date you pass and the day before, when that day is inside the window. With no `--date`, it uses the latest schedule date in `fixtures/ingest`.
+
+`.github/workflows/refresh.yml` runs only when someone starts it by hand (`workflow_dispatch`). It does not pass `--live`, so a GitHub runner with an empty cache does not call the MLB API.
+
+`results/backfill-manifest.json` holds the row counts for the fixture date. `results/db-size.json` holds the 2023-2025 size estimate.
+
 ```graphql
 {
   health { status dataVersion }

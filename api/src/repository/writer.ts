@@ -42,7 +42,15 @@ export type RosterSync = {
   snapshot: RosterSnapshot;
 };
 
+export type IngestRunWrite = {
+  kind: string;
+  fromDate: string;
+  toDate: string;
+  finishedAt: string;
+};
+
 export interface StatsWriter {
   writeBatch(batch: IngestBatch): Promise<void>;
   syncRoster(input: RosterSync): Promise<void>;
+  recordRun(run: IngestRunWrite): Promise<void>;
 }

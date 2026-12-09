@@ -5,6 +5,7 @@ import { applySnapshot } from "../ingest/stints.js";
 import type {
   AppearanceWrite,
   IngestBatch,
+  IngestRunWrite,
   PitchWrite,
   RosterSync,
   StatsWriter,
@@ -129,6 +130,14 @@ export class PostgresWriter implements StatsWriter {
     } finally {
       client.release();
     }
+  }
+
+  async recordRun(run: IngestRunWrite): Promise<void> {
+    await this.pool.query(
+      `INSERT INTO ingest_runs (kind, from_date, to_date, finished_at, ok)
+       VALUES ($1, $2, $3, $4, true)`,
+      [run.kind, run.fromDate, run.toDate, run.finishedAt],
+    );
   }
 }
 

@@ -166,6 +166,13 @@ boardRows(pitchers: readonly BoardPitcher[], asOf: AsOf, rules: Rules): BoardRow
 
 `BoardPitcher` is `{ personId, name, role: "reliever" | "starter", onActiveRoster, seasonAppearances, lastStartDate, appearances }`. `parseRules` throws `RulesError` with the field name in the message. The Next footer in `web/app/footer.tsx` renders `assumptionLines(defaultRules)` and the copyright file. `web/lib/files.ts` reads that file and `docs/glossary.md` from the repo root, one directory above `web/`.
 
+```typescript
+gameDayHeader(clubId: number, games: readonly HeaderGame[]): HeaderView
+loadGameDay(dir?: string): GameDayFile
+```
+
+`HeaderView` is `no-game`, `doubleheader`, `tbd`, `postponed`, or `scheduled`. A doubleheader is two games whose `doubleheaderFlag` is `Y` or `S`, ordered by `gamePk`. `firstPitchLabel` formats `startTimeUtc` in `America/New_York` and appends `ET`. `loadGameDay` reads `fixtures/gameday.json`. The page is `force-dynamic` and takes `?date=`.
+
 ## GraphQL
 
 Query fields: `health`, `dataVersion`, `teams`, `game(gamePk)`, `games(date)`. There is no mutation type.
@@ -203,3 +210,5 @@ Error `extensions.code` values:
 | Availability cases, properties, and a pure rules module | `api/test/availability.test.ts` |
 | Rules validation, footer lines, and one cutoff changing one board row | `api/test/rules-config.test.ts` |
 | Footer notice matches the copyright fixture | `web/test/footer.test.tsx` |
+| Four game-day header states | `api/test/header.test.ts`, `web/test/header.test.tsx` |
+| Doubleheader page in Chromium | `web/e2e/header.spec.ts` |

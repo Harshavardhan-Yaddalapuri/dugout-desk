@@ -49,6 +49,44 @@ describe("game day header", () => {
     expect(view.game.awayAbbrev).toBe("AWY");
   });
 
+  it("treats a fully postponed doubleheader as postponed, and keeps one postponed leg visible", () => {
+    const both = gameDayHeader(CLUB, [
+      game({
+        gamePk: 2,
+        doubleheaderFlag: "Y",
+        status: "Postponed",
+        startTimeUtc: "2024-07-02T23:00:00.000Z",
+      }),
+      game({
+        gamePk: 1,
+        doubleheaderFlag: "Y",
+        status: "Postponed",
+        startTimeUtc: "2024-07-02T17:00:00.000Z",
+      }),
+    ]);
+    expect(both.kind).toBe("postponed");
+    const mixed = gameDayHeader(CLUB, [
+      game({
+        gamePk: 1,
+        doubleheaderFlag: "Y",
+        status: "Scheduled",
+        startTimeUtc: "2024-07-02T23:00:00.000Z",
+      }),
+      game({
+        gamePk: 2,
+        doubleheaderFlag: "Y",
+        status: "Postponed",
+        startTimeUtc: "2024-07-02T17:00:00.000Z",
+      }),
+    ]);
+    expect(mixed.kind).toBe("doubleheader");
+    if (mixed.kind !== "doubleheader") {
+      return;
+    }
+    expect(mixed.games.map((row) => row.gamePk)).toEqual([2, 1]);
+    expect(mixed.games[0]?.status).toBe("Postponed");
+  });
+
   it("marks a postponed game", () => {
     const view = gameDayHeader(CLUB, [game({ gamePk: 8301, status: "Postponed" })]);
     expect(view.kind).toBe("postponed");

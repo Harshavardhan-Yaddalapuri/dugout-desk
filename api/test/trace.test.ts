@@ -1,31 +1,31 @@
 import { describe, expect, it } from "vitest";
-import { loadBoard } from "../src/gameday/board.js";
-import { boardRows } from "../src/rules/board.js";
-import { defaultRules } from "../src/rules/defaults.js";
+import type { BoardPitcher } from "../src/rules/board.js";
 import { traceAppearances } from "../src/rules/trace.js";
 
-const metrics = ["daysRest", "pitches3d", "pitches7d", "battersFaced3d", "battersFaced7d"] as const;
+const pitcher: BoardPitcher = {
+  personId: 2,
+  name: "Bea",
+  onActiveRoster: true,
+  seasonAppearances: 1,
+  appearances: [
+    {
+      id: 20,
+      gamePk: 200,
+      date: "2024-06-17",
+      pitches: 10,
+      battersFaced: 3,
+      isStarter: false,
+      startTimeUtc: "2024-06-17T23:00:00.000Z",
+    },
+  ],
+};
 
 describe("trace", () => {
-  it("resolves every computed appearance id to a stored appearance", () => {
-    const board = loadBoard();
-    const rows = boardRows(board.pitchers, { date: board.asOf }, defaultRules);
-    for (const row of rows) {
-      const pitcher = board.pitchers.find((item) => item.personId === row.personId);
-      expect(pitcher).toBeDefined();
-      if (!pitcher) {
-        continue;
-      }
-      for (const metric of metrics) {
-        const ids = row.appearanceIds[metric];
-        const hits = traceAppearances(pitcher, ids);
-        expect(hits).toHaveLength(ids.length);
-        for (const hit of hits) {
-          expect(hit.gamedayUrl).toBe(`https://www.mlb.com/gameday/${hit.gamePk}`);
-          expect(hit.appUrl).toBe(`/game/${hit.gamePk}`);
-          expect(pitcher.appearances.some((appearance) => appearance.id === hit.id)).toBe(true);
-        }
-      }
-    }
+  it("resolves a stored appearance and rejects an id that is not stored", () => {
+    const hits = traceAppearances(pitcher, [20]);
+    expect(hits[0]?.gamedayUrl).toBe("https://www.mlb.com/gameday/200");
+    expect(hits[0]?.pitches).toBe(10);
+    expect(hits[0]?.battersFaced).toBe(3);
+    expect(() => traceAppearances(pitcher, [99])).toThrow(/appearance 99 is not stored/);
   });
 });

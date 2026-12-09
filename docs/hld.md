@@ -2,7 +2,7 @@
 
 ## Problem and users
 
-dugout-desk is a pre-game bullpen console for one club. The person using it, three hours before first pitch, needs to know who is available out of the bullpen and which of those pitchers should face the hitters coming up. Phase 0 does not draw that screen. It freezes the data contract the screen will read.
+dugout-desk is a pre-game bullpen console for one club. The person using it, three hours before first pitch, needs to know who is available out of the bullpen and which of those pitchers should face the hitters coming up. Phase 2 draws the game-day header and the bullpen board on top of that contract.
 
 The project is an independent personal portfolio. It is not affiliated with MLB or any club.
 
@@ -20,7 +20,7 @@ Non-functional:
 - At most one live request per second to `statsapi.mlb.com`, measured between request starts. Overlapping `get()` calls share one queue, so two starts are still at least 1000 ms apart. Recon on 2026-12-09 observed a minimum start gap of 1000 ms across 10 requests.
 - Backoff of 2 s, 4 s, 8 s, then 16 s, then give up.
 - Committed fixtures are at most 20 KB. Raw responses stay in `.cache/mlb/`.
-- A bullpen board p95 under 150 ms is a later target. Phase 0 does not serve that board.
+- The bullpen board server p95 on the seeded fixture database is recorded in `results/perf-p2.json`. The budget is 150 ms.
 - No secrets in the repo. No LLM key and no LLM SDK on the server.
 
 The public site, when it exists, serves computed results (availability, workload, matchup estimates, trends) plus a short recent window. It does not serve a raw dump or an export endpoint. The full backfill stays local, and in the deploy database only as far as needed to compute those results.
@@ -86,7 +86,7 @@ Default cutoffs live in `api/src/rules/defaults.ts`. `parseRules` rejects a miss
 
 `boardRows` keeps an active reliever, and a starter whose last start was 3 or fewer days ago. A starter on longer rest is left off. A pitcher with no counted appearance sorts first inside a state, because null days of rest is the most rest. Then fewer pitches over 7 days, then person id.
 
-The web app is `web/`, Next.js App Router. Server components import `@dugout-desk/api/rules` and `@dugout-desk/api/gameday`. `fixtures/gameday.json` is a synthetic card. `gameDayHeader` turns one club's games into no game, a doubleheader with two gamePks, a TBD probable, a postponement, or a scheduled game. First pitch is Eastern Time. The page passes the fixtures directory from `process.cwd()`. `/board` renders `boardRows` for `fixtures/board.json`. A window with no appearances says how many days, not 0. `freshness` banners the schedule after 2 hours and the roster after 3, and the banner names the age and the inputs. A numeric cell opens the appearances behind it. Each one links to MLB gameday and to `/game/<gamePk>`. `results/perf-p2.json` is 50 in-process runs of the 8-pitcher fixture after 5 warmup runs: board p95 0.067 ms, trace p95 0.013 ms. That measures the functions on fixture data in one process, not a deployed region. Fifty HTTP GETs of `/board` are a separate check and stay under 150 ms. The footer prints `assumptionLines` and the MLB notice from `fixtures/evidence/copyright.txt`. The build uses webpack so the api's `.js` import specifiers resolve to the TypeScript sources. Turbopack does not. There is no client secret and no LLM package.
+The web app is `web/`, Next.js App Router. Server components import `@dugout-desk/api/rules` and read through `StatsRepository`. `pnpm seed:fixtures` loads `fixtures/board.json` and `fixtures/gameday.json` into Postgres, including park name and probable pitcher ids from migration `0005_game_card`. `gameDayHeader` turns one club's games into no game, a doubleheader ordered by first pitch, a TBD probable, a postponement, or a scheduled game. First pitch is Eastern Time. A missing count does not erase a cutoff the known pitches already crossed. `/board` renders `boardRows` for the roster active on 2024-06-18. A window with no appearances says how many days, not 0. `freshness` banners the schedule after 2 hours and the roster after 3, and the banner names the age and the inputs. A numeric cell opens the appearances behind it. Each one links to MLB gameday and to `/game/<gamePk>`. `results/perf-p2.json` is 50 in-process runs of the 8-pitcher fixture after 5 warmup runs: board p95 0.067 ms, trace p95 0.013 ms. That measures the functions on fixture data in one process, not a deployed region. Fifty HTTP GETs of `/board` are a separate check and stay under 150 ms. The footer prints `assumptionLines` and the MLB notice from `fixtures/evidence/copyright.txt`. The build uses webpack so the api's `.js` import specifiers resolve to the TypeScript sources. Turbopack does not. There is no client secret and no LLM package.
 
 ## Failure modes
 

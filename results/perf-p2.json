@@ -1,9 +1,17 @@
 {
-  "runs": 50,
-  "warmup": 5,
-  "assumptions": "single process, fixture board in memory, 5 warmup runs dropped, no network, no database",
-  "boardP95Ms": 0.067,
-  "traceP95Ms": 0.013,
+  "inMemory": {
+    "runs": 50,
+    "warmup": 5,
+    "boardP95Ms": 0.084,
+    "traceP95Ms": 0.011,
+    "assumptions": "single process, 8 pitchers in memory, 5 warmup runs dropped, no network, no database"
+  },
+  "server": {
+    "runs": 50,
+    "warmup": 5,
+    "boardP95Ms": 20.458,
+    "assumptions": "HTTP GET /board on the local Next server, Postgres seeded from the desk fixtures, 5 warmup requests dropped"
+  },
   "boardBudgetMs": 150,
   "traceBudgetMs": 100
 }

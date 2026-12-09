@@ -1,6 +1,6 @@
 # dugout-desk
 
-dugout-desk is a pre-game bullpen console for one club. Three hours before first pitch it should answer who is available out of the bullpen, and which of those pitchers should face the hitters coming up. Phase 0 is the data contract behind that question: the MLB Stats API, a Postgres model, recorded fixtures, and a read-only GraphQL API. The screens are not in this phase.
+dugout-desk is a pre-game bullpen console for one club. Three hours before first pitch it should answer who is available out of the bullpen, and which of those pitchers should face the hitters coming up. Phase 0 is the data contract behind that question: the MLB Stats API, a Postgres model, recorded fixtures, and a read-only GraphQL API. Phase 2 adds the game-day header and the bullpen board.
 
 It is an independent personal portfolio project. It is not affiliated with MLB or any club.
 
@@ -71,15 +71,17 @@ Open http://localhost:3000. The footer lists the availability cutoffs and the ML
 - `docs/lld.md` for modules and the GraphQL contract
 - `docs/schema.md` for the tables
 - `docs/data-notes.md` for what the 2023 through 2025 feed actually returned
-- `tasks/` for D01 through D08
+- `tasks/` for D01 through D13
 
 ## Adapter seam
 
-Every read goes through `StatsRepository`. `FixtureRepository` is the default (`DATA_MODE=fixtures`) and serves `fixtures/sample.json` after a SHA-256 check. `PostgresRepository` implements the same methods on Postgres through the `pg` driver and `DATABASE_URL`, with no host-specific SDK. A second implementation for an internal warehouse would be another class on that interface. The public site, when it exists, serves computed results plus a short recent window, not a raw export.
+Every read goes through `StatsRepository`. `FixtureRepository` is the default (`DATA_MODE=fixtures`) and serves `fixtures/sample.json` after a SHA-256 check. `PostgresRepository` implements the same methods on Postgres through the `pg` driver and `DATABASE_URL`, with no host-specific SDK. The web app uses that same repository. `pnpm seed:fixtures` loads the desk card into Postgres. Run the site with `DATA_MODE=postgres` to see the 2024-06-18 board and the four header dates. The public site serves computed results plus a short recent window, not a raw export.
 
 ## MLB usage notice
 
-Fetched from `https://gdx.mlb.com/components/copyright.txt` on 2026-12-09. The same text is `fixtures/evidence/copyright.txt`. The app footer will carry it when there is a UI.
+Fetched from `https://gdx.mlb.com/components/copyright.txt` on 2026-12-09. The same text is `fixtures/evidence/copyright.txt` and the app footer.
+
+![Bullpen board for 2024-06-18](docs/img/board.png)
 
 ```
 The accounts, descriptions, data and presentation in the referring page (the "Materials") are proprietary content of MLB Advanced Media, L.P ("MLBAM").  

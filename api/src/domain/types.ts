@@ -27,6 +27,9 @@ export type Game = {
   awayTeamId: number;
   startTimeUtc: string | null;
   venueId: number | null;
+  venueName: string | null;
+  homeProbableId: number | null;
+  awayProbableId: number | null;
   status: string;
   doubleheaderFlag: string;
   resumedFromPk: number | null;

@@ -51,6 +51,46 @@ describe("schedule parse", () => {
     ]);
   });
 
+  it("reads the park name and probable pitcher ids", () => {
+    const games = parseSchedule(
+      encode({
+        dates: [
+          {
+            games: [
+              scheduleGame({
+                gamePk: 4,
+                venue: { id: 9, name: "Home Park" },
+                teams: {
+                  away: {
+                    team: {
+                      id: 2,
+                      abbreviation: "AWY",
+                      league: { name: "AL" },
+                      division: { name: "ALE" },
+                    },
+                    probablePitcher: { id: 11 },
+                  },
+                  home: {
+                    team: {
+                      id: 1,
+                      abbreviation: "HOM",
+                      league: { name: "AL" },
+                      division: { name: "ALE" },
+                    },
+                    probablePitcher: { id: 10 },
+                  },
+                },
+              }),
+            ],
+          },
+        ],
+      }),
+    );
+    expect(games[0]?.venueName).toBe("Home Park");
+    expect(games[0]?.homeProbableId).toBe(10);
+    expect(games[0]?.awayProbableId).toBe(11);
+  });
+
   it("rejects an official date outside 2023-2025", () => {
     expect(() =>
       parseSchedule(

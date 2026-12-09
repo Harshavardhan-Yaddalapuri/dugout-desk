@@ -116,6 +116,8 @@ export async function ingestDate(
     }
     const home = requireTeam(teams.get(parsed.home.id), parsed.gamePk);
     const away = requireTeam(teams.get(parsed.away.id), parsed.gamePk);
+    rememberId(people, parsed.homeProbableId);
+    rememberId(people, parsed.awayProbableId);
     games.push({
       gamePk: parsed.gamePk,
       officialDate: parsed.officialDate,
@@ -125,6 +127,9 @@ export async function ingestDate(
       awayTeamId: away.id,
       startTimeUtc: parsed.startTimeUtc,
       venueId: parsed.venueId,
+      venueName: parsed.venueName,
+      homeProbableId: parsed.homeProbableId,
+      awayProbableId: parsed.awayProbableId,
       status: parsed.status,
       doubleheaderFlag: parsed.doubleheaderFlag,
       resumedFromPk: parsed.resumedFromPk,
@@ -172,6 +177,20 @@ function requireTeam(team: ParsedTeam | undefined, gamePk: number): Team {
     league: team.league,
     division: team.division,
   };
+}
+
+function rememberId(people: Map<number, Person>, id: number | null): void {
+  if (id === null || people.has(id)) {
+    return;
+  }
+  people.set(id, {
+    id,
+    fullName: `Person ${id}`,
+    bats: null,
+    throws: null,
+    primaryPosition: null,
+    debut: null,
+  });
 }
 
 function rememberPerson(people: Map<number, Person>, row: ParsedAppearance): void {

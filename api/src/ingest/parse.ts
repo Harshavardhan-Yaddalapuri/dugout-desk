@@ -26,6 +26,9 @@ export type ParsedGame = {
   away: ParsedTeam;
   startTimeUtc: string | null;
   venueId: number | null;
+  venueName: string | null;
+  homeProbableId: number | null;
+  awayProbableId: number | null;
   status: string;
   doubleheaderFlag: string;
   gameNumber: number;
@@ -260,11 +263,21 @@ function readScheduleGame(value: unknown): ParsedGame | null {
     away,
     startTimeUtc: text(value.gameDate),
     venueId: isRecord(value.venue) ? whole(value.venue.id) : null,
+    venueName: isRecord(value.venue) ? text(value.venue.name) : null,
+    homeProbableId: probableId(value.teams.home),
+    awayProbableId: probableId(value.teams.away),
     status,
     doubleheaderFlag: value.doubleHeader,
     gameNumber: typeof value.gameNumber === "number" ? value.gameNumber : 1,
     resumedFromPk: whole(value.resumeGamePk),
   };
+}
+
+function probableId(value: unknown): number | null {
+  if (!isRecord(value) || !isRecord(value.probablePitcher)) {
+    return null;
+  }
+  return whole(value.probablePitcher.id);
 }
 
 function readTeam(value: unknown): ParsedTeam | null {

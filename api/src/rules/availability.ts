@@ -10,11 +10,13 @@ export type EngineAppearance = {
   pitches: number | null;
   battersFaced: number | null;
   isStarter: boolean;
+  startTimeUtc?: string | null;
 };
 
 export type AsOf = {
   date: string;
   gamePk?: number;
+  startTimeUtc?: string | null;
 };
 
 export type Availability = {
@@ -93,22 +95,17 @@ export function evaluateAvailability(
   asOf: AsOf,
   rules: Rules,
 ): Availability {
-  const prior = appearances.filter((row) => {
-    if (asOf.gamePk !== undefined && row.gamePk === asOf.gamePk) {
-      return false;
-    }
-    return row.date <= asOf.date;
-  });
+  const prior = appearances.filter((row) => countsBefore(row, asOf));
   const today = prior.filter((row) => row.date === asOf.date);
   const yesterday = shiftDate(asOf.date, -1);
   const yesterdayRows = prior.filter((row) => row.date === yesterday);
   const window3 = prior.filter((row) => inWindow(row.date, asOf.date, 3));
   const window7 = prior.filter((row) => inWindow(row.date, asOf.date, 7));
-  const pitchesYesterday = sum(yesterdayRows, "pitches");
-  const pitches3d = sum(window3, "pitches");
-  const pitches7d = sum(window7, "pitches");
-  const battersFaced3d = sum(window3, "battersFaced");
-  const battersFaced7d = sum(window7, "battersFaced");
+  const pitchesYesterday = sumKnown(yesterdayRows, "pitches");
+  const pitches3d = sumKnown(window3, "pitches");
+  const pitches7d = sumKnown(window7, "pitches");
+  const battersFaced3d = sumKnown(window3, "battersFaced");
+  const battersFaced7d = sumKnown(window7, "battersFaced");
   const backToBack = pitchedEachPreviousDay(prior, asOf.date, rules.downConsecutiveDays);
   const reasons: string[] = [];
   if (today.length > 0) {
@@ -117,28 +114,39 @@ export function evaluateAvailability(
   if (backToBack) {
     reasons.push(`pitched in each of the previous ${rules.downConsecutiveDays} calendar days`);
   }
-  if (pitchesYesterday !== null && pitchesYesterday >= rules.downPitchesYesterday) {
+  if (pitchesYesterday.known >= rules.downPitchesYesterday) {
     reasons.push(`${rules.downPitchesYesterday} or more pitches yesterday`);
   }
-  if (pitches3d !== null && pitches3d >= rules.downPitches3d) {
+  if (pitches3d.known >= rules.downPitches3d) {
     reasons.push(`${rules.downPitches3d} or more pitches in the last 3 days`);
   }
   const down = reasons.length > 0;
   if (!down) {
-    if (yesterdayRows.length > 0 && pitchesYesterday === null) {
-      reasons.push("pitched yesterday, pitch count missing");
+    if (
+      yesterdayRows.length > 0 &&
+      pitchesYesterday.missing &&
+      pitchesYesterday.known < rules.downPitchesYesterday
+    ) {
+      reasons.push("yesterday pitch count missing");
     } else if (
       yesterdayRows.length > 0 &&
-      pitchesYesterday !== null &&
-      pitchesYesterday < rules.downPitchesYesterday
+      !pitchesYesterday.missing &&
+      pitchesYesterday.known < rules.downPitchesYesterday
     ) {
       reasons.push("pitched yesterday");
     }
-    if (pitches7d !== null && pitches7d >= rules.limitedPitches7d) {
+    if (pitches7d.known >= rules.limitedPitches7d) {
       reasons.push(`${rules.limitedPitches7d} or more pitches in the last 7 days`);
+    } else if (pitches7d.missing) {
+      reasons.push("7-day pitch count missing");
     }
-    if (battersFaced3d !== null && battersFaced3d >= rules.limitedBatters3d) {
+    if (pitches3d.missing && pitches3d.known < rules.downPitches3d) {
+      reasons.push("3-day pitch count missing");
+    }
+    if (battersFaced3d.known >= rules.limitedBatters3d) {
       reasons.push(`${rules.limitedBatters3d} or more batters faced in the last 3 days`);
+    } else if (battersFaced3d.missing) {
+      reasons.push("3-day batter count missing");
     }
   }
   const lastAppearance = latestDate(prior);
@@ -150,10 +158,10 @@ export function evaluateAvailability(
     state: down ? "Down" : reasons.length > 0 ? "Limited" : "Available",
     daysRest: daysOfRest(lastAppearance, asOf.date),
     lastAppearance,
-    pitches3d,
-    pitches7d,
-    battersFaced3d,
-    battersFaced7d,
+    pitches3d: publish(pitches3d, rules.downPitches3d),
+    pitches7d: publish(pitches7d, rules.limitedPitches7d),
+    battersFaced3d: publish(battersFaced3d, rules.limitedBatters3d),
+    battersFaced7d: publish(battersFaced7d, null),
     backToBack,
     reasons,
     appearanceIds: {
@@ -193,16 +201,49 @@ function pitchedEachPreviousDay(
   return days > 0;
 }
 
-function sum(rows: readonly EngineAppearance[], field: "pitches" | "battersFaced"): number | null {
-  let total = 0;
+type KnownSum = { known: number; missing: boolean };
+
+function countsBefore(row: EngineAppearance, asOf: AsOf): boolean {
+  if (asOf.gamePk !== undefined && row.gamePk === asOf.gamePk) {
+    return false;
+  }
+  if (row.date > asOf.date) {
+    return false;
+  }
+  if (row.date < asOf.date) {
+    return true;
+  }
+  if (!asOf.startTimeUtc) {
+    return true;
+  }
+  if (!row.startTimeUtc) {
+    return false;
+  }
+  return row.startTimeUtc < asOf.startTimeUtc;
+}
+
+function sumKnown(rows: readonly EngineAppearance[], field: "pitches" | "battersFaced"): KnownSum {
+  let known = 0;
+  let missing = false;
   for (const row of rows) {
     const value = row[field];
     if (value === null) {
-      return null;
+      missing = true;
+      continue;
     }
-    total += value;
+    known += value;
   }
-  return total;
+  return { known, missing };
+}
+
+function publish(sum: KnownSum, threshold: number | null): number | null {
+  if (!sum.missing) {
+    return sum.known;
+  }
+  if (threshold !== null && sum.known >= threshold) {
+    return sum.known;
+  }
+  return null;
 }
 
 function latestDate(rows: readonly EngineAppearance[]): string | null {

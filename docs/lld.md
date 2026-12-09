@@ -171,14 +171,13 @@ gameDayHeader(clubId: number, games: readonly HeaderGame[]): HeaderView
 loadGameDay(dir?: string): GameDayFile
 ```
 
-`HeaderView` is `no-game`, `doubleheader`, `tbd`, `postponed`, or `scheduled`. A doubleheader is two games whose `doubleheaderFlag` is `Y` or `S`, ordered by `gamePk`. `firstPitchLabel` formats `startTimeUtc` in `America/New_York` and appends `ET`. `loadGameDay` reads `fixtures/gameday.json`. The page is `force-dynamic` and takes `?date=`.
+`HeaderView` is `no-game`, `doubleheader`, `tbd`, `postponed`, or `scheduled`. A doubleheader is two games whose `doubleheaderFlag` is `Y` or `S`, ordered by first pitch. If every leg is postponed or cancelled, the kind is `postponed`. `firstPitchLabel` formats `startTimeUtc` in `America/New_York` and appends `ET`. The page reads games through `StatsRepository` and takes `?date=`. A malformed date is a 404. A real date with no games, including a date outside 2023-2025, says `No games on <date>`.
 
 ```typescript
 freshness({ generatedAt, now, scheduleHours?, rosterHours? }): Freshness
-loadBoard(dir?: string): BoardFile
 ```
 
-`/board` calls `loadBoard`, `boardRows`, and `freshness` with `new Date().toISOString()` at the server boundary. `Freshness.banner` is null inside the windows. Past 2 hours it names the schedule. Past 3 hours it names the schedule and the roster.
+`/board` loads the active roster and appearances through `StatsRepository`, then calls `boardRows` and `freshness`. The stamp is the latest `ingest_runs` row. `Freshness.banner` is null inside the windows. Past 2 hours it names the schedule. Past 3 hours it names the schedule and the roster. A starter is a pitcher with `isStarter` on an appearance. A starter is listed only on short rest.
 
 ```typescript
 traceAppearances(pitcher: BoardPitcher, ids: readonly number[]): TraceHit[]

@@ -1,6 +1,6 @@
 import type { Appearance, Game, Person, Pitch, RosterStint, Team } from "../domain/types.js";
 import { readDataset } from "../fixtures/dataset.js";
-import type { StatsRepository } from "./stats.js";
+import type { AppearanceLog, IngestStamp, StatsRepository } from "./stats.js";
 
 export class FixtureRepository implements StatsRepository {
   private readonly data: ReturnType<typeof readDataset>;
@@ -15,6 +15,10 @@ export class FixtureRepository implements StatsRepository {
 
   async dataVersion(): Promise<string | null> {
     return this.data.dataVersion;
+  }
+
+  async latestIngest(): Promise<IngestStamp | null> {
+    return null;
   }
 
   async listTeams(): Promise<Team[]> {
@@ -39,6 +43,26 @@ export class FixtureRepository implements StatsRepository {
     return this.data.appearances
       .filter((row) => row.gamePk === gamePk)
       .sort((a, b) => a.sequence - b.sequence);
+  }
+
+  async listPersonAppearances(personIds: number[]): Promise<AppearanceLog[]> {
+    const wanted = new Set(personIds);
+    return this.data.appearances
+      .filter((row) => wanted.has(row.personId))
+      .flatMap((row) => {
+        const game = this.data.games.find((item) => item.gamePk === row.gamePk);
+        if (!game) {
+          return [];
+        }
+        return [
+          {
+            ...row,
+            officialDate: game.officialDate,
+            startTimeUtc: game.startTimeUtc,
+            season: game.season,
+          },
+        ];
+      });
   }
 
   async listRosterStints(teamId: number, onDate: string): Promise<RosterStint[]> {

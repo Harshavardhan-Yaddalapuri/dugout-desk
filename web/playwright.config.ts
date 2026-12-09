@@ -13,5 +13,10 @@ export default defineConfig({
     url: "http://127.0.0.1:3000",
     reuseExistingServer: false,
     timeout: 60_000,
+    env: {
+      DATA_MODE: "postgres",
+      DATABASE_URL:
+        process.env.DATABASE_URL ?? "postgresql://dugout:dugout@127.0.0.1:5432/dugout",
+    },
   },
 });

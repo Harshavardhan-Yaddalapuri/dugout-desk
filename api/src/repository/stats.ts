@@ -1,13 +1,26 @@
 import type { Appearance, Game, Person, Pitch, RosterStint, Team } from "../domain/types.js";
 
+export type AppearanceLog = Appearance & {
+  officialDate: string;
+  startTimeUtc: string | null;
+  season: number;
+};
+
+export type IngestStamp = {
+  label: string;
+  finishedAt: string;
+};
+
 export interface StatsRepository {
   ping(): Promise<"ok" | "down">;
   dataVersion(): Promise<string | null>;
+  latestIngest(): Promise<IngestStamp | null>;
   listTeams(): Promise<Team[]>;
   getPerson(id: number): Promise<Person | null>;
   getGame(gamePk: number): Promise<Game | null>;
   listGamesByDate(officialDate: string): Promise<Game[]>;
   listAppearances(gamePk: number): Promise<Appearance[]>;
+  listPersonAppearances(personIds: number[]): Promise<AppearanceLog[]>;
   listRosterStints(teamId: number, onDate: string): Promise<RosterStint[]>;
   listPitches(appearanceId: number): Promise<Pitch[]>;
 }

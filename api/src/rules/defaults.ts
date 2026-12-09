@@ -32,6 +32,11 @@ export function parseRules(input: unknown): Rules {
     throw new RulesError("rules must be an object");
   }
   const record = input as Record<string, unknown>;
+  for (const key of Object.keys(record)) {
+    if (!FIELDS.includes(key as (typeof FIELDS)[number])) {
+      throw new RulesError(`unknown rule ${key}`);
+    }
+  }
   const rules = {} as Rules;
   for (const field of FIELDS) {
     const value = record[field];

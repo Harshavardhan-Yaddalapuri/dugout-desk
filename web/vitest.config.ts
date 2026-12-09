@@ -4,8 +4,8 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   resolve: {
     alias: {
+      "@dugout-desk/api/config": path.resolve(import.meta.dirname, "../api/src/config.ts"),
       "@dugout-desk/api/rules": path.resolve(import.meta.dirname, "../api/src/rules/index.ts"),
-      "@dugout-desk/api/gameday": path.resolve(import.meta.dirname, "../api/src/gameday/index.ts"),
     },
   },
   esbuild: {

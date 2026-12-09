@@ -1,17 +1,34 @@
-import type { HeaderView } from "@dugout-desk/api/rules";
+import { firstPitchLabel, type HeaderGame, type HeaderView } from "@dugout-desk/api/rules";
 import styles from "./header.module.css";
 
 export function GameHeader({ view }: { view: HeaderView }) {
   switch (view.kind) {
     case "no-game":
-      return <p className={styles.line}>No game today</p>;
+      return (
+        <p className={styles.line}>{view.date ? `No games on ${view.date}` : "No game today"}</p>
+      );
     case "doubleheader":
       return (
         <section className={styles.header}>
           <h1>Doubleheader</h1>
-          <p>gamePk {view.games[0].gamePk}</p>
-          <p>gamePk {view.games[1].gamePk}</p>
-          <p>{view.games[0].venueName}</p>
+          {view.games.map((game) => (
+            <article key={game.gamePk}>
+              <h2>
+                {game.status.toLowerCase().includes("postpon")
+                  ? "Postponed"
+                  : `vs ${opponentOf(game)}`}
+              </h2>
+              <p>{game.venueName}</p>
+              <p>{pitch(game.startTimeUtc)}</p>
+              <p>
+                {game.homeAbbrev} {game.homeProbable ?? "TBD"}
+              </p>
+              <p>
+                {game.awayAbbrev} {game.awayProbable ?? "TBD"}
+              </p>
+              <p>gamePk {game.gamePk}</p>
+            </article>
+          ))}
         </section>
       );
     case "tbd":
@@ -50,4 +67,12 @@ export function GameHeader({ view }: { view: HeaderView }) {
       return never;
     }
   }
+}
+
+function opponentOf(game: HeaderGame): string {
+  return game.homeTeamId === 1 ? game.awayAbbrev : game.homeAbbrev;
+}
+
+function pitch(startTimeUtc: string | null): string {
+  return firstPitchLabel(startTimeUtc) ?? "First pitch TBD";
 }

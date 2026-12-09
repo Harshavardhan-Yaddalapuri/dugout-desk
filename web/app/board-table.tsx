@@ -80,12 +80,17 @@ export function BoardTable({
           <ul>
             {openHits.map((hit) => (
               <li key={hit.id}>
-                appearance {hit.id} on {hit.date}
+                appearance {hit.id} on {hit.date}, {hit.pitches ?? "incomplete"} pitches,{" "}
+                {hit.battersFaced ?? "incomplete"} batters faced
                 <a href={hit.gamedayUrl}>MLB gameday {hit.gamePk}</a>
                 <a href={hit.appUrl}>Game {hit.gamePk}</a>
               </li>
             ))}
           </ul>
+          <p>Total pitches {openHits.reduce((sum, hit) => sum + (hit.pitches ?? 0), 0)}</p>
+          <p>
+            Total batters faced {openHits.reduce((sum, hit) => sum + (hit.battersFaced ?? 0), 0)}
+          </p>
           <button type="button" onClick={() => setOpenKey(null)}>
             Close
           </button>

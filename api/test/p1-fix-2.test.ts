@@ -36,6 +36,9 @@ describe("negative count messages", () => {
           awayTeamId: 2,
           startTimeUtc: null,
           venueId: null,
+          venueName: null,
+          homeProbableId: null,
+          awayProbableId: null,
           status: "Final",
           doubleheaderFlag: "N",
           resumedFromPk: null,
@@ -171,7 +174,7 @@ describe("p1.2 docs and names", () => {
     expect(schema).toContain("roster_snapshots");
     expect(schema).toContain("daterange(from_date, COALESCE(to_date, 'infinity'::date), '[]')");
     const readme = readFileSync(path.join(root, "README.md"), "utf8");
-    expect(readme).toContain("D01 through D08");
+    expect(readme).toContain("D01 through D13");
     const size = JSON.parse(readFileSync(path.join(root, "results/db-size.json"), "utf8")) as {
       tables: Record<string, number>;
     };

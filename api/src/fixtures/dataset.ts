@@ -156,6 +156,9 @@ function parseGame(value: unknown): Game {
     awayTeamId: asNumber(row.awayTeamId, "game.awayTeamId"),
     startTimeUtc: asStringOrNull(row.startTimeUtc, "game.startTimeUtc"),
     venueId: asNumberOrNull(row.venueId, "game.venueId"),
+    venueName: absentText(row.venueName),
+    homeProbableId: absentNumber(row.homeProbableId),
+    awayProbableId: absentNumber(row.awayProbableId),
     status: asString(row.status, "game.status"),
     doubleheaderFlag: asString(row.doubleheaderFlag, "game.doubleheaderFlag"),
     resumedFromPk: asNumberOrNull(row.resumedFromPk, "game.resumedFromPk"),
@@ -237,6 +240,26 @@ function optionalText(value: unknown, label: string): string | null {
     return null;
   }
   return asString(value, label);
+}
+
+function absentText(value: unknown): string | null {
+  if (value === undefined || value === null) {
+    return null;
+  }
+  if (typeof value !== "string") {
+    throw new FixtureShapeError("optional text was not a string");
+  }
+  return value;
+}
+
+function absentNumber(value: unknown): number | null {
+  if (value === undefined || value === null) {
+    return null;
+  }
+  if (typeof value !== "number" || !Number.isFinite(value)) {
+    throw new FixtureShapeError("optional number was not a number");
+  }
+  return value;
 }
 
 function asStringOrNull(value: unknown, label: string): string | null {

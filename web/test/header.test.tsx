@@ -1,28 +1,49 @@
-import path from "node:path";
-import { loadGameDay } from "@dugout-desk/api/gameday";
-import { gameDayHeader } from "@dugout-desk/api/rules";
+import { gameDayHeader, type HeaderGame } from "@dugout-desk/api/rules";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { GameHeader } from "../app/header";
 
-const card = loadGameDay(path.join(process.cwd(), "..", "fixtures"));
-
-function html(date: string): string {
-  const view = gameDayHeader(card.clubId, card.dates[date] ?? []);
-  return renderToStaticMarkup(<GameHeader view={view} />);
+function game(partial: Partial<HeaderGame> & Pick<HeaderGame, "gamePk">): HeaderGame {
+  return {
+    status: "Scheduled",
+    doubleheaderFlag: "Y",
+    startTimeUtc: "2024-07-02T21:05:00.000Z",
+    venueName: "Home Park",
+    homeTeamId: 1,
+    awayTeamId: 2,
+    homeAbbrev: "HOM",
+    awayAbbrev: "AWY",
+    homeProbable: "Home Starter",
+    awayProbable: "Away Starter",
+    ...partial,
+  };
 }
 
-describe("four fixture dates", () => {
-  it("renders no game, a doubleheader, a TBD starter, and a postponement", () => {
-    expect(html("2024-07-01")).toContain("No game today");
-    const twin = html("2024-07-02");
-    expect(twin).toContain("Doubleheader");
-    expect(twin).toContain("8101");
-    expect(twin).toContain("8102");
-    const tbd = html("2024-07-03");
-    expect(tbd).toContain("Starter TBD");
-    expect(tbd).toContain("Home Park");
-    expect(tbd).toContain("AWY");
-    expect(html("2024-07-04")).toContain("Postponed");
+describe("header rendering", () => {
+  it("names an empty date and shows both doubleheader legs", () => {
+    const empty = renderToStaticMarkup(
+      <GameHeader view={{ kind: "no-game", date: "2024-07-01" }} />,
+    );
+    expect(empty).toContain("No games on 2024-07-01");
+    const view = gameDayHeader(1, [
+      game({ gamePk: 1, startTimeUtc: "2024-07-02T23:40:00.000Z" }),
+      game({
+        gamePk: 2,
+        startTimeUtc: "2024-07-02T17:05:00.000Z",
+        status: "Postponed",
+        homeProbable: null,
+      }),
+    ]);
+    const html = renderToStaticMarkup(<GameHeader view={view} />);
+    expect(html.indexOf("gamePk 2")).toBeLessThan(html.indexOf("gamePk 1"));
+    const postponedAt = html.indexOf("Postponed");
+    const opponentAt = html.indexOf("vs AWY");
+    const firstLegAt = html.indexOf("gamePk 2");
+    expect(postponedAt).toBeGreaterThanOrEqual(0);
+    expect(postponedAt).toBeLessThan(opponentAt);
+    expect(opponentAt).toBeLessThan(firstLegAt);
+    expect(html).toContain("TBD");
+    expect(html).toContain("Home Park");
+    expect(html).toContain("ET");
   });
 });

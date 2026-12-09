@@ -1,10 +1,18 @@
-import { and, asc, eq, gte, isNull, lte, max, or } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNull, lte, max, or } from "drizzle-orm";
 import type pg from "pg";
 import { createDatabase, mapDatabaseError, ping } from "../db/client.js";
-import { appearances, games, people, pitches, rosterStints, teams } from "../db/schema.js";
+import {
+  appearances,
+  games,
+  ingestRuns,
+  people,
+  pitches,
+  rosterStints,
+  teams,
+} from "../db/schema.js";
 import { optionState } from "../domain/option.js";
 import type { Appearance, Game, Hand, Person, Pitch, RosterStint, Team } from "../domain/types.js";
-import type { StatsRepository } from "./stats.js";
+import type { AppearanceLog, IngestStamp, StatsRepository } from "./stats.js";
 
 export class PostgresRepository implements StatsRepository {
   private readonly db;
@@ -15,6 +23,17 @@ export class PostgresRepository implements StatsRepository {
 
   async ping(): Promise<"ok" | "down"> {
     return ping(this.pool);
+  }
+
+  async latestIngest(): Promise<IngestStamp | null> {
+    return this.run(async () => {
+      const rows = await this.db
+        .select({ label: ingestRuns.kind, finishedAt: ingestRuns.finishedAt })
+        .from(ingestRuns)
+        .orderBy(desc(ingestRuns.finishedAt))
+        .limit(1);
+      return rows[0] ?? null;
+    });
   }
 
   async dataVersion(): Promise<string | null> {
@@ -96,6 +115,35 @@ export class PostgresRepository implements StatsRepository {
     });
   }
 
+  async listPersonAppearances(personIds: number[]): Promise<AppearanceLog[]> {
+    if (personIds.length === 0) {
+      return [];
+    }
+    return this.run(async () => {
+      const rows = await this.db
+        .select({
+          id: appearances.id,
+          gamePk: appearances.gamePk,
+          personId: appearances.personId,
+          teamId: appearances.teamId,
+          sequence: appearances.sequence,
+          isStarter: appearances.isStarter,
+          innings: appearances.innings,
+          battersFaced: appearances.battersFaced,
+          pitches: appearances.pitches,
+          runs: appearances.runs,
+          earnedRuns: appearances.earnedRuns,
+          officialDate: games.officialDate,
+          startTimeUtc: games.startTimeUtc,
+          season: games.season,
+        })
+        .from(appearances)
+        .innerJoin(games, eq(games.gamePk, appearances.gamePk))
+        .where(inArray(appearances.personId, personIds));
+      return rows;
+    });
+  }
+
   async listRosterStints(teamId: number, onDate: string): Promise<RosterStint[]> {
     return this.run(async () => {
       const rows = await this.db
@@ -165,6 +213,9 @@ function mapGame(row: typeof games.$inferSelect): Game {
     awayTeamId: row.awayTeamId,
     startTimeUtc: row.startTimeUtc,
     venueId: row.venueId,
+    venueName: row.venueName,
+    homeProbableId: row.homeProbableId,
+    awayProbableId: row.awayProbableId,
     status: row.status,
     doubleheaderFlag: row.doubleheaderFlag,
     resumedFromPk: row.resumedFromPk,

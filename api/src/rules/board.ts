@@ -14,10 +14,10 @@ export type BoardRole = "reliever" | "starter";
 export type BoardPitcher = {
   personId: number;
   name: string;
-  role: BoardRole;
+  role?: BoardRole;
   onActiveRoster: boolean;
   seasonAppearances: number;
-  lastStartDate: string | null;
+  lastStartDate?: string | null;
   appearances: EngineAppearance[];
 };
 
@@ -93,16 +93,24 @@ function listed(pitcher: BoardPitcher, asOfDate: string, rules: Rules): boolean 
   if (!pitcher.onActiveRoster) {
     return false;
   }
-  if (pitcher.role === "reliever") {
+  const lastStart = lastStartDate(pitcher);
+  if (lastStart === null) {
     return true;
   }
-  if (pitcher.role === "starter") {
-    return (
-      pitcher.lastStartDate !== null && isShortRestStart(pitcher.lastStartDate, asOfDate, rules)
-    );
+  return isShortRestStart(lastStart, asOfDate, rules);
+}
+
+function lastStartDate(pitcher: BoardPitcher): string | null {
+  let last: string | null = null;
+  for (const row of pitcher.appearances) {
+    if (!row.isStarter) {
+      continue;
+    }
+    if (last === null || row.date > last) {
+      last = row.date;
+    }
   }
-  const never: never = pitcher.role;
-  return never;
+  return last;
 }
 
 function restKey(days: number | null): number {

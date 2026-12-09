@@ -1,3 +1,6 @@
+export const CLUB_TEAM_ID = 1;
+export const DESK_BOARD_DATE = "2024-06-18";
+
 export const SEASON_MIN = 2023;
 export const SEASON_MAX = 2025;
 export const MIN_REQUEST_INTERVAL_MS = 1000;

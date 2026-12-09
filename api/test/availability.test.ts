@@ -30,6 +30,7 @@ function pitched(input: {
   pitches: number | null;
   battersFaced?: number | null;
   isStarter?: boolean;
+  startTimeUtc?: string | null;
 }): EngineAppearance {
   return {
     id: input.id,
@@ -38,6 +39,7 @@ function pitched(input: {
     pitches: input.pitches,
     battersFaced: input.battersFaced ?? 1,
     isStarter: input.isStarter ?? false,
+    startTimeUtc: input.startTimeUtc ?? null,
   };
 }
 
@@ -375,8 +377,17 @@ describe("availability", () => {
 
   it("holds out a game-one pitcher for game two of a doubleheader", () => {
     expectCase(
-      [pitched({ id: 81, gamePk: 2001, date: AS_OF, pitches: 15, battersFaced: 4 })],
-      { date: AS_OF, gamePk: 2002 },
+      [
+        pitched({
+          id: 81,
+          gamePk: 2001,
+          date: AS_OF,
+          pitches: 15,
+          battersFaced: 4,
+          startTimeUtc: "2024-06-18T17:00:00.000Z",
+        }),
+      ],
+      { date: AS_OF, gamePk: 2002, startTimeUtc: "2024-06-18T23:00:00.000Z" },
       {
         state: "Down",
         daysRest: 0,
@@ -429,8 +440,92 @@ describe("availability", () => {
     expect(result.pitches7d).toBeNull();
     expect(result.battersFaced3d).toBe(4);
     expect(result.state).toBe("Limited");
-    expect(result.reasons).toEqual(["pitched yesterday, pitch count missing"]);
+    expect(result.reasons).toContain("yesterday pitch count missing");
+    expect(result.reasons).toContain("3-day pitch count missing");
     expect(result.appearanceIds.pitches3d).toEqual([77]);
+  });
+
+  it("keeps a crossed 3-day total Down when another appearance has no pitch count", () => {
+    const result = evaluateAvailability(
+      [
+        pitched({ id: 31, gamePk: 301, date: "2024-06-15", pitches: 50, battersFaced: 4 }),
+        pitched({ id: 32, gamePk: 302, date: "2024-06-16", pitches: null, battersFaced: 1 }),
+      ],
+      { date: AS_OF },
+      defaultRules,
+    );
+    expect(result.state).toBe("Down");
+    expect(result.reasons).toContain("50 or more pitches in the last 3 days");
+    expect(result.reasons).toContain("7-day pitch count missing");
+    expect(result.pitches3d).toBe(50);
+    expect(result.pitches7d).toBeNull();
+  });
+
+  it("keeps 30 pitches yesterday Down when another yesterday count is missing", () => {
+    const result = evaluateAvailability(
+      [
+        pitched({ id: 12, gamePk: 101, date: "2024-06-17", pitches: 30, battersFaced: 8 }),
+        pitched({ id: 13, gamePk: 102, date: "2024-06-17", pitches: null, battersFaced: 1 }),
+      ],
+      { date: AS_OF },
+      defaultRules,
+    );
+    expect(result.state).toBe("Down");
+    expect(result.reasons).toContain("30 or more pitches yesterday");
+    expect(result.reasons).not.toContain("yesterday pitch count missing");
+    expect(result.reasons).toContain("3-day pitch count missing");
+    expect(result.pitches3d).toBeNull();
+  });
+
+  it("does not count a later doubleheader game as earlier today", () => {
+    const later = pitched({
+      id: 82,
+      gamePk: 2002,
+      date: AS_OF,
+      pitches: 20,
+      battersFaced: 5,
+      startTimeUtc: "2024-06-18T23:00:00.000Z",
+    });
+    const earlier = evaluateAvailability(
+      [later],
+      {
+        date: AS_OF,
+        gamePk: 2001,
+        startTimeUtc: "2024-06-18T17:00:00.000Z",
+      },
+      defaultRules,
+    );
+    expect(earlier.state).toBe("Available");
+    expect(earlier.reasons).not.toContain("pitched earlier today");
+    const first = pitched({
+      id: 81,
+      gamePk: 2001,
+      date: AS_OF,
+      pitches: 15,
+      battersFaced: 4,
+      startTimeUtc: "2024-06-18T17:00:00.000Z",
+    });
+    const second = evaluateAvailability(
+      [first],
+      {
+        date: AS_OF,
+        gamePk: 2002,
+        startTimeUtc: "2024-06-18T23:00:00.000Z",
+      },
+      defaultRules,
+    );
+    expect(second.state).toBe("Down");
+    expect(second.reasons).toContain("pitched earlier today");
+  });
+
+  it("does not treat another same-day game as earlier when start order is unknown", () => {
+    const result = evaluateAvailability(
+      [pitched({ id: 81, gamePk: 2001, date: AS_OF, pitches: 15, battersFaced: 4 })],
+      { date: AS_OF, gamePk: 2002 },
+      defaultRules,
+    );
+    expect(result.state).toBe("Available");
+    expect(result.reasons).not.toContain("pitched earlier today");
   });
 
   it("ignores the as-of game itself", () => {
@@ -496,6 +591,22 @@ const appearanceArb = fc.record({
 });
 
 describe("availability properties", () => {
+  it("adding any appearance never makes the state more available", () => {
+    const base = [pitched({ id: 1, gamePk: 1, date: "2024-06-15", pitches: 50, battersFaced: 4 })];
+    const asOf = { date: "2024-06-18" };
+    fc.assert(
+      fc.property(appearanceArb, (extra) => {
+        const before = evaluateAvailability(base, asOf, defaultRules);
+        const after = evaluateAvailability(
+          [...base, { ...extra, id: extra.id + 50000 }],
+          asOf,
+          defaultRules,
+        );
+        expect(rank(after.state)).toBeGreaterThanOrEqual(rank(before.state));
+      }),
+    );
+  });
+
   it("more pitches never increases availability", () => {
     fc.assert(
       fc.property(
@@ -509,12 +620,17 @@ describe("availability properties", () => {
           const asOf = { date: "2024-07-01" };
           const before = evaluateAvailability(appearances, asOf, defaultRules);
           const target = index % appearances.length;
-          const next = appearances.map((row, rowIndex) =>
-            rowIndex === target && row.pitches !== null
-              ? { ...row, pitches: row.pitches + extra }
-              : row,
-          );
-          const after = evaluateAvailability(next, asOf, defaultRules);
+          const targetRow = appearances[target];
+          if (!targetRow) {
+            return;
+          }
+          const added: EngineAppearance = {
+            ...targetRow,
+            id: targetRow.id + 100000,
+            gamePk: targetRow.gamePk + 100000,
+            pitches: extra % 2 === 0 ? null : (targetRow.pitches ?? 0) + extra,
+          };
+          const after = evaluateAvailability([...appearances, added], asOf, defaultRules);
           expect(rank(after.state)).toBeGreaterThanOrEqual(rank(before.state));
         },
       ),
@@ -530,7 +646,7 @@ describe("availability properties", () => {
         (appearances, dayOfMonth, shift) => {
           const earlier = `2024-06-${String(dayOfMonth).padStart(2, "0")}`;
           const later = `2024-06-${String(Math.min(28, dayOfMonth + shift)).padStart(2, "0")}`;
-          const past = appearances.filter((row) => row.date <= earlier);
+          const past = appearances.filter((row) => row.date < earlier);
           const before = evaluateAvailability(past, { date: earlier }, defaultRules);
           const after = evaluateAvailability(past, { date: later }, defaultRules);
           if (before.daysRest === null) {

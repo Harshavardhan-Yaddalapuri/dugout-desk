@@ -13,7 +13,7 @@ export type HeaderGame = {
 };
 
 export type HeaderView =
-  | { kind: "no-game" }
+  | { kind: "no-game"; date?: string }
   | { kind: "doubleheader"; games: [HeaderGame, HeaderGame] }
   | { kind: "tbd"; game: HeaderGame; opponent: string; firstPitch: string | null }
   | { kind: "postponed"; game: HeaderGame; opponent: string }
@@ -22,9 +22,17 @@ export type HeaderView =
 export function gameDayHeader(clubId: number, games: readonly HeaderGame[]): HeaderView {
   const mine = games
     .filter((game) => game.homeTeamId === clubId || game.awayTeamId === clubId)
-    .sort((left, right) => left.gamePk - right.gamePk);
+    .sort(byFirstPitch);
   if (mine.length === 0) {
     return { kind: "no-game" };
+  }
+  if (mine.every(isScrubbed)) {
+    const game = mine[0];
+    if (!game) {
+      return { kind: "no-game" };
+    }
+    const opponent = game.homeTeamId === clubId ? game.awayAbbrev : game.homeAbbrev;
+    return { kind: "postponed", game, opponent };
   }
   const twin = mine.filter(
     (game) => game.doubleheaderFlag === "Y" || game.doubleheaderFlag === "S",
@@ -51,6 +59,20 @@ export function gameDayHeader(clubId: number, games: readonly HeaderGame[]): Hea
     return { kind: "tbd", game, opponent, firstPitch };
   }
   return { kind: "scheduled", game, opponent, firstPitch };
+}
+
+function byFirstPitch(left: HeaderGame, right: HeaderGame): number {
+  const leftStart = left.startTimeUtc ?? "";
+  const rightStart = right.startTimeUtc ?? "";
+  if (leftStart !== rightStart) {
+    return leftStart < rightStart ? -1 : 1;
+  }
+  return left.gamePk - right.gamePk;
+}
+
+function isScrubbed(game: HeaderGame): boolean {
+  const status = game.status.toLowerCase();
+  return status.includes("postpon") || status.includes("cancel");
 }
 
 export function firstPitchLabel(startTimeUtc: string | null): string | null {

@@ -148,6 +148,8 @@ describe("rules config", () => {
       /confidenceLowBelow must be <= confidenceHighAt/,
     );
     expect(() => parseRules(null)).toThrow(/rules must be an object/);
+    expect(() => parseRules({ ...defaultRules, extra: 1 })).toThrow(RulesError);
+    expect(() => parseRules({ ...defaultRules, extra: 1 })).toThrow(/unknown rule extra/);
   });
 
   it("lists every cutoff in the footer lines", () => {

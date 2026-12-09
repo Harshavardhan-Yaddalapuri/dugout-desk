@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-09 p2.1
+
+- A missing pitch count no longer clears a cutoff the known pitches already crossed. A window that is still incomplete keeps its missing-count reason, including when the row is already Down. A same-day appearance counts as earlier today only when its start is strictly earlier.
+- A postponed doubleheader is postponed. A postponed or cancelled leg still shows the opponent, probables, park, and first pitch.
+- A bad `?date=` is a 404. A real date with no games does not show another day's card.
+- The header and the board read Postgres through `StatsRepository`. `pnpm seed:fixtures` loads the desk card. Migration `0005_game_card` stores the park name and probable pitcher ids.
+
 ## 2026-12-09 D13
 
 - A numeric cell opens a drawer of the appearances behind it, with an MLB gameday link and a link to `/game/<gamePk>`.

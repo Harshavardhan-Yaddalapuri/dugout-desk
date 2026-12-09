@@ -203,8 +203,9 @@ async function upsertGame(client: pg.PoolClient, game: Game): Promise<void> {
   await client.query(
     `INSERT INTO games (
        game_pk, official_date, season, game_type, home_team_id, away_team_id,
-       start_time_utc, venue_id, status, doubleheader_flag, resumed_from_pk
-     ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,NULL)
+       start_time_utc, venue_id, venue_name, home_probable_id, away_probable_id,
+       status, doubleheader_flag, resumed_from_pk
+     ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,NULL)
      ON CONFLICT (game_pk) DO UPDATE SET
        official_date = EXCLUDED.official_date,
        season = EXCLUDED.season,
@@ -213,6 +214,9 @@ async function upsertGame(client: pg.PoolClient, game: Game): Promise<void> {
        away_team_id = EXCLUDED.away_team_id,
        start_time_utc = EXCLUDED.start_time_utc,
        venue_id = EXCLUDED.venue_id,
+       venue_name = EXCLUDED.venue_name,
+       home_probable_id = EXCLUDED.home_probable_id,
+       away_probable_id = EXCLUDED.away_probable_id,
        status = EXCLUDED.status,
        doubleheader_flag = EXCLUDED.doubleheader_flag
      WHERE games.official_date IS DISTINCT FROM EXCLUDED.official_date
@@ -222,6 +226,9 @@ async function upsertGame(client: pg.PoolClient, game: Game): Promise<void> {
         OR games.away_team_id IS DISTINCT FROM EXCLUDED.away_team_id
         OR games.start_time_utc IS DISTINCT FROM EXCLUDED.start_time_utc
         OR games.venue_id IS DISTINCT FROM EXCLUDED.venue_id
+        OR games.venue_name IS DISTINCT FROM EXCLUDED.venue_name
+        OR games.home_probable_id IS DISTINCT FROM EXCLUDED.home_probable_id
+        OR games.away_probable_id IS DISTINCT FROM EXCLUDED.away_probable_id
         OR games.status IS DISTINCT FROM EXCLUDED.status
         OR games.doubleheader_flag IS DISTINCT FROM EXCLUDED.doubleheader_flag`,
     [
@@ -233,6 +240,9 @@ async function upsertGame(client: pg.PoolClient, game: Game): Promise<void> {
       game.awayTeamId,
       game.startTimeUtc,
       game.venueId,
+      game.venueName,
+      game.homeProbableId,
+      game.awayProbableId,
       game.status,
       game.doubleheaderFlag,
     ],

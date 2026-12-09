@@ -3,6 +3,7 @@ import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import path from "node:path";
 import { FIXTURE_BYTE_CAP, SEASON_MAX, SEASON_MIN, USER_AGENT } from "../config.js";
 import type { FixtureManifest, FixtureManifestEntry } from "../fixtures/dataset.js";
+import { isRecord } from "../json.js";
 import {
   createFetchTransport,
   DiskCache,
@@ -482,10 +483,6 @@ function json(value: unknown): string {
 
 function parseJson(body: Uint8Array): unknown {
   return JSON.parse(new TextDecoder().decode(body));
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 try {

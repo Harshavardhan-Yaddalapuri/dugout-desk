@@ -1,3 +1,4 @@
+import { isRecord } from "../json.js";
 import { assertCalendarDate, assertSeasonYear } from "./window.js";
 
 export const COPYRIGHT_URL = "https://gdx.mlb.com/components/copyright.txt";
@@ -108,8 +109,4 @@ function teamSide(
     abbreviation: typeof value.team.abbreviation === "string" ? value.team.abbreviation : null,
     name: typeof value.team.name === "string" ? value.team.name : null,
   };
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }

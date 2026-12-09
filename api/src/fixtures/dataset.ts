@@ -11,6 +11,7 @@ import type {
   RosterStint,
   Team,
 } from "../domain/types.js";
+import { isRecord } from "../json.js";
 
 export class FixtureMissingError extends Error {
   readonly filePath: string;
@@ -49,10 +50,6 @@ export type FixtureManifestEntry = {
 };
 
 export type FixtureManifest = { files: FixtureManifestEntry[] };
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
 
 export function verifyFixtures(dir: string): FixtureManifest {
   const manifestPath = path.join(dir, "manifest.json");

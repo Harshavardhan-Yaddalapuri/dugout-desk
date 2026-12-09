@@ -1,4 +1,4 @@
-import { chmod, mkdtemp, readFile, writeFile } from "node:fs/promises";
+import { chmod, mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
@@ -200,6 +200,27 @@ describe("mlb client", () => {
     expect(calls).toBe(0);
   });
 
+  it("rejects a repeated season or date that is outside the window", async () => {
+    const clock = new FakeClock();
+    let calls = 0;
+    const transport: HttpTransport = {
+      async request() {
+        calls += 1;
+        return { status: 200, body: new TextEncoder().encode("{}") };
+      },
+    };
+    const client = clientFor({ clock, transport });
+    await expect(
+      client.get("https://statsapi.mlb.com/api/v1/schedule?sportId=1&season=2024&season=2022"),
+    ).rejects.toThrow(/2022/);
+    await expect(
+      client.get(
+        "https://statsapi.mlb.com/api/v1/schedule?sportId=1&date=2024-06-30&date=2022-06-01",
+      ),
+    ).rejects.toThrow(/2022-06-01/);
+    expect(calls).toBe(0);
+  });
+
   it("serves a repeated url from cache with zero further transport calls", async () => {
     const clock = new FakeClock();
     let calls = 0;
@@ -298,7 +319,6 @@ describe("disk cache", () => {
         }
         const tmp = `${manifestPath}.hook.tmp`;
         await writeFile(tmp, contents);
-        const { rename } = await import("node:fs/promises");
         await rename(tmp, manifestPath);
       },
     });
@@ -446,5 +466,111 @@ describe("disk cache", () => {
     }
     await writeFile(path.join(dir, file), Uint8Array.of(2));
     await expect(cache.get(URL_A)).rejects.toThrow(/sha256/i);
+  });
+
+  it("keeps a shared body when a new url fails before its manifest entry is published", async () => {
+    if (typeof process.getuid === "function" && process.getuid() === 0) {
+      return;
+    }
+    const dir = await mkdtemp(path.join(tmpdir(), "mlb-cache-shared-"));
+    const cache = new DiskCache(dir);
+    const body = new TextEncoder().encode('{"same":true}');
+    await cache.put(URL_A, { status: 200, body }, "2024-06-30T00:00:00.000Z");
+    await chmod(dir, 0o555);
+    try {
+      await cache.put(URL_B, { status: 200, body }, "2024-06-30T00:00:01.000Z");
+    } catch {
+      // the denied manifest write is the failure under test
+    } finally {
+      await chmod(dir, 0o755);
+    }
+    const loaded = await cache.get(URL_A);
+    expect(new TextDecoder().decode(loaded?.body)).toBe('{"same":true}');
+  });
+
+  it("keeps a body that a throwing manifest writer already published", async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), "mlb-cache-published-"));
+    let writes = 0;
+    const cache = new DiskCache(dir, {
+      writeManifest: async (manifestPath, contents) => {
+        writes += 1;
+        await writeFile(manifestPath, contents);
+        if (writes > 1) {
+          throw new Error("published then threw");
+        }
+      },
+    });
+    const body = new TextEncoder().encode('{"same":true}');
+    await cache.put(URL_A, { status: 200, body }, "2024-06-30T00:00:00.000Z");
+    await expect(
+      cache.put(URL_B, { status: 200, body }, "2024-06-30T00:00:01.000Z"),
+    ).rejects.toThrow(/published then threw/);
+    const loadedA = await cache.get(URL_A);
+    const loadedB = await cache.get(URL_B);
+    expect(new TextDecoder().decode(loadedA?.body)).toBe('{"same":true}');
+    expect(new TextDecoder().decode(loadedB?.body)).toBe('{"same":true}');
+  });
+
+  it("refetches when the manifest entry's body file is missing", async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), "mlb-cache-missing-"));
+    const cache = new DiskCache(dir);
+    await cache.put(
+      URL_A,
+      { status: 200, body: new TextEncoder().encode('{"generation":1}') },
+      "2024-06-30T00:00:00.000Z",
+    );
+    const manifest = JSON.parse(await readFile(path.join(dir, "manifest.json"), "utf8")) as {
+      entries: { file: string }[];
+    };
+    const file = manifest.entries[0]?.file;
+    if (!file) {
+      throw new Error("missing cache body path");
+    }
+    await rm(path.join(dir, file));
+    let calls = 0;
+    const client = new MlbClient({
+      cache,
+      clock: new FakeClock(),
+      userAgent: "test",
+      transport: {
+        async request() {
+          calls += 1;
+          return {
+            status: 200,
+            body: new TextEncoder().encode('{"generation":2}'),
+            contentType: "application/json",
+          };
+        },
+      },
+    });
+    const repaired = await client.get(URL_A);
+    expect(calls).toBe(1);
+    expect(repaired.fromCache).toBe(false);
+    expect(new TextDecoder().decode(repaired.body)).toBe('{"generation":2}');
+  });
+
+  it("reports a null manifest entry as a corrupt manifest", async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), "mlb-cache-null-entry-"));
+    const cache = new DiskCache(dir);
+    const manifestPath = path.join(dir, "manifest.json");
+    const original = `${JSON.stringify({ entries: [null] })}\n`;
+    await writeFile(manifestPath, original);
+    await expect(cache.get(URL_A)).rejects.toMatchObject({
+      name: "CacheCorruptError",
+      scope: "manifest",
+    });
+    expect(await readFile(manifestPath, "utf8")).toBe(original);
+  });
+
+  it("removes body files that the manifest does not reference", async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), "mlb-cache-orphan-"));
+    const cache = new DiskCache(dir);
+    await cache.put(URL_A, { status: 200, body: Uint8Array.of(1) }, "2024-06-30T00:00:00.000Z");
+    const orphan = path.join(dir, "bodies", "not-in-the-manifest");
+    await writeFile(orphan, Uint8Array.of(9));
+    await cache.put(URL_B, { status: 200, body: Uint8Array.of(2, 3) }, "2024-06-30T00:00:01.000Z");
+    await expect(readFile(orphan)).rejects.toThrow();
+    expect(Array.from((await cache.get(URL_A))?.body ?? [])).toEqual([1]);
+    expect(Array.from((await cache.get(URL_B))?.body ?? [])).toEqual([2, 3]);
   });
 });

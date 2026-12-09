@@ -1,7 +1,20 @@
 import { describe, expect, it } from "vitest";
-import { freshness } from "../src/rules/freshness.js";
+import { formatAge, freshness } from "../src/rules/freshness.js";
 
 const generatedAt = "2024-06-18T15:00:00.000Z";
+
+describe("formatAge", () => {
+  it.each([
+    [0, "0 minutes"],
+    [1, "1 minute"],
+    [59, "59 minutes"],
+    [60, "1 hour"],
+    [61, "1 hour 1 minute"],
+    [121, "2 hours 1 minute"],
+  ])("%i minutes reads %s", (minutes, text) => {
+    expect(formatAge(minutes)).toBe(text);
+  });
+});
 
 describe("freshness", () => {
   it("stays quiet inside the schedule and roster windows", () => {

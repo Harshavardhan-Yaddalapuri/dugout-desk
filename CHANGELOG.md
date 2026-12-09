@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-09 p2-minor
+
+- `formatAge` uses the singular for one hour and one minute.
+- `web/next-env.d.ts` and the Next-generated `web/AGENTS.md` stay out of git, so `next dev` and `next build` leave `git status` clean.
+
 ## 2026-12-09 p2.2
 
 - One `pg` pool per process. Three hundred `/board` reads plus fifty concurrent stay on at most five dugout connections.

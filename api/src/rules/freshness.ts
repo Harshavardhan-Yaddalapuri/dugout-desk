@@ -32,14 +32,15 @@ export function freshness(input: {
   };
 }
 
-function formatAge(minutes: number): string {
-  if (minutes < 60) {
-    return `${minutes} minutes`;
-  }
+export function formatAge(minutes: number): string {
   const hours = Math.floor(minutes / 60);
   const rest = minutes % 60;
-  if (rest === 0) {
-    return `${hours} hours`;
+  const parts: string[] = [];
+  if (hours > 0) {
+    parts.push(`${hours} ${hours === 1 ? "hour" : "hours"}`);
   }
-  return `${hours} hours ${rest} minutes`;
+  if (hours === 0 || rest > 0) {
+    parts.push(`${rest} ${rest === 1 ? "minute" : "minutes"}`);
+  }
+  return parts.join(" ");
 }

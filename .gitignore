@@ -11,6 +11,8 @@ pgdata/
 .audit/
 coverage/
 .next/
+web/next-env.d.ts
+web/AGENTS.md
 *.tsbuildinfo
 test-results/
 playwright-report/

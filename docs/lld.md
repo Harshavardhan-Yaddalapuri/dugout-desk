@@ -267,6 +267,14 @@ sequenceDiagram
   route-->>browser: 201 or 400 or 429
 ```
 
+## How this is computed
+
+```typescript
+howText(rules: Rules): string
+```
+
+`/how` splits that string into paragraphs. `BOARD_FIELDS` is the board's column headers and the list the coverage test checks.
+
 ## GraphQL
 
 Query fields: `health`, `dataVersion`, `teams`, `game(gamePk)`, `games(date)`. There is no mutation type.

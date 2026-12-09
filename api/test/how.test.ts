@@ -1,0 +1,32 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+import { repoRoot } from "../src/paths.js";
+import { BOARD_FIELDS } from "../src/rules/board.js";
+import { defaultRules, parseRules } from "../src/rules/defaults.js";
+import { howText } from "../src/rules/how.js";
+
+describe("how this is computed", () => {
+  it("names every board field and every glossary word", () => {
+    const text = howText(defaultRules).toLowerCase();
+    for (const field of BOARD_FIELDS) {
+      expect(text).toContain(field.toLowerCase());
+    }
+    const glossary = readFileSync(path.join(repoRoot(), "docs/glossary.md"), "utf8");
+    const words = glossary
+      .split("\n")
+      .filter((line) => line.startsWith("| ") && !line.includes("---") && !line.includes("Word"))
+      .map((line) => line.split("|")[1]?.trim() ?? "")
+      .filter((word) => word.length > 0);
+    expect(words.length).toBeGreaterThan(10);
+    for (const word of words) {
+      expect(text).toContain(word.toLowerCase());
+    }
+  });
+
+  it("changes the 7-day pitch cutoff when the rules change", () => {
+    const text = howText(parseRules({ ...defaultRules, limitedPitches7d: 80 }));
+    expect(text).toContain("80 or more pitches in 7 days");
+    expect(text).not.toContain("75 or more pitches in 7 days");
+  });
+});

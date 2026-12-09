@@ -12,6 +12,7 @@ export {
   venueLocalDate,
 } from "./availability.js";
 export {
+  BOARD_FIELDS,
   type BoardMetric,
   type BoardPitcher,
   type BoardRole,
@@ -36,4 +37,5 @@ export {
   type HeaderView,
   resolveAsOf,
 } from "./header.js";
+export { howText } from "./how.js";
 export { type TraceHit, traceAppearances } from "./trace.js";

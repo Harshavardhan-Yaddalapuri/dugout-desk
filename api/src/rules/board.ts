@@ -9,6 +9,19 @@ import {
 } from "./availability.js";
 import type { Rules } from "./defaults.js";
 
+export const BOARD_FIELDS = [
+  "Pitcher",
+  "State",
+  "Rest",
+  "Last",
+  "Pitches 3d",
+  "Pitches 7d",
+  "Batters 3d",
+  "Batters 7d",
+  "Reason",
+  "Confidence",
+] as const;
+
 export type BoardRole = "reliever" | "starter";
 
 export type BoardPitcher = {

@@ -1,7 +1,7 @@
 "use client";
 
 import type { BoardRow, TraceHit } from "@dugout-desk/api/rules";
-import { reportableLabel } from "@dugout-desk/api/rules";
+import { BOARD_FIELDS, reportableLabel } from "@dugout-desk/api/rules";
 import { useState } from "react";
 import styles from "./board.module.css";
 
@@ -38,16 +38,9 @@ export function BoardTable({
       <table className={styles.table}>
         <thead>
           <tr>
-            <th>Pitcher</th>
-            <th>State</th>
-            <th>Rest</th>
-            <th>Last</th>
-            <th>Pitches 3d</th>
-            <th>Pitches 7d</th>
-            <th>Batters 3d</th>
-            <th>Batters 7d</th>
-            <th>Reason</th>
-            <th>Confidence</th>
+            {BOARD_FIELDS.map((field) => (
+              <th key={field}>{field}</th>
+            ))}
           </tr>
         </thead>
         <tbody>

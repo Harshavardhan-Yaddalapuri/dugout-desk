@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-09 D34
+
+- `/how` explains every board field, the formulas, and the cutoffs from the live rules config.
+- The board and the footer link to it. A new board column without a mention on `/how` fails the test.
+
 ## 2026-12-09 D33
 
 - At 390px the board is one card per pitcher. Targets are at least 44px, and the page does not scroll sideways.

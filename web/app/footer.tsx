@@ -8,6 +8,9 @@ export function Footer({ lines, notice }: { lines: string[]; notice: string }) {
           <li key={line}>{line}</li>
         ))}
       </ul>
+      <a className={styles.glossary} href="/how">
+        How this is computed
+      </a>
       <a className={styles.glossary} href="/glossary">
         Glossary
       </a>

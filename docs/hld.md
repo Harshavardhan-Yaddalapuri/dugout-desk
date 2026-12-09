@@ -108,6 +108,10 @@ At 390px `/board` hides the table and shows one card per pitcher: name, state, r
 
 `POST /api/report` is a public write. The body is `{ cellPath, note? }`. `cellPath` is `<date>/<personId>/<metric>` and must be a numeric cell on the board that date would render. Anything else is 400. The note is optional plain text, at most 500 characters. The row stores `id`, `cell_path`, `note`, `value_shown`, and `created_at`. It does not store an IP address, a user agent, or the rate-limit key. That key is a hash held only in process memory. The eleventh report from the same client in an hour is 429. `/admin/reports` returns 404 unless a header `x-admin-token` or cookie `admin_token` matches `ADMIN_TOKEN`. If `ADMIN_TOKEN` is unset, the page is 404. Fixture mode keeps the same store interface in memory. There is no email.
 
+## How this is computed
+
+`/how` prints `howText(defaultRules)`. The cutoffs in that text are the live rules object, so a change in `api/src/rules/defaults.ts` changes the sentence. The page names every column on the board and every word in `docs/glossary.md`. The board header and the footer link to it.
+
 ## Failure modes
 
 The feed can be down, rate-limit, or time out. The client retries four times and then throws `MlbGiveUpError`. A later run with the same URL reads the cache and does not call the network. Tests never depend on the feed.

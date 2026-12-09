@@ -61,7 +61,7 @@ export default async function BoardPage() {
     <main>
       <h1>Bullpen {DESK_BOARD_DATE}</h1>
       <p>
-        <a href="/scorecard">Scorecard</a>
+        <a href="/scorecard">Scorecard</a> <a href="/how">How this is computed</a>
       </p>
       <p className={styles.stamp}>
         {label}, generated {generatedAt}
@@ -87,6 +87,7 @@ export default async function BoardPage() {
       <nav className={styles.mobileNav} aria-label="Dugout">
         <a href="/board">Board</a>
         <a href="/scorecard">Scorecard</a>
+        <a href="/how">How</a>
       </nav>
     </main>
   );

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-09 D15
+
+- A platoon rate shrinks toward the league mean by `(onBase + k * mean) / (pa + k)`.
+- `k` is a method-of-moments prior weight in plate appearances, clamped to 20 through 100, and returned with every estimate.
+- A 5-PA sample moves at least 0.8 of the way to the mean. A 400-PA sample moves at most 0.2.
+
 ## 2026-12-09 D14
 
 - Plate appearances from a cached live feed are stored in `plate_appearances` (migration `0010`).

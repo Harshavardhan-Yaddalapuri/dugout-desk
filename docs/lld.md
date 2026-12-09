@@ -58,6 +58,14 @@ listSplitLines(rows: readonly DatedSplitInput[], query: SplitQuery): SplitLine[]
 `classifyEvent` returns null for an event type it does not know, and `parsePlateAppearances` throws `IngestShapeError`. A play with no `result` is skipped. `batSide.code` and `pitchHand.code` must be `L` or `R`. `listSplitLines` is the split both repository adapters return. `beforeDate` drops rows on that date and later.
 
 ```ts
+leagueMean(rows: readonly CountPair[]): number
+fitPriorWeight(rows: readonly CountPair[]): number
+shrink(sample: CountPair, mean: number, priorWeight: number): ShrinkEstimate
+```
+
+`fitPriorWeight` is Kleinman's method of moments on the per-player `(pa, onBase)` rows. A non-positive intraclass correlation returns 100. A weight below 20 or above 100 is clamped. `ShrinkEstimate` is `{ estimate, pa, onBase, mean, priorWeight }`.
+
+```ts
 syncTeamRoster(input: { date: string; rosterType: "active" | "40Man"; team: Team; client: MlbClient; cache: CacheStore; writer: StatsWriter }): Promise<void>
 ```
 

@@ -25,3 +25,5 @@ These words are the product's, not MLB's. The cutoffs are in `api/src/rules/defa
 | Less available | The state worsened since the previous game. The reason is the new rule. |
 | Roster change | Added to or removed from the active roster between the two game dates, with the status text. |
 | Report | A note that a board cell looks wrong. It stores the cell path, the value that was shown, and the time. |
+| Shrinkage | A platoon on-base rate pulled toward the league mean. The pull is stronger when the plate appearance count is small. |
+| Prior weight | The plate appearances of league-average performance mixed into a shrunk rate. It is fit per handedness pairing and kept between 20 and 100. |

@@ -15,6 +15,7 @@ export function howText(rules: Rules): string {
     "Batters 7d sums batters faced in the 7-day window.",
     "Reason is the rule text that fired. The first one is the driving rule.",
     "Confidence is low, medium, or high from appearances this season.",
+    "Shrinkage pulls a platoon on-base rate toward the league mean. Prior weight is the plate appearances in that pull.",
     "Back-to-back means an appearance on each of the previous consecutive days in the Down rule.",
     "Incomplete means a pitch count or batter count in the window is missing and the known sum has not crossed the cutoff. The cell says incomplete.",
     "On the live board, earlier today counts another game on the as-of date that started sooner.",

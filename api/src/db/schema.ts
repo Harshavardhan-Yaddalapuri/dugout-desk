@@ -12,6 +12,7 @@ import {
   text,
   timestamp,
   unique,
+  uuid,
 } from "drizzle-orm/pg-core";
 
 export const teams = pgTable("teams", {
@@ -142,4 +143,16 @@ export const pitches = pgTable(
     strikes: smallint("strikes"),
   },
   (table) => [primaryKey({ columns: [table.appearanceId, table.pitchNumber] })],
+);
+
+export const reports = pgTable(
+  "reports",
+  {
+    id: uuid("id").primaryKey(),
+    cellPath: text("cell_path").notNull(),
+    note: text("note"),
+    valueShown: text("value_shown").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "string" }).notNull(),
+  },
+  (table) => [index("reports_created_at_idx").on(table.createdAt)],
 );

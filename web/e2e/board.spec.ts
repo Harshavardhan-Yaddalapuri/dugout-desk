@@ -61,7 +61,7 @@ test("every numeric cell opens at least one appearance and a gameday link", asyn
     return route.abort();
   });
   await page.goto("/board");
-  const cells = page.locator("tbody button");
+  const cells = page.locator("tbody button[data-metric]");
   const count = await cells.count();
   expect(count).toBeGreaterThan(0);
   for (let index = 0; index < count; index += 1) {

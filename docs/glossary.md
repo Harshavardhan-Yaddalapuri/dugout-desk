@@ -24,3 +24,4 @@ These words are the product's, not MLB's. The cutoffs are in `api/src/rules/defa
 | More available | The state improved since the previous game. The reason is the rule that no longer applies. An expired rest is this bucket. |
 | Less available | The state worsened since the previous game. The reason is the new rule. |
 | Roster change | Added to or removed from the active roster between the two game dates, with the status text. |
+| Report | A note that a board cell looks wrong. It stores the cell path, the value that was shown, and the time. |

@@ -44,6 +44,25 @@ export type BoardRow = {
   };
 };
 
+export type BoardMetric =
+  | "daysRest"
+  | "pitches3d"
+  | "pitches7d"
+  | "battersFaced3d"
+  | "battersFaced7d";
+
+export function reportableLabel(row: BoardRow, metric: BoardMetric): string | null {
+  if (metric === "daysRest") {
+    return row.daysRest === null ? null : String(row.daysRest);
+  }
+  const count = row.appearanceIds[metric].length;
+  if (count === 0) {
+    return null;
+  }
+  const value = row[metric];
+  return value === null ? "incomplete" : String(value);
+}
+
 const STATE_RANK: Record<AvailabilityState, number> = {
   Available: 0,
   Limited: 1,

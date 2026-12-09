@@ -11,7 +11,14 @@ export {
   sampleConfidence,
   venueLocalDate,
 } from "./availability.js";
-export { type BoardPitcher, type BoardRole, type BoardRow, boardRows } from "./board.js";
+export {
+  type BoardMetric,
+  type BoardPitcher,
+  type BoardRole,
+  type BoardRow,
+  boardRows,
+  reportableLabel,
+} from "./board.js";
 export {
   activeRosterDelta,
   type ChangeBucket,

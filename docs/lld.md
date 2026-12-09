@@ -236,6 +236,37 @@ sequenceDiagram
   cli->>cli: write results/scorecard-p3.json
 ```
 
+## Reports
+
+```typescript
+submitReport({ body, clientKey, now, store, lookup, limiter }): Promise<{ status, report?, error? }>
+lookupCell(repo, cellPath): Promise<string | null>
+escapeText(value: string): string
+```
+
+`POST /api/report` reads JSON and calls `submitReport`. `lookupCell` rebuilds the board for the date in the path and returns the rendered label, or null.
+
+| Status | When |
+| --- | --- |
+| 201 | The cell is on the board. The body is `{ cellPath, createdAt }`. |
+| 400 | The path is unknown, the note is not text, or the note is longer than 500 characters. |
+| 429 | This client hash already stored 10 reports in the past hour. |
+
+`/admin/reports` lists the rows. Without a matching `x-admin-token` header or `admin_token` cookie, or with `ADMIN_TOKEN` unset, the response is 404. The note is rendered as text.
+
+```mermaid
+sequenceDiagram
+  participant browser
+  participant route as POST /api/report
+  participant rules as lookupCell
+  participant store as reports
+  browser->>route: cellPath and optional note
+  route->>rules: rebuild the board cell
+  rules-->>route: value shown, or null
+  route->>store: insert id, path, note, value, time
+  route-->>browser: 201 or 400 or 429
+```
+
 ## GraphQL
 
 Query fields: `health`, `dataVersion`, `teams`, `game(gamePk)`, `games(date)`. There is no mutation type.

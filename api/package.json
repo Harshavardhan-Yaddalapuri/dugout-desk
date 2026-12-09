@@ -8,7 +8,8 @@
     "./config": "./src/config.ts",
     "./repository": "./src/repository/create.ts",
     "./rules": "./src/rules/index.ts",
-    "./scorecard": "./src/scorecard/score.ts"
+    "./scorecard": "./src/scorecard/score.ts",
+    "./reports": "./src/reports/open.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json --noEmit",

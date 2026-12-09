@@ -19,6 +19,7 @@ export default defineConfig({
         DATA_MODE: "postgres",
         DATABASE_URL:
           process.env.DATABASE_URL ?? "postgresql://dugout:dugout@127.0.0.1:5432/dugout",
+        ADMIN_TOKEN: "desk-admin-test",
       },
     },
     {

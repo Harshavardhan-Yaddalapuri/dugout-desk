@@ -64,7 +64,7 @@ No Postgres is required. The default `DATA_MODE=fixtures` reads the same desk ca
 pnpm --filter @dugout-desk/web dev
 ```
 
-Open http://localhost:3000. The footer lists the availability cutoffs and the MLB notice. `/?date=2024-07-01` has no game, `2024-07-02` is a doubleheader, `2024-07-03` has a TBD club starter and a named opposing starter, and `2024-07-04` is postponed. `/board` is the 2024-06-18 bullpen card, with what changed since 2024-06-17 at the top. `/scorecard` is the post-game rollup, computed from the data loaded, and `/scorecard/game/5001` is one final game. `bash scripts/check-quickstart.sh` builds if needed, starts that app, and curls `/board`.
+Open http://localhost:3000. The footer lists the availability cutoffs and the MLB notice. `/?date=2024-07-01` has no game, `2024-07-02` is a doubleheader, `2024-07-03` has a TBD club starter and a named opposing starter, and `2024-07-04` is postponed. `/board` is the 2024-06-18 bullpen card, with what changed since 2024-06-17 at the top. A numeric cell has a Report control. `/admin/reports` lists those notes when `ADMIN_TOKEN` is set and sent. `/scorecard` is the post-game rollup, computed from the data loaded, and `/scorecard/game/5001` is one final game. `bash scripts/check-quickstart.sh` builds if needed, starts that app, and curls `/board`.
 
 With Postgres up, recompute the committed May replay:
 

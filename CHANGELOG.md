@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-09 D32
+
+- A Report control on a numeric cell posts the cell path and an optional note to `POST /api/report`.
+- `/admin/reports` lists those rows when `ADMIN_TOKEN` matches. Otherwise it is a 404. The eleventh report in an hour is 429.
+
 ## 2026-12-09 D31
 
 - `/board` opens with what changed since the club's previous game. Off days and postponed games are skipped.

@@ -17,6 +17,7 @@ erDiagram
   appearances ||--o{ pitches : "appearance_id"
   games ||--o{ scorecard_entries : "game_pk"
   people ||--o{ scorecard_entries : "person_id"
+  reports
   teams ||--o{ roster_snapshots : "team_id"
   ingest_runs
 ```
@@ -160,6 +161,18 @@ Added in `0006_scorecard`. One row per pitcher, game, and rules hash. `pnpm scor
 | rules_hash | text | not null. SHA-256 of the rules object with sorted keys |
 
 The primary key leads with `game_pk`, so one game's rows are one index range. `scorecard_entries_as_of_date_idx` on `as_of_date` serves a month rollup without scanning every game.
+
+## reports
+
+Added in `0007_reports`. One row per wrong-number report. There is no user, IP, or user-agent column. `reports_created_at_idx` serves the admin list, newest first.
+
+| Column | Type | Key |
+| --- | --- | --- |
+| id | uuid | primary key |
+| cell_path | text | not null. `<date>/<personId>/<metric>` |
+| note | text | null. At most 500 characters |
+| value_shown | text | not null. The label on the cell |
+| created_at | timestamptz | not null |
 
 ## Dropped from the c1 migration
 

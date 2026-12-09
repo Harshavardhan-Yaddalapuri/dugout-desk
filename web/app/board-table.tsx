@@ -1,15 +1,18 @@
 "use client";
 
 import type { BoardRow, TraceHit } from "@dugout-desk/api/rules";
+import { reportableLabel } from "@dugout-desk/api/rules";
 import { useState } from "react";
 import styles from "./board.module.css";
 
 export function BoardTable({
   rows,
   traces,
+  date,
 }: {
   rows: BoardRow[];
   traces: Record<string, TraceHit[]>;
+  date: string;
 }) {
   const [openKey, setOpenKey] = useState<string | null>(null);
   const openHits = openKey ? (traces[openKey] ?? []) : [];
@@ -40,6 +43,8 @@ export function BoardTable({
               <Cell
                 label={row.daysRest === null ? "none" : String(row.daysRest)}
                 traceKey={`${row.personId}:daysRest`}
+                reportable={reportableLabel(row, "daysRest")}
+                cellPath={`${date}/${row.personId}/daysRest`}
                 traces={traces}
                 onOpen={setOpenKey}
               />
@@ -47,24 +52,32 @@ export function BoardTable({
               <Cell
                 label={windowText(row.pitches3d, row.appearanceIds.pitches3d.length, 3)}
                 traceKey={`${row.personId}:pitches3d`}
+                reportable={reportableLabel(row, "pitches3d")}
+                cellPath={`${date}/${row.personId}/pitches3d`}
                 traces={traces}
                 onOpen={setOpenKey}
               />
               <Cell
                 label={windowText(row.pitches7d, row.appearanceIds.pitches7d.length, 7)}
                 traceKey={`${row.personId}:pitches7d`}
+                reportable={reportableLabel(row, "pitches7d")}
+                cellPath={`${date}/${row.personId}/pitches7d`}
                 traces={traces}
                 onOpen={setOpenKey}
               />
               <Cell
                 label={windowText(row.battersFaced3d, row.appearanceIds.battersFaced3d.length, 3)}
                 traceKey={`${row.personId}:battersFaced3d`}
+                reportable={reportableLabel(row, "battersFaced3d")}
+                cellPath={`${date}/${row.personId}/battersFaced3d`}
                 traces={traces}
                 onOpen={setOpenKey}
               />
               <Cell
                 label={windowText(row.battersFaced7d, row.appearanceIds.battersFaced7d.length, 7)}
                 traceKey={`${row.personId}:battersFaced7d`}
+                reportable={reportableLabel(row, "battersFaced7d")}
+                cellPath={`${date}/${row.personId}/battersFaced7d`}
                 traces={traces}
                 onOpen={setOpenKey}
               />
@@ -106,6 +119,9 @@ export function BoardTable({
               </p>
             </>
           )}
+          {openKey && openRow ? (
+            <ReportControl cellPath={`${date}/${openRow.personId}/${metric ?? ""}`} />
+          ) : null}
           <button type="button" onClick={() => setOpenKey(null)}>
             Close
           </button>
@@ -118,16 +134,20 @@ export function BoardTable({
 function Cell({
   label,
   traceKey,
+  reportable,
+  cellPath,
   traces,
   onOpen,
 }: {
   label: string;
   traceKey: string;
+  reportable: string | null;
+  cellPath: string;
   traces: Record<string, TraceHit[]>;
   onOpen: (key: string) => void;
 }) {
   const hits = traces[traceKey] ?? [];
-  if (hits.length === 0 || (!/^\d+$/.test(label) && label !== "incomplete")) {
+  if (reportable === null || hits.length === 0) {
     return <td>{label}</td>;
   }
   return (
@@ -137,9 +157,44 @@ function Cell({
         data-metric={traceKey.slice(traceKey.indexOf(":") + 1)}
         onClick={() => onOpen(traceKey)}
       >
-        {label}
+        {reportable}
       </button>
+      <ReportControl cellPath={cellPath} />
     </td>
+  );
+}
+
+function ReportControl({ cellPath }: { cellPath: string }) {
+  const [open, setOpen] = useState(false);
+  const [note, setNote] = useState("");
+  const [status, setStatus] = useState<string | null>(null);
+  if (!open) {
+    return (
+      <button type="button" onClick={() => setOpen(true)}>
+        Report
+      </button>
+    );
+  }
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        void fetch("/api/report", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ cellPath, note: note === "" ? undefined : note }),
+        }).then((response) => {
+          setStatus(response.status === 201 ? "saved" : `error ${response.status}`);
+        });
+      }}
+    >
+      <label>
+        Note
+        <input value={note} onChange={(event) => setNote(event.target.value)} />
+      </label>
+      <button type="submit">Send report</button>
+      {status ? <span>{status}</span> : null}
+    </form>
   );
 }
 

@@ -83,7 +83,7 @@ export default async function BoardPage() {
         <h3>Roster changes</h3>
         <ChangeList rows={changed.rows} bucket="roster" />
       </section>
-      <BoardTable rows={rows} traces={traces} />
+      <BoardTable rows={rows} traces={traces} date={DESK_BOARD_DATE} />
     </main>
   );
 }

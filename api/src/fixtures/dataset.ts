@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import { optionState } from "../domain/option.js";
 import type {
   Appearance,
   Dataset,
@@ -190,6 +191,7 @@ function parseRosterStint(value: unknown): RosterStint {
     position: asString(row.position, "rosterStint.position"),
     statusCode: optionalText(row.statusCode, "rosterStint.statusCode"),
     statusDescription: optionalText(row.statusDescription, "rosterStint.statusDescription"),
+    optionState: optionState(optionalText(row.statusCode, "rosterStint.statusCode")),
   };
 }
 

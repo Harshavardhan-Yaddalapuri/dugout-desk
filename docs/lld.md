@@ -37,13 +37,13 @@ listPitches(appearanceId: number): Promise<Pitch[]>
 ## Ingest
 
 ```ts
-ingestDate(date: string, client: MlbClient, writer: StatsWriter): Promise<{ games: number; appearances: number; pitches: number }>
+ingestDate(date: string, client: MlbClient, writer: StatsWriter, options?: { live?: boolean }): Promise<{ games: number; appearances: number; pitches: number; feedsMissing: number; boxscoresMissing: number }>
 ```
 
 `parseSchedule`, `parseBoxscore`, and `parseLiveFeed` in `api/src/ingest/parse.ts` turn feed JSON into rows. A postponed or suspended `detailedState` is stored as `games.status`. `gamesStarted > 0` marks a starter. Anyone in the boxscore `pitchers` array becomes an appearance, including a position player. Pitch numbers restart at 1 for each pitcher, in feed order. `MlbClient.peek(url)` reads the cache and does not call the transport. `ingestDate` uses it for the live feed. A miss adds one to `feedsMissing`. `writeBatch` returns `{ pitchesUnmatched }`. Pitches whose pitcher has no appearance are not inserted.
 
 ```ts
-writeBatch(batch: IngestBatch): Promise<void>
+writeBatch(batch: IngestBatch): Promise<{ pitchesUnmatched: number }>
 ```
 
 `PostgresWriter.writeBatch` runs in one transaction. Inserts use `ON CONFLICT` and update only when a stored value `IS DISTINCT FROM` the new value. A second identical run does not change the checksum in `api/test/ingest.integration.test.ts`.

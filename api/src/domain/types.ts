@@ -1,3 +1,5 @@
+import type { OptionState } from "./option.js";
+
 export type Hand = "L" | "R" | "S";
 
 export type Team = {
@@ -54,6 +56,7 @@ export type RosterStint = {
   position: string;
   statusCode: string | null;
   statusDescription: string | null;
+  optionState: OptionState;
 };
 
 export type Pitch = {

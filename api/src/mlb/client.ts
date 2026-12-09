@@ -70,7 +70,6 @@ export type LiveLog = {
 
 const BACKOFF_MS = [2000, 4000, 8000, 16000] as const;
 const MAX_RETRIES = 4;
-const MAX_ORPHAN_BODIES = 0;
 
 export class MlbClient {
   private lastLiveAt: number | null = null;
@@ -317,10 +316,7 @@ export class DiskCache implements CacheStore {
     const orphans = names.filter(
       (name) => !name.endsWith(".tmp") && !published.has(path.join("bodies", name)),
     );
-    const drop = [
-      ...names.filter((name) => name.endsWith(".tmp")),
-      ...orphans.slice(MAX_ORPHAN_BODIES),
-    ];
+    const drop = [...names.filter((name) => name.endsWith(".tmp")), ...orphans];
     for (const name of drop) {
       await rm(path.join(dir, name), { force: true });
     }

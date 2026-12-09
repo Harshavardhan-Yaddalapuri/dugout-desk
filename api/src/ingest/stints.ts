@@ -1,4 +1,4 @@
-import { dayAfter, dayBefore } from "./dates.js";
+import { dayAfter, dayBefore } from "./date.js";
 
 export type StintRow = {
   personId: number;

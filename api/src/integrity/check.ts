@@ -56,13 +56,7 @@ export function checkDataset(data: Dataset): IntegrityFailure[] {
         detail: "appearance has no game",
       });
     }
-    if (row.pitches !== null && row.pitches < 0) {
-      failures.push({
-        check: "negative-pitches",
-        key: `appearance:${row.gamePk}:${row.personId}`,
-        detail: "negative pitch count",
-      });
-    }
+    failures.push(...negativeAppearance(row));
   }
   for (const row of overlappingStints(data.rosterStints)) {
     failures.push(row);
@@ -133,17 +127,29 @@ export async function checkDatabase(pool: pg.Pool): Promise<IntegrityFailure[]> 
       detail: "pitch has no appearance",
     });
   }
-  const negative = await pool.query<{ game_pk: string; person_id: number }>(
-    `SELECT game_pk, person_id
+  const negative = await pool.query<{
+    game_pk: string;
+    person_id: number;
+    pitches: number | null;
+    batters_faced: number | null;
+    runs: number | null;
+    earned_runs: number | null;
+  }>(
+    `SELECT game_pk, person_id, pitches, batters_faced, runs, earned_runs
      FROM appearances
      WHERE pitches < 0 OR batters_faced < 0 OR runs < 0 OR earned_runs < 0`,
   );
   for (const row of negative.rows) {
-    failures.push({
-      check: "negative-pitches",
-      key: `appearance:${row.game_pk}:${row.person_id}`,
-      detail: "negative pitch count",
-    });
+    failures.push(
+      ...negativeAppearance({
+        gamePk: Number(row.game_pk),
+        personId: row.person_id,
+        pitches: row.pitches,
+        battersFaced: row.batters_faced,
+        runs: row.runs,
+        earnedRuns: row.earned_runs,
+      }),
+    );
   }
   const overlaps = await pool.query<{ person_id: number; roster_type: string }>(
     `SELECT DISTINCT a.person_id, a.roster_type
@@ -171,6 +177,31 @@ export function renderFailures(failures: readonly IntegrityFailure[]): string {
     lines.push(`| ${failure.check} | ${failure.key} | ${failure.detail} |`);
   }
   return `${lines.join("\n")}\n`;
+}
+
+function negativeAppearance(row: {
+  gamePk: number;
+  personId: number;
+  pitches: number | null;
+  battersFaced: number | null;
+  runs: number | null;
+  earnedRuns: number | null;
+}): IntegrityFailure[] {
+  const key = `appearance:${row.gamePk}:${row.personId}`;
+  const failures: IntegrityFailure[] = [];
+  if (row.pitches !== null && row.pitches < 0) {
+    failures.push({ check: "negative-pitches", key, detail: "negative pitch count" });
+  }
+  if (row.battersFaced !== null && row.battersFaced < 0) {
+    failures.push({ check: "negative-batters-faced", key, detail: "negative batters faced" });
+  }
+  if (row.runs !== null && row.runs < 0) {
+    failures.push({ check: "negative-runs", key, detail: "negative runs" });
+  }
+  if (row.earnedRuns !== null && row.earnedRuns < 0) {
+    failures.push({ check: "negative-earned-runs", key, detail: "negative earned runs" });
+  }
+  return failures;
 }
 
 function hasTwoTeams(game: Game, teamIds: ReadonlySet<number>): boolean {

@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-09 p1.2
+
+Fixes after the check of tag `p1.1`. Tag `p1.1` is unchanged. Tag `p1.2` points at this merge.
+
+- A skipped live feed no longer deletes pitches already stored. `writeBatch` replaces pitches only for games whose feed was parsed.
+- A missing boxscore is skipped and counted as `boxscoresMissing`. The other games on that date still commit.
+- Negative `batters_faced`, `runs`, and `earned_runs` each have their own integrity message. `listRosterStints` returns `optionState` derived from `status_code`. Roster sync takes an advisory lock for the roster type. `pnpm db:size` input totals include `roster_snapshots`.
+
 ## 2026-12-09 p1.1
 
 Fixes after the check of tag `p1`. Tag `p1` is unchanged. Tag `p1.1` points at this merge.

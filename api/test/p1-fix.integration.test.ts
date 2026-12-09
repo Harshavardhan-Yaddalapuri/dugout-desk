@@ -130,6 +130,7 @@ describe("p1 fixes", () => {
         },
       ],
       pitches: [pitch(1001, 1, 1), pitch(1002, 1, 1)],
+      gamesWithKnownPitches: [1001, 1002],
     };
     const result = await writer.writeBatch(batch);
     expect(result.pitchesUnmatched).toBe(1);

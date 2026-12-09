@@ -11,38 +11,37 @@ export type SizeEstimate = {
 };
 
 export function estimateSize(input: {
-  sampleGames: number;
-  sampleBytes: number;
+  bytesAfterEachGame: readonly number[];
   seasonGames: number | null;
   pitchesIncluded: boolean;
 }): SizeEstimate {
-  if (input.sampleGames <= 0) {
-    return {
-      sampleGames: 0,
-      sampleBytes: input.sampleBytes,
-      bytesPerGame: 0,
-      seasonGames: input.seasonGames,
-      estimatedBytes: input.seasonGames === null ? null : 0,
-      percentOf1Gb: input.seasonGames === null ? null : 0,
-      pitchesIncluded: input.pitchesIncluded,
-    };
+  const series = input.bytesAfterEachGame.filter((value) => Number.isFinite(value));
+  const sampleGames = series.length;
+  const sampleBytes = series[series.length - 1] ?? 0;
+  const first = series[0] ?? 0;
+  const marginals: number[] = [];
+  for (let index = 1; index < series.length; index += 1) {
+    marginals.push((series[index] ?? 0) - (series[index - 1] ?? 0));
   }
-  const bytesPerGame = input.sampleBytes / input.sampleGames;
-  if (input.seasonGames === null) {
+  const bytesPerGame =
+    marginals.length === 0
+      ? 0
+      : marginals.reduce((sum, value) => sum + value, 0) / marginals.length;
+  if (input.seasonGames === null || sampleGames === 0) {
     return {
-      sampleGames: input.sampleGames,
-      sampleBytes: input.sampleBytes,
+      sampleGames,
+      sampleBytes,
       bytesPerGame,
-      seasonGames: null,
-      estimatedBytes: null,
-      percentOf1Gb: null,
+      seasonGames: input.seasonGames,
+      estimatedBytes: input.seasonGames === null ? null : first,
+      percentOf1Gb: input.seasonGames === null ? null : (first / NEON_FREE_BYTES) * 100,
       pitchesIncluded: input.pitchesIncluded,
     };
   }
-  const estimatedBytes = bytesPerGame * input.seasonGames;
+  const estimatedBytes = first + bytesPerGame * Math.max(input.seasonGames - 1, 0);
   return {
-    sampleGames: input.sampleGames,
-    sampleBytes: input.sampleBytes,
+    sampleGames,
+    sampleBytes,
     bytesPerGame,
     seasonGames: input.seasonGames,
     estimatedBytes,

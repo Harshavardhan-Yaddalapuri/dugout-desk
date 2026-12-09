@@ -109,6 +109,18 @@ export class MlbClient {
     return run;
   }
 
+  async peek(url: string): Promise<CachedBody | null> {
+    assertStatsUrl(url);
+    try {
+      return (await this.deps.cache.get(url)) ?? null;
+    } catch (error) {
+      if (error instanceof CacheCorruptError && error.scope === "entry") {
+        return null;
+      }
+      throw error;
+    }
+  }
+
   private async fetchLive(url: string): Promise<CachedBody & { fromCache: boolean }> {
     let attempt = 0;
     while (true) {

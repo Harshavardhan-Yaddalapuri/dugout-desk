@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-09 p1.1
+
+Fixes after the check of tag `p1`. Tag `p1` is unchanged. Tag `p1.1` points at this merge.
+
+- Replaying roster snapshots, in any date order, rebuilds one set of stints from the stored history. A same-day team change keeps the earlier stint closed on that date and opens the new team the next day. Migration `0004_integrity` rejects overlapping stints and negative counts. `0001`, `0002`, and `0003` are unchanged.
+- A live feed that is not cached is skipped. `ingestDate` does not call the transport for it. The game and appearances still commit. A pitch with no appearance is counted and skipped.
+- `pnpm integrity` also checks Postgres when `DATABASE_URL` is set, and a 2022 season fails the dataset check.
+- `pnpm db:size` computes the estimate from `results/season-game-counts.json` as the first measured total plus the mean step times the remaining games.
+
 ## 2026-12-09 p1
 
 Phase 1 data spine (D05, D06, D07, D08) on branch `p1-data-spine`. Tag `p1` points at the merge into `main`.

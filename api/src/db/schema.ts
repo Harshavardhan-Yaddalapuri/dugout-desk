@@ -4,6 +4,7 @@ import {
   date,
   index,
   integer,
+  jsonb,
   numeric,
   pgTable,
   primaryKey,
@@ -82,6 +83,26 @@ export const rosterStints = pgTable(
     statusDescription: text("status_description"),
   },
   (table) => [index("roster_stints_team_from_idx").on(table.teamId, table.fromDate)],
+);
+
+export const ingestRuns = pgTable("ingest_runs", {
+  id: bigint("id", { mode: "number" }).primaryKey().generatedByDefaultAsIdentity(),
+  kind: text("kind").notNull(),
+  fromDate: date("from_date", { mode: "string" }),
+  toDate: date("to_date", { mode: "string" }),
+  finishedAt: timestamp("finished_at", { withTimezone: true, mode: "string" }).notNull(),
+  ok: boolean("ok").notNull(),
+});
+
+export const rosterSnapshots = pgTable(
+  "roster_snapshots",
+  {
+    teamId: integer("team_id").notNull(),
+    rosterType: text("roster_type").notNull(),
+    snapshotDate: date("snapshot_date", { mode: "string" }).notNull(),
+    players: jsonb("players").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.teamId, table.rosterType, table.snapshotDate] })],
 );
 
 export const pitches = pgTable(

@@ -1,4 +1,4 @@
-import { dayBefore } from "./dates.js";
+import { dayAfter, dayBefore } from "./dates.js";
 
 export type StintRow = {
   personId: number;
@@ -25,6 +25,24 @@ export type RosterSnapshot = {
   players: RosterPlayerChange[];
 };
 
+export function stintsFromHistory(snapshots: readonly RosterSnapshot[]): StintRow[] {
+  const byKey = new Map<string, RosterSnapshot>();
+  for (const snapshot of snapshots) {
+    byKey.set(`${snapshot.rosterType}|${snapshot.teamId}|${snapshot.date}`, snapshot);
+  }
+  const ordered = [...byKey.values()].sort((left, right) => {
+    if (left.date !== right.date) {
+      return left.date < right.date ? -1 : 1;
+    }
+    return left.teamId - right.teamId;
+  });
+  let rows: StintRow[] = [];
+  for (const snapshot of ordered) {
+    rows = applySnapshot(rows, snapshot);
+  }
+  return rows;
+}
+
 export function applySnapshot(existing: readonly StintRow[], snapshot: RosterSnapshot): StintRow[] {
   const others = existing.filter((row) => row.rosterType !== snapshot.rosterType);
   const closed = existing.filter(
@@ -45,29 +63,47 @@ export function applySnapshot(existing: readonly StintRow[], snapshot: RosterSna
         next.push(stint);
         continue;
       }
-      if (stint.fromDate < snapshot.date) {
-        next.push(closeStint(stint, snapshot.date));
-      }
+      next.push(closeStint(stint, snapshot.date));
       continue;
     }
-    if (!onThisTeam || changed(stint, player)) {
-      if (stint.fromDate < snapshot.date) {
-        next.push(closeStint(stint, snapshot.date));
-      }
+    if (onThisTeam && !changed(stint, player)) {
+      next.push(stint);
+      keptOpen.add(stint.personId);
       continue;
     }
-    next.push(stint);
-    keptOpen.add(stint.personId);
+    if (onThisTeam && stint.fromDate === snapshot.date) {
+      continue;
+    }
+    next.push(closeStint(stint, snapshot.date));
   }
 
   for (const player of snapshot.players) {
     if (keptOpen.has(player.personId)) {
       continue;
     }
+    const leftAnotherTeamToday = next.some(
+      (row) =>
+        row.personId === player.personId &&
+        row.rosterType === snapshot.rosterType &&
+        row.teamId !== snapshot.teamId &&
+        row.fromDate === snapshot.date &&
+        row.toDate === snapshot.date,
+    );
+    const fromDate = leftAnotherTeamToday ? dayAfter(snapshot.date) : snapshot.date;
+    const already = next.some(
+      (row) =>
+        row.personId === player.personId &&
+        row.teamId === snapshot.teamId &&
+        row.rosterType === snapshot.rosterType &&
+        row.fromDate === fromDate,
+    );
+    if (already) {
+      continue;
+    }
     next.push({
       personId: player.personId,
       teamId: snapshot.teamId,
-      fromDate: snapshot.date,
+      fromDate,
       toDate: null,
       rosterType: snapshot.rosterType,
       position: player.position,

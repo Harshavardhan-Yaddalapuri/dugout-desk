@@ -40,7 +40,7 @@ listPitches(appearanceId: number): Promise<Pitch[]>
 ingestDate(date: string, client: MlbClient, writer: StatsWriter): Promise<{ games: number; appearances: number; pitches: number }>
 ```
 
-`parseSchedule`, `parseBoxscore`, and `parseLiveFeed` in `api/src/ingest/parse.ts` turn feed JSON into rows. A postponed or suspended `detailedState` is stored as `games.status`. `gamesStarted > 0` marks a starter. Anyone in the boxscore `pitchers` array becomes an appearance, including a position player. Pitch numbers restart at 1 for each pitcher, in feed order.
+`parseSchedule`, `parseBoxscore`, and `parseLiveFeed` in `api/src/ingest/parse.ts` turn feed JSON into rows. A postponed or suspended `detailedState` is stored as `games.status`. `gamesStarted > 0` marks a starter. Anyone in the boxscore `pitchers` array becomes an appearance, including a position player. Pitch numbers restart at 1 for each pitcher, in feed order. `MlbClient.peek(url)` reads the cache and does not call the transport. `ingestDate` uses it for the live feed. A miss adds one to `feedsMissing`. `writeBatch` returns `{ pitchesUnmatched }`. Pitches whose pitcher has no appearance are not inserted.
 
 ```ts
 writeBatch(batch: IngestBatch): Promise<void>
@@ -52,14 +52,14 @@ writeBatch(batch: IngestBatch): Promise<void>
 syncTeamRoster(input: { date: string; rosterType: "active" | "40Man"; team: Team; client: MlbClient; cache: CacheStore; writer: StatsWriter }): Promise<void>
 ```
 
-The roster URL goes through `MlbClient`. People URLs are read from `cache` only, so a miss does not become a live request. `applySnapshot` in `api/src/ingest/stints.ts` is the pure stint step. `optionState(code)` in `api/src/domain/option.ts` maps the status code.
+The roster URL goes through `MlbClient`. People URLs are read from `cache` only, so a miss does not become a live request. `stintsFromHistory` in `api/src/ingest/stints.ts` sorts stored snapshots by date and folds `applySnapshot` once. `syncRoster` saves the snapshot, then replaces that roster type's stints with the fold. `optionState(code)` in `api/src/domain/option.ts` maps the status code.
 
 ```ts
 checkDataset(data: Dataset): IntegrityFailure[]
 renderFailures(failures: readonly IntegrityFailure[]): string
 ```
 
-`pnpm integrity` prints that table. Exit code 0 means no rows. `fixtures/integrity/corrupt.json` is the planted failure.
+`pnpm integrity` prints that table. Exit code 0 means no rows. `fixtures/integrity/corrupt.json` is the planted failure. When `DATABASE_URL` is set, `checkDatabase(pool)` adds the same classes of failure from Postgres: a season outside 2023-2025, a duplicate `game_pk`, a game without two teams, an appearance or pitch with no parent, a negative count, and overlapping stints.
 
 ```ts
 backfill(input: { from: string; to: string; client: MlbClient; cache: CacheStore; writer: StatsWriter; live: boolean; finishedAt: string }): Promise<{ ingested: string[]; skipped: string[] }>

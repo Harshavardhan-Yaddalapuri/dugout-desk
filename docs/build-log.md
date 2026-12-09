@@ -54,4 +54,10 @@ Database size after each added game, `pg_total_relation_size` of every public ta
 
 Still open from Phase 0, left on purpose: `SEARCH_ROW_CAP` and `LEADERBOARD_ROW_CAP` have no query field yet. Network errors other than HTTP 408, 429, 5xx, and timeout are not retried, which is the backoff rule already in `AGENTS.md`.
 
+## 2026-12-09, p1.1
+
+The independent check of tag `p1` failed four majors. Branch `p1-fix-1` from `5a76856`. No request to `statsapi.mlb.com` in this pass. The cached schedules were read locally: all 7,409 games have `gameType` R.
+
+`0003_ingest_runs` was already on `main`, so the new checks are `0004_integrity`, not a second `0003`. `0001` and `0002` were not edited. One game is 352,256 bytes, 0.0328% of 1 GB. The earlier "243%" sentence multiplied that page-heavy total by 7,409 and was wrong as a description of one game.
+
 Context7 was not called. No new library was added.

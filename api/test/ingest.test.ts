@@ -139,7 +139,7 @@ describe("ingest date window", () => {
     await expect(
       ingestDate("2022-06-01", client, {
         async writeBatch() {
-          return undefined;
+          return { pitchesUnmatched: 0 };
         },
         async syncRoster() {
           return undefined;

@@ -3,12 +3,13 @@ import { createPool } from "../db/client.js";
 import { openIngestClient } from "../ingest/cache.js";
 import { FixtureStore } from "../ingest/fixture-store.js";
 import { refresh } from "../ingest/jobs.js";
+import { assertCalendarDate } from "../mlb/window.js";
 import { defaultFixturesDir } from "../paths.js";
 import { PostgresWriter } from "../repository/postgres-writer.js";
 import { flag, requireDatabaseUrl } from "./args.js";
 
 const live = process.argv.includes("--live");
-const date = flag("--date") ?? latestScheduleDate();
+const date = requireRefreshDate(flag("--date") ?? latestScheduleDate());
 const pool = createPool(requireDatabaseUrl());
 const { client, cache } = openIngestClient({
   live,
@@ -35,6 +36,20 @@ try {
   );
 } finally {
   await pool.end();
+}
+
+function requireRefreshDate(value: string): string {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    console.error("refresh date must be YYYY-MM-DD");
+    process.exit(1);
+  }
+  try {
+    assertCalendarDate(value);
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : "refresh date must be YYYY-MM-DD");
+    process.exit(1);
+  }
+  return value;
 }
 
 function latestScheduleDate(): string {

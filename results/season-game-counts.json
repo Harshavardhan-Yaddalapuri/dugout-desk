@@ -14,5 +14,8 @@
       "skipped": 0
     }
   },
-  "games": 7409
+  "games": 7409,
+  "gameType": "R",
+  "bytesAfterEachGame": [352256, 393216, 425984, 458752],
+  "note": "The three schedule URLs request gameType=R. Every game in those responses has gameType R, so 7409 is the regular-season count. bytesAfterEachGame is pg_total_relation_size after each of four games on 2026-12-09. pnpm db:size computes the estimate from this file."
 }

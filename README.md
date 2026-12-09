@@ -29,6 +29,7 @@ Start Postgres, apply the migrations, then load the committed ingest fixtures. T
 
 ```bash
 docker compose up -d postgres
+export DATABASE_URL=postgresql://dugout:dugout@127.0.0.1:5432/dugout
 pnpm migrate
 pnpm backfill -- --from 2024-06-30 --to 2024-06-30
 pnpm refresh -- --date 2024-06-30

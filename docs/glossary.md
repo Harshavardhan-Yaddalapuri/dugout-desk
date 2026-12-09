@@ -5,7 +5,7 @@ These words are the product's, not MLB's. The cutoffs are in `api/src/rules/defa
 | Word | Meaning |
 | --- | --- |
 | Available | No Down rule and no Limited rule fired. |
-| Limited | Worked yesterday under 30 pitches, or 75 or more pitches in 7 days, or 12 or more batters faced in 3 days. |
+| Limited | Worked yesterday under 30 pitches, or 75 or more pitches in 7 days, or 12 or more batters faced in 3 days, or a window count is missing and the known sum has not crossed that cutoff. |
 | Down | Worked each of the previous 2 calendar days, or 30 or more pitches yesterday, or worked earlier today, or 50 or more pitches in 3 days. |
 | Days of rest | Calendar dates strictly between the last counted appearance and the as-of date. Yesterday is 0. |
 | Back-to-back | An appearance on each of the previous 2 calendar days. |

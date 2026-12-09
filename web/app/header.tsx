@@ -1,3 +1,4 @@
+import { CLUB_TEAM_ID } from "@dugout-desk/api/config";
 import { firstPitchLabel, type HeaderGame, type HeaderView } from "@dugout-desk/api/rules";
 import styles from "./header.module.css";
 
@@ -11,24 +12,24 @@ export function GameHeader({ view }: { view: HeaderView }) {
       return (
         <section className={styles.header}>
           <h1>Doubleheader</h1>
-          {view.games.map((game) => (
-            <article key={game.gamePk}>
-              <h2>
-                {game.status.toLowerCase().includes("postpon")
-                  ? "Postponed"
-                  : `vs ${opponentOf(game)}`}
-              </h2>
-              <p>{game.venueName}</p>
-              <p>{pitch(game.startTimeUtc)}</p>
-              <p>
-                {game.homeAbbrev} {game.homeProbable ?? "TBD"}
-              </p>
-              <p>
-                {game.awayAbbrev} {game.awayProbable ?? "TBD"}
-              </p>
-              <p>gamePk {game.gamePk}</p>
-            </article>
-          ))}
+          {view.games.map((game) => {
+            const title = legTitle(game);
+            return (
+              <article key={game.gamePk}>
+                <h2>{title ?? `vs ${opponentOf(game)}`}</h2>
+                {title ? <p>vs {opponentOf(game)}</p> : null}
+                <p>{game.venueName}</p>
+                <p>{pitch(game.startTimeUtc)}</p>
+                <p>
+                  {game.homeAbbrev} {game.homeProbable ?? "TBD"}
+                </p>
+                <p>
+                  {game.awayAbbrev} {game.awayProbable ?? "TBD"}
+                </p>
+                <p>gamePk {game.gamePk}</p>
+              </article>
+            );
+          })}
         </section>
       );
     case "tbd":
@@ -70,7 +71,18 @@ export function GameHeader({ view }: { view: HeaderView }) {
 }
 
 function opponentOf(game: HeaderGame): string {
-  return game.homeTeamId === 1 ? game.awayAbbrev : game.homeAbbrev;
+  return game.homeTeamId === CLUB_TEAM_ID ? game.awayAbbrev : game.homeAbbrev;
+}
+
+function legTitle(game: HeaderGame): string | null {
+  const status = game.status.toLowerCase();
+  if (status.includes("postpon")) {
+    return "Postponed";
+  }
+  if (status.includes("cancel")) {
+    return "Cancelled";
+  }
+  return null;
 }
 
 function pitch(startTimeUtc: string | null): string {

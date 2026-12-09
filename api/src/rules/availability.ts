@@ -121,33 +121,36 @@ export function evaluateAvailability(
     reasons.push(`${rules.downPitches3d} or more pitches in the last 3 days`);
   }
   const down = reasons.length > 0;
-  if (!down) {
-    if (
-      yesterdayRows.length > 0 &&
-      pitchesYesterday.missing &&
-      pitchesYesterday.known < rules.downPitchesYesterday
-    ) {
-      reasons.push("yesterday pitch count missing");
-    } else if (
-      yesterdayRows.length > 0 &&
-      !pitchesYesterday.missing &&
-      pitchesYesterday.known < rules.downPitchesYesterday
-    ) {
-      reasons.push("pitched yesterday");
-    }
-    if (pitches7d.known >= rules.limitedPitches7d) {
+  if (
+    yesterdayRows.length > 0 &&
+    pitchesYesterday.missing &&
+    pitchesYesterday.known < rules.downPitchesYesterday
+  ) {
+    reasons.push("yesterday pitch count missing");
+  } else if (
+    !down &&
+    yesterdayRows.length > 0 &&
+    !pitchesYesterday.missing &&
+    pitchesYesterday.known < rules.downPitchesYesterday
+  ) {
+    reasons.push("pitched yesterday");
+  }
+  if (pitches7d.known >= rules.limitedPitches7d) {
+    if (!down) {
       reasons.push(`${rules.limitedPitches7d} or more pitches in the last 7 days`);
-    } else if (pitches7d.missing) {
-      reasons.push("7-day pitch count missing");
     }
-    if (pitches3d.missing && pitches3d.known < rules.downPitches3d) {
-      reasons.push("3-day pitch count missing");
-    }
-    if (battersFaced3d.known >= rules.limitedBatters3d) {
+  } else if (pitches7d.missing) {
+    reasons.push("7-day pitch count missing");
+  }
+  if (pitches3d.missing && pitches3d.known < rules.downPitches3d) {
+    reasons.push("3-day pitch count missing");
+  }
+  if (battersFaced3d.known >= rules.limitedBatters3d) {
+    if (!down) {
       reasons.push(`${rules.limitedBatters3d} or more batters faced in the last 3 days`);
-    } else if (battersFaced3d.missing) {
-      reasons.push("3-day batter count missing");
     }
+  } else if (battersFaced3d.missing) {
+    reasons.push("3-day batter count missing");
   }
   const lastAppearance = latestDate(prior);
   const counted = prior.filter((row) => row.date === asOf.date || inWindow(row.date, asOf.date, 7));
@@ -213,10 +216,7 @@ function countsBefore(row: EngineAppearance, asOf: AsOf): boolean {
   if (row.date < asOf.date) {
     return true;
   }
-  if (!asOf.startTimeUtc) {
-    return true;
-  }
-  if (!row.startTimeUtc) {
+  if (!asOf.startTimeUtc || !row.startTimeUtc) {
     return false;
   }
   return row.startTimeUtc < asOf.startTimeUtc;

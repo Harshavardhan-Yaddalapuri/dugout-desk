@@ -36,8 +36,12 @@ describe("header rendering", () => {
     ]);
     const html = renderToStaticMarkup(<GameHeader view={view} />);
     expect(html.indexOf("gamePk 2")).toBeLessThan(html.indexOf("gamePk 1"));
-    expect(html).toContain("Postponed");
-    expect(html).toContain("vs AWY");
+    const postponedAt = html.indexOf("Postponed");
+    const opponentAt = html.indexOf("vs AWY");
+    const firstLegAt = html.indexOf("gamePk 2");
+    expect(postponedAt).toBeGreaterThanOrEqual(0);
+    expect(postponedAt).toBeLessThan(opponentAt);
+    expect(opponentAt).toBeLessThan(firstLegAt);
     expect(html).toContain("TBD");
     expect(html).toContain("Home Park");
     expect(html).toContain("ET");

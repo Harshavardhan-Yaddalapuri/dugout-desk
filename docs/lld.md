@@ -148,15 +148,15 @@ sequenceDiagram
 evaluateAvailability(appearances: readonly EngineAppearance[], asOf: AsOf, rules: Rules): Availability
 ```
 
-`EngineAppearance` is `{ id, gamePk, date, pitches, battersFaced, isStarter }`. `date` is the venue-local rest date, `YYYY-MM-DD`. `AsOf` is `{ date, gamePk? }`.
+`EngineAppearance` is `{ id, gamePk, date, pitches, battersFaced, isStarter, startTimeUtc? }`. `date` is the venue-local rest date, `YYYY-MM-DD`. `AsOf` is `{ date, gamePk?, startTimeUtc? }`.
 
 `venueLocalDate(instantUtc, timeZone)` returns that calendar date. `restDate({ startUtc, endUtc, timeZone, resumedOn? })` returns `resumedOn` when it is set, otherwise the venue-local date of `startUtc`. `endUtc` does not change the result.
 
-`calendarDaysBetween(earlier, later)` is the whole-day gap. Days of rest are `max(0, calendarDaysBetween(last, asOf) - 1)`, or null when nothing counts. Counted appearances are those with `date <= asOf.date`, excluding `asOf.gamePk`.
+`calendarDaysBetween(earlier, later)` is the whole-day gap. Days of rest are `max(0, calendarDaysBetween(last, asOf) - 1)`, or null when nothing counts. Counted appearances have `date < asOf.date`, or the same date when `startTimeUtc` on both the appearance and the as-of game is set and the appearance started strictly earlier. `asOf.gamePk` is excluded. A same-day appearance with no start time does not count.
 
 `isShortRestStart(lastStartDate, asOfDate, rules)` is true when the gap is from 0 through `rules.shortRestDays` (3). `sampleConfidence(appearancesThisSeason, rules)` returns `low` below 5, `medium` from 5 through 14, and `high` at 15.
 
-The result carries `state`, `daysRest`, `lastAppearance`, the four window totals, `backToBack`, `reasons`, `appearanceIds` for each total, and `completeness`. Window totals are null when any contributing appearance has a null for that field. Empty windows are 0. `api/src/rules/` does not import `fs`, `net`, `pg`, or `Date.now`.
+The result carries `state`, `daysRest`, `lastAppearance`, the four window totals, `backToBack`, `reasons`, `appearanceIds` for each total, and `completeness`. A window total is the sum of the known counts. It is null when a count is missing and that known sum does not already cross the window's cutoff. A known sum that does cross is published and the cutoff still fires. Empty windows are 0. `api/src/rules/` does not import `fs`, `net`, `pg`, or `Date.now`.
 
 ```typescript
 parseRules(input: unknown): Rules
@@ -164,14 +164,13 @@ assumptionLines(rules: Rules): string[]
 boardRows(pitchers: readonly BoardPitcher[], asOf: AsOf, rules: Rules): BoardRow[]
 ```
 
-`BoardPitcher` is `{ personId, name, role: "reliever" | "starter", onActiveRoster, seasonAppearances, lastStartDate, appearances }`. `parseRules` throws `RulesError` with the field name in the message. The Next footer in `web/app/footer.tsx` renders `assumptionLines(defaultRules)` and the copyright file. `web/lib/files.ts` reads that file and `docs/glossary.md` from the repo root, one directory above `web/`.
+`BoardPitcher` is `{ personId, name, onActiveRoster, seasonAppearances, appearances }`. `role` and `lastStartDate` are optional and unused. A starter is any appearance with `isStarter`, and `boardRows` lists that pitcher only when the last start is short rest. A pitcher with no start is listed. `parseRules` throws `RulesError` on a missing field and on an unknown key. The Next footer in `web/app/footer.tsx` renders `assumptionLines(defaultRules)` and the copyright file. `web/lib/files.ts` reads that file and `docs/glossary.md` from the repo root, one directory above `web/`.
 
 ```typescript
 gameDayHeader(clubId: number, games: readonly HeaderGame[]): HeaderView
-loadGameDay(dir?: string): GameDayFile
 ```
 
-`HeaderView` is `no-game`, `doubleheader`, `tbd`, `postponed`, or `scheduled`. A doubleheader is two games whose `doubleheaderFlag` is `Y` or `S`, ordered by first pitch. If every leg is postponed or cancelled, the kind is `postponed`. `firstPitchLabel` formats `startTimeUtc` in `America/New_York` and appends `ET`. The page reads games through `StatsRepository` and takes `?date=`. A malformed date is a 404. A real date with no games, including a date outside 2023-2025, says `No games on <date>`.
+`HeaderView` is `no-game`, `doubleheader`, `tbd`, `postponed`, or `scheduled`. A doubleheader is two games whose `doubleheaderFlag` is `Y` or `S`, ordered by first pitch, then `gamePk`. If every leg is postponed or cancelled, the kind is `postponed`. One postponed or cancelled leg stays on the doubleheader and the page still shows that leg's opponent, probables or TBD, park, first pitch, and `gamePk`. `firstPitchLabel` formats `startTimeUtc` in `America/New_York` and appends `ET`. The page reads games through `StatsRepository` and takes `?date=`. An omitted date is 2024-07-02. A malformed date is a 404. A real date with no games, including a date outside 2023-2025, says `No games on <date>`.
 
 ```typescript
 freshness({ generatedAt, now, scheduleHours?, rosterHours? }): Freshness
@@ -183,7 +182,7 @@ freshness({ generatedAt, now, scheduleHours?, rosterHours? }): Freshness
 traceAppearances(pitcher: BoardPitcher, ids: readonly number[]): TraceHit[]
 ```
 
-`TraceHit` carries `gamedayUrl` (`https://www.mlb.com/gameday/<gamePk>`) and `appUrl` (`/game/<gamePk>`). A missing id throws. The drawer is a client `<dialog>` opened from a numeric cell. `/game/[gamePk]` lists appearances from the board fixture and does not fetch MLB.
+`TraceHit` carries `gamedayUrl` (`https://www.mlb.com/gameday/<gamePk>`) and `appUrl` (`/game/<gamePk>`). A missing id throws. The drawer is a client `<dialog>` opened from a numeric cell. It lists each appearance's pitches and batters faced, then a total equal to the cell. `/game/[gamePk]` lists appearances from `StatsRepository.listAppearances` and does not fetch MLB.
 
 ```mermaid
 sequenceDiagram

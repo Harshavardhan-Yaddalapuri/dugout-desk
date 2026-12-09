@@ -126,6 +126,26 @@ export const scorecardEntries = pgTable(
   (table) => [primaryKey({ columns: [table.gamePk, table.personId, table.rulesHash] })],
 );
 
+export const plateAppearances = pgTable(
+  "plate_appearances",
+  {
+    gamePk: bigint("game_pk", { mode: "number" }).notNull(),
+    atBatIndex: integer("at_bat_index").notNull(),
+    batterId: integer("batter_id").notNull(),
+    pitcherId: integer("pitcher_id").notNull(),
+    batSide: text("bat_side").notNull(),
+    pitchHand: text("pitch_hand").notNull(),
+    eventType: text("event_type").notNull(),
+    onBase: boolean("on_base").notNull(),
+    countsInObp: boolean("counts_in_obp").notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.gamePk, table.atBatIndex] }),
+    index("plate_appearances_batter_idx").on(table.batterId),
+    index("plate_appearances_pitcher_idx").on(table.pitcherId),
+  ],
+);
+
 export const pitches = pgTable(
   "pitches",
   {

@@ -1,5 +1,5 @@
 export type Role = "BATTER" | "PITCHER";
-export type Hand = "L" | "R";
+export type SplitHand = "L" | "R";
 export type BasesFilter = "EMPTY" | "RISP" | "LOADED" | "FIRST" | "SECOND" | "THIRD";
 export type HomeAway = "HOME" | "AWAY";
 
@@ -12,8 +12,8 @@ export type SplitFilter = {
   role: Role;
   subject: Subject;
   seasons: number[];
-  batterHand: Hand | null;
-  pitcherHand: Hand | null;
+  batterHand: SplitHand | null;
+  pitcherHand: SplitHand | null;
   basesState: BasesFilter | null;
   outs: number[] | null;
   inningFrom: number | null;
@@ -27,8 +27,8 @@ export type SplitEvent = {
   isPa: boolean;
   batterId: string;
   pitcherId: string;
-  batHand: Hand | null;
-  pitHand: Hand | null;
+  batHand: SplitHand | null;
+  pitHand: SplitHand | null;
   basesState: number;
   outs: number;
   inning: number;

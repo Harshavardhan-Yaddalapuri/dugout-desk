@@ -1,6 +1,7 @@
 import SchemaBuilder from "@pothos/core";
 import { GAMES_ROW_CAP } from "../config.js";
 import type { Game, Team } from "../domain/types.js";
+import { assertCalendarDate, SeasonWindowError } from "../mlb/window.js";
 import type { StatsRepository } from "../repository/stats.js";
 import { ErrorCode, graphqlError } from "./guards.js";
 
@@ -104,8 +105,13 @@ builder.queryType({
       type: [GameRef],
       args: { date: t.arg.string({ required: true }) },
       resolve: async (_root, args, ctx) => {
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(args.date)) {
-          throw graphqlError(ErrorCode.BadInput, "date must be YYYY-MM-DD");
+        try {
+          assertCalendarDate(args.date);
+        } catch (error) {
+          if (error instanceof SeasonWindowError) {
+            throw graphqlError(ErrorCode.BadInput, error.message);
+          }
+          throw error;
         }
         const rows = await ctx.repo.listGamesByDate(args.date);
         if (rows.length > GAMES_ROW_CAP) {

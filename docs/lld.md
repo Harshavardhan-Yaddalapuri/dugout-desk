@@ -8,11 +8,11 @@
 get(url: string): Promise<{ status: number; body: Uint8Array; fromCache: boolean }>
 ```
 
-It takes a `Clock`, an `HttpTransport`, and a `CacheStore`. The default spacing is 1000 ms between live request starts. Status 429 or 5xx, and `TimeoutError`, sleep 2000, 4000, 8000, then 16000 ms. The fifth failure throws `MlbGiveUpError`. A 2xx body is stored. Any other status is returned and not stored. A cache hit does not call the transport and does not sleep.
+It takes a `Clock`, an `HttpTransport`, and a `CacheStore`. Live calls run one at a time on an in-process queue, so overlapping `get()` calls still start at least 1000 ms apart. Status 408, 429, or 5xx, and `TimeoutError`, sleep 2000, 4000, 8000, then 16000 ms. The fifth failure throws `MlbGiveUpError`. A 2xx body is stored only when it is valid JSON, or when it is not a JSON document at all (the usage notice is text). A truncated JSON document is not stored. Any other status is returned and not stored. A cache hit does not call the transport and does not sleep. A URL with `season` or `date` outside a real calendar day in 2023 through 2025 is rejected before the cache and the network.
 
-`DiskCache` writes `.cache/mlb/manifest.json` and a body file named by the SHA-256 of the URL. `put` writes a temp file and renames it. `get` returns null on a miss and throws `CacheCorruptError` when the body hash does not match the manifest.
+`DiskCache` writes `.cache/mlb/manifest.json` and a body file named by the SHA-256 of the URL. `put` holds an in-process lock, writes a unique temp file, and renames it. `get` returns null on a miss and throws `CacheCorruptError` when the body hash does not match the manifest, or when `entries` is not an array. A corrupt manifest is not rewritten.
 
-`recordDate(date, client)` in `api/src/mlb/record.ts` refuses a date outside 2023-2025 with `SeasonWindowError` before any request. Otherwise it fetches the day's schedule, then the first game's box score, live feed, and active roster, all through `MlbClient`. `pnpm fixtures:record --date YYYY-MM-DD` points that at `DiskCache`. It does not write `fixtures/`.
+`recordDate(date, client)` in `api/src/mlb/record.ts` refuses a date that is not a real day in 2023 through 2025 with `SeasonWindowError` before any request. The schedule URL builders apply the same check. Otherwise it fetches the day's schedule, then the first game's box score, live feed, and active roster, all through `MlbClient`. `pnpm fixtures:record --date YYYY-MM-DD` points that at `DiskCache`. It does not write `fixtures/`.
 
 `verifyFixtures(dir)` reads `fixtures/manifest.json` and checks every listed file. `FixtureMissingError` names the path. `FixtureHashError` names the path on a bad SHA-256 or a bad byte length.
 
@@ -30,7 +30,7 @@ listRosterStints(teamId: number, onDate: string): Promise<RosterStint[]>
 listPitches(appearanceId: number): Promise<Pitch[]>
 ```
 
-`FixtureRepository` serves `fixtures/sample.json` after `verifyFixtures`. Its data version is the dataset's `dataVersion`. `PostgresRepository` runs the same methods with Drizzle against the pool. Its data version is `max(games.official_date)`. `createRepository` selects the adapter from `DATA_MODE`, default `fixtures`.
+`FixtureRepository` calls `verifyFixtures` once, in its constructor, then serves the loaded `fixtures/sample.json` on later reads. Its data version is the dataset's `dataVersion`. `PostgresRepository` runs the same methods with Drizzle against the pool. Its data version is `max(games.official_date)`. `createRepository` selects the adapter from `DATA_MODE`. An unset or empty value means fixtures.
 
 `pnpm codegen` prints the Pothos schema to `api/schema.graphql` and writes `api/src/generated/graphql.ts`. Later tasks use those files and do not edit them.
 
@@ -65,7 +65,8 @@ sequenceDiagram
   participant disk as fixtures/
   http->>yoga: query
   yoga->>repo: listGamesByDate
-  repo->>disk: verify manifest hashes, read sample.json
+  note over repo: hashes were checked once, in the constructor
+  repo->>disk: read the already loaded sample
   disk-->>repo: dataset
   repo-->>yoga: games
   yoga-->>http: data, no network
@@ -83,7 +84,7 @@ Error `extensions.code` values:
 | `QUERY_COST_EXCEEDED` | Field cost over 80 |
 | `ROW_CAP_EXCEEDED` | A capped list is over its cap. Games on a date cap at 200. |
 | `STATEMENT_TIMEOUT` | Postgres cancels the query (`57014`). The pool sets `statement_timeout` to 3000 ms. |
-| `BAD_INPUT` | `games.date` is not `YYYY-MM-DD`, or a row cap argument is below 1. |
+| `BAD_INPUT` | `games.date` is not a real calendar day in 2023 through 2025. |
 
 `/healthz` returns `{ "status": "ok" }` with HTTP 200 when `ping` is ok, and `{ "status": "down" }` with HTTP 503 otherwise.
 

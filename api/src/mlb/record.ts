@@ -1,4 +1,3 @@
-import { SEASON_MAX, SEASON_MIN } from "../config.js";
 import type { MlbClient } from "./client.js";
 import {
   boxscoreUrl,
@@ -7,25 +6,12 @@ import {
   rosterUrl,
   scheduleByDateUrl,
 } from "./endpoints.js";
+import { assertCalendarDate, SeasonWindowError } from "./window.js";
 
-export class SeasonWindowError extends Error {
-  readonly date: string;
-
-  constructor(date: string) {
-    super(`date ${date} is outside ${SEASON_MIN}-${SEASON_MAX}`);
-    this.name = "SeasonWindowError";
-    this.date = date;
-  }
-}
+export { SeasonWindowError };
 
 export function assertSeasonDate(date: string): void {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
-    throw new SeasonWindowError(date);
-  }
-  const year = Number(date.slice(0, 4));
-  if (year < SEASON_MIN || year > SEASON_MAX) {
-    throw new SeasonWindowError(date);
-  }
+  assertCalendarDate(date);
 }
 
 export async function recordDate(date: string, client: MlbClient): Promise<string[]> {

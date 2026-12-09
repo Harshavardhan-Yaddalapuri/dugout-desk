@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { MIN_REQUEST_INTERVAL_MS } from "../config.js";
+import { assertStatsUrl } from "./window.js";
 
 export class TimeoutError extends Error {
   constructor() {
@@ -64,6 +65,7 @@ const MAX_RETRIES = 4;
 
 export class MlbClient {
   private lastLiveAt: number | null = null;
+  private turn: Promise<void> = Promise.resolve();
 
   constructor(
     private readonly deps: {
@@ -77,10 +79,22 @@ export class MlbClient {
   ) {}
 
   async get(url: string): Promise<CachedBody & { fromCache: boolean }> {
-    const cached = await this.deps.cache.get(url);
-    if (cached) {
-      return { ...cached, fromCache: true };
-    }
+    assertStatsUrl(url);
+    const run = this.turn.then(async () => {
+      const cached = await this.deps.cache.get(url);
+      if (cached) {
+        return { ...cached, fromCache: true as const };
+      }
+      return this.fetchLive(url);
+    });
+    this.turn = run.then(
+      () => undefined,
+      () => undefined,
+    );
+    return run;
+  }
+
+  private async fetchLive(url: string): Promise<CachedBody & { fromCache: boolean }> {
     let attempt = 0;
     while (true) {
       const startedAtMs = await this.waitTurn();
@@ -93,12 +107,12 @@ export class MlbClient {
           },
         });
         this.log(url, startedAtMs, response.status, response.body.byteLength);
-        if (response.status === 429 || response.status >= 500) {
+        if (response.status === 408 || response.status === 429 || response.status >= 500) {
           await this.backoffOrGiveUp(url, attempt);
           attempt += 1;
           continue;
         }
-        if (response.status >= 200 && response.status < 300) {
+        if (response.status >= 200 && response.status < 300 && isJsonDocument(response.body)) {
           await this.deps.cache.put(url, response, new Date(this.deps.clock.now()).toISOString());
         }
         return { ...response, fromCache: false };
@@ -174,7 +188,18 @@ function isEnoent(error: unknown): boolean {
 }
 
 export class DiskCache implements CacheStore {
+  private write: Promise<void> = Promise.resolve();
+
   constructor(private readonly root: string) {}
+
+  private exclusive<T>(task: () => Promise<T>): Promise<T> {
+    const run = this.write.then(task, task);
+    this.write = run.then(
+      () => undefined,
+      () => undefined,
+    );
+    return run;
+  }
 
   async get(url: string): Promise<CachedBody | null> {
     const manifest = await this.readManifest();
@@ -200,26 +225,29 @@ export class DiskCache implements CacheStore {
   }
 
   async put(url: string, value: CachedBody, fetchedAt: string): Promise<void> {
-    const file = path.join("bodies", createHash("sha256").update(url).digest("hex"));
-    const full = path.join(this.root, file);
-    await mkdir(path.dirname(full), { recursive: true });
-    const tmp = `${full}.tmp`;
-    await writeFile(tmp, value.body);
-    await rename(tmp, full);
-    const manifest = await this.readManifest();
-    const entries = manifest.entries.filter((row) => row.url !== url);
-    entries.push({
-      url,
-      fetched_at: fetchedAt,
-      sha256: createHash("sha256").update(value.body).digest("hex"),
-      bytes: value.body.byteLength,
-      status: value.status,
-      file,
+    return this.exclusive(async () => {
+      const file = path.join("bodies", createHash("sha256").update(url).digest("hex"));
+      const full = path.join(this.root, file);
+      await mkdir(path.dirname(full), { recursive: true });
+      const stamp = `${process.pid}.${Date.now()}.${Math.random().toString(16).slice(2)}`;
+      const tmp = `${full}.${stamp}.tmp`;
+      await writeFile(tmp, value.body);
+      await rename(tmp, full);
+      const manifest = await this.readManifest();
+      const entries = manifest.entries.filter((row) => row.url !== url);
+      entries.push({
+        url,
+        fetched_at: fetchedAt,
+        sha256: createHash("sha256").update(value.body).digest("hex"),
+        bytes: value.body.byteLength,
+        status: value.status,
+        file,
+      });
+      const manifestPath = path.join(this.root, "manifest.json");
+      const manifestTmp = `${manifestPath}.${stamp}.tmp`;
+      await writeFile(manifestTmp, `${JSON.stringify({ entries }, null, 2)}\n`);
+      await rename(manifestTmp, manifestPath);
     });
-    const manifestPath = path.join(this.root, "manifest.json");
-    const manifestTmp = `${manifestPath}.tmp`;
-    await writeFile(manifestTmp, `${JSON.stringify({ entries }, null, 2)}\n`);
-    await rename(manifestTmp, manifestPath);
   }
 
   private async readManifest(): Promise<DiskManifest> {
@@ -227,7 +255,7 @@ export class DiskCache implements CacheStore {
       const text = await readFile(path.join(this.root, "manifest.json"), "utf8");
       const parsed: unknown = JSON.parse(text);
       if (!isRecord(parsed) || !Array.isArray(parsed.entries)) {
-        return { entries: [] };
+        throw new CacheCorruptError(path.join(this.root, "manifest.json"));
       }
       return { entries: parsed.entries as ManifestEntry[] };
     } catch (error) {
@@ -241,6 +269,20 @@ export class DiskCache implements CacheStore {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
+}
+
+function isJsonDocument(body: Uint8Array): boolean {
+  const text = new TextDecoder().decode(body);
+  const start = text.trimStart();
+  if (!start.startsWith("{") && !start.startsWith("[")) {
+    return true;
+  }
+  try {
+    JSON.parse(text);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 function isTimeout(error: unknown): boolean {

@@ -108,8 +108,12 @@ export function evaluateAvailability(
   const battersFaced7d = sumKnown(window7, "battersFaced");
   const backToBack = pitchedEachPreviousDay(prior, asOf.date, rules.downConsecutiveDays);
   const reasons: string[] = [];
-  if (today.length > 0) {
+  const earlierToday = today.filter((row) => startedEarlier(row, asOf));
+  if (earlierToday.length > 0) {
     reasons.push("pitched earlier today");
+  }
+  if (today.length > earlierToday.length) {
+    reasons.push("pitched in another game today, start order unknown");
   }
   if (backToBack) {
     reasons.push(`pitched in each of the previous ${rules.downConsecutiveDays} calendar days`);
@@ -154,7 +158,9 @@ export function evaluateAvailability(
   }
   const lastAppearance = latestDate(prior);
   const counted = prior.filter((row) => row.date === asOf.date || inWindow(row.date, asOf.date, 7));
-  const completeness = counted.some((row) => row.pitches === null || row.battersFaced === null)
+  const completeness = counted.some(
+    (row) => usableCount(row.pitches) === null || usableCount(row.battersFaced) === null,
+  )
     ? "partial"
     : "complete";
   return {
@@ -216,17 +222,28 @@ function countsBefore(row: EngineAppearance, asOf: AsOf): boolean {
   if (row.date < asOf.date) {
     return true;
   }
-  if (!asOf.startTimeUtc || !row.startTimeUtc) {
+  if (asOf.startTimeUtc && row.startTimeUtc && row.startTimeUtc > asOf.startTimeUtc) {
     return false;
   }
-  return row.startTimeUtc < asOf.startTimeUtc;
+  return true;
+}
+
+function startedEarlier(row: EngineAppearance, asOf: AsOf): boolean {
+  return Boolean(asOf.startTimeUtc && row.startTimeUtc && row.startTimeUtc < asOf.startTimeUtc);
+}
+
+function usableCount(value: number | null): number | null {
+  if (typeof value !== "number" || !Number.isInteger(value) || value < 0) {
+    return null;
+  }
+  return value;
 }
 
 function sumKnown(rows: readonly EngineAppearance[], field: "pitches" | "battersFaced"): KnownSum {
   let known = 0;
   let missing = false;
   for (const row of rows) {
-    const value = row[field];
+    const value = usableCount(row[field]);
     if (value === null) {
       missing = true;
       continue;

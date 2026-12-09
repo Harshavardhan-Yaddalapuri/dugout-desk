@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-09 p2.2
+
+- One `pg` pool per process. Three hundred `/board` reads plus fifty concurrent stay on at most five dugout connections.
+- A same-day appearance counts when it started earlier, and also when the start order is unknown or equal. `/board` passes the club's as-of game.
+- Starts after the as-of date do not change who is on the board. A missing drawer count reads incomplete. A bad `gamePk` is a 404.
+- Fixture mode serves the same desk card as `pnpm seed:fixtures`. The no-Postgres quickstart shows the board.
+
 ## 2026-12-09 p2.1
 
 - A missing pitch count no longer clears a cutoff the known pitches already crossed. A window that is still incomplete keeps its missing-count reason, including when the row is already Down. A same-day appearance counts as earlier today only when its start is strictly earlier.
@@ -19,7 +26,7 @@
 
 ## 2026-12-09 D11
 
-- The game-day header reads `fixtures/gameday.json`. Four dates cover no game, a doubleheader, a TBD starter, and a postponement.
+- The game-day header reads the desk card through `StatsRepository`. Four dates cover no game, a doubleheader, a TBD starter, and a postponement.
 - Playwright, Chromium only, checks the doubleheader page and blocks every host except localhost.
 
 ## 2026-12-09 D10

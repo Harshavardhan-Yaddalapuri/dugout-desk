@@ -12,6 +12,7 @@ export function createPool(
 ): pg.Pool {
   return new pg.Pool({
     connectionString: databaseUrl,
+    application_name: "dugout-desk",
     statement_timeout: options?.statementTimeoutMs ?? STATEMENT_TIMEOUT_MS,
     connectionTimeoutMillis: options?.connectionTimeoutMs ?? 5000,
     max: 4,

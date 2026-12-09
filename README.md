@@ -58,11 +58,20 @@ Postgres in Compose is `postgresql://dugout:dugout@127.0.0.1:5432/dugout`. The t
 
 The Next.js app in `web/` reads the rules on the server. It does not call the network.
 
+No Postgres is required. The default `DATA_MODE=fixtures` reads the same desk card that `pnpm seed:fixtures` loads.
+
 ```bash
 pnpm --filter @dugout-desk/web dev
 ```
 
-Open http://localhost:3000. The footer lists the availability cutoffs and the MLB notice. `/?date=2024-07-01` has no game, `2024-07-02` is a doubleheader, `2024-07-03` has a TBD starter, and `2024-07-04` is postponed. `/board` is the 2024-06-18 bullpen card.
+Open http://localhost:3000. The footer lists the availability cutoffs and the MLB notice. `/?date=2024-07-01` has no game, `2024-07-02` is a doubleheader, `2024-07-03` has a TBD club starter and a named opposing starter, and `2024-07-04` is postponed. `/board` is the 2024-06-18 bullpen card. `bash scripts/check-quickstart.sh` builds if needed, starts that app, and curls `/board`.
+
+Postgres uses the same card after a seed:
+
+```bash
+pnpm seed:fixtures
+DATA_MODE=postgres DATABASE_URL=postgresql://dugout:dugout@127.0.0.1:5432/dugout pnpm --filter @dugout-desk/web dev
+```
 
 ## Where to read next
 
@@ -75,7 +84,7 @@ Open http://localhost:3000. The footer lists the availability cutoffs and the ML
 
 ## Adapter seam
 
-Every read goes through `StatsRepository`. `FixtureRepository` is the default (`DATA_MODE=fixtures`) and serves `fixtures/sample.json` after a SHA-256 check. `PostgresRepository` implements the same methods on Postgres through the `pg` driver and `DATABASE_URL`, with no host-specific SDK. The web app uses that same repository. `pnpm seed:fixtures` loads the desk card into Postgres. Run the site with `DATA_MODE=postgres` to see the 2024-06-18 board and the four header dates. The public site serves computed results plus a short recent window, not a raw export.
+Every read goes through `StatsRepository`. The default `DATA_MODE=fixtures` builds an in-memory repository from `fixtures/board.json` and `fixtures/gameday.json` with the same loader as `pnpm seed:fixtures`, so the board and the four header dates render with no database. `FIXTURES_DIR` still points `FixtureRepository` at `fixtures/sample.json` after a SHA-256 check. `PostgresRepository` implements the same methods on Postgres through one shared `pg` pool and `DATABASE_URL`, with no host-specific SDK. The public site serves computed results plus a short recent window, not a raw export.
 
 ## MLB usage notice
 

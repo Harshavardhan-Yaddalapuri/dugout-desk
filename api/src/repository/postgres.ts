@@ -32,7 +32,11 @@ export class PostgresRepository implements StatsRepository {
         .from(ingestRuns)
         .orderBy(desc(ingestRuns.finishedAt))
         .limit(1);
-      return rows[0] ?? null;
+      const row = rows[0];
+      if (!row) {
+        return null;
+      }
+      return { label: row.label, finishedAt: new Date(row.finishedAt).toISOString() };
     });
   }
 
@@ -115,7 +119,7 @@ export class PostgresRepository implements StatsRepository {
     });
   }
 
-  async listPersonAppearances(personIds: number[]): Promise<AppearanceLog[]> {
+  async listPersonAppearances(personIds: number[], throughDate?: string): Promise<AppearanceLog[]> {
     if (personIds.length === 0) {
       return [];
     }
@@ -139,7 +143,12 @@ export class PostgresRepository implements StatsRepository {
         })
         .from(appearances)
         .innerJoin(games, eq(games.gamePk, appearances.gamePk))
-        .where(inArray(appearances.personId, personIds));
+        .where(
+          and(
+            inArray(appearances.personId, personIds),
+            throughDate === undefined ? undefined : lte(games.officialDate, throughDate),
+          ),
+        );
       return rows;
     });
   }

@@ -11,7 +11,7 @@ These words are the product's, not MLB's. The cutoffs are in `api/src/rules/defa
 | Back-to-back | An appearance on each of the previous 2 calendar days. |
 | Pitches in 3 days | Pitch count on the venue-local dates from 1 through 3 days before the as-of date. |
 | Pitches in 7 days | The same, through 7 days back. |
-| Earlier today | An appearance in another game that started before the as-of game, such as game one of a doubleheader. |
+| Earlier today | An appearance in another game that started before the as-of game. If a start time is missing or the starts are equal, the pitcher is still Down, with the reason that the start order is unknown. |
 | Short rest | A starter whose last start was 3 or fewer days ago. |
 | Confidence | Season appearances. Low is under 5, medium is 5 to 14, high is 15 or more. |
 | Incomplete | A pitch count or batter count in the window is missing and the known pitches do not already cross the cutoff. The cell says incomplete, not a total and not 0. |

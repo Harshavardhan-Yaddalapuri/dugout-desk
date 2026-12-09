@@ -20,7 +20,7 @@ export interface StatsRepository {
   getGame(gamePk: number): Promise<Game | null>;
   listGamesByDate(officialDate: string): Promise<Game[]>;
   listAppearances(gamePk: number): Promise<Appearance[]>;
-  listPersonAppearances(personIds: number[]): Promise<AppearanceLog[]>;
+  listPersonAppearances(personIds: number[], throughDate?: string): Promise<AppearanceLog[]>;
   listRosterStints(teamId: number, onDate: string): Promise<RosterStint[]>;
   listPitches(appearanceId: number): Promise<Pitch[]>;
 }

@@ -13,6 +13,8 @@ export function BoardTable({
 }) {
   const [openKey, setOpenKey] = useState<string | null>(null);
   const openHits = openKey ? (traces[openKey] ?? []) : [];
+  const openRow = rows.find((row) => openKey?.startsWith(`${row.personId}:`));
+  const metric = openKey?.slice(openKey.indexOf(":") + 1);
   return (
     <>
       <table className={styles.table}>
@@ -80,17 +82,30 @@ export function BoardTable({
           <ul>
             {openHits.map((hit) => (
               <li key={hit.id}>
-                appearance {hit.id} on {hit.date}, {hit.pitches ?? "incomplete"} pitches,{" "}
-                {hit.battersFaced ?? "incomplete"} batters faced
+                appearance {hit.id} on {hit.date}, {countText(hit.pitches)} pitches,{" "}
+                {countText(hit.battersFaced)} batters faced
                 <a href={hit.gamedayUrl}>MLB gameday {hit.gamePk}</a>
                 <a href={hit.appUrl}>Game {hit.gamePk}</a>
               </li>
             ))}
           </ul>
-          <p>Total pitches {openHits.reduce((sum, hit) => sum + (hit.pitches ?? 0), 0)}</p>
-          <p>
-            Total batters faced {openHits.reduce((sum, hit) => sum + (hit.battersFaced ?? 0), 0)}
-          </p>
+          {metric === "daysRest" ? (
+            <p>
+              last pitched {openHits[0]?.date ?? "none"}, {openRow?.daysRest ?? "none"} days of rest
+            </p>
+          ) : (
+            <>
+              <p>{publishedTotal("pitches", openRow?.pitches3d, openRow?.pitches7d, metric)}</p>
+              <p>
+                {publishedTotal(
+                  "batters faced",
+                  openRow?.battersFaced3d,
+                  openRow?.battersFaced7d,
+                  metric,
+                )}
+              </p>
+            </>
+          )}
           <button type="button" onClick={() => setOpenKey(null)}>
             Close
           </button>
@@ -112,16 +127,40 @@ function Cell({
   onOpen: (key: string) => void;
 }) {
   const hits = traces[traceKey] ?? [];
-  if (hits.length === 0 || !/^\d+$/.test(label)) {
+  if (hits.length === 0 || (!/^\d+$/.test(label) && label !== "incomplete")) {
     return <td>{label}</td>;
   }
   return (
     <td>
-      <button type="button" onClick={() => onOpen(traceKey)}>
+      <button
+        type="button"
+        data-metric={traceKey.slice(traceKey.indexOf(":") + 1)}
+        onClick={() => onOpen(traceKey)}
+      >
         {label}
       </button>
     </td>
   );
+}
+
+function countText(value: number | null): string {
+  if (typeof value !== "number" || !Number.isInteger(value) || value < 0) {
+    return "incomplete";
+  }
+  return String(value);
+}
+
+function publishedTotal(
+  label: string,
+  threeDay: number | null | undefined,
+  sevenDay: number | null | undefined,
+  metric: string | undefined,
+): string {
+  const value = metric?.endsWith("7d") ? sevenDay : threeDay;
+  if (value === null || value === undefined) {
+    return `Total ${label} incomplete`;
+  }
+  return `Total ${label} ${value}`;
 }
 
 function windowText(value: number | null, count: number, days: number): string {

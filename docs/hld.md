@@ -72,6 +72,18 @@ Roster sync stores each snapshot and rebuilds stints from that history sorted by
 
 `pnpm db:size` prints live table sizes and computes the estimate from `results/season-game-counts.json`: the first measured total plus the mean step times the remaining games. The schedules were requested with `gameType=R`. Every game in those responses has `gameType` R, so 7,409 is the regular-season count. Four games, pitches included, estimate to about 24.5% of 1 GB. One game is 352,256 bytes, which is 0.0328% of 1 GB. That single total is not multiplied by 7,409, because empty tables already occupy pages.
 
+## Availability
+
+`evaluateAvailability` in `api/src/rules/availability.ts` is pure. It takes appearances, an as-of date, and a rules object. It does not read the clock, the disk, the network, or Postgres. Time and venue-local dates are arguments.
+
+Days of rest are the calendar dates strictly between the last counted appearance and the as-of date. Yesterday is 0. Two days ago is 1. An earlier game on the as-of date is 0. No prior appearance is null. A later as-of date does not reduce that number when the appearance list stays in the past.
+
+The 3-day and 7-day windows are venue-local dates from 1 day back through N days back. They exclude the as-of date and the as-of `gamePk`. A game that starts at 22:10 ET and ends at 01:05 belongs to the start date. `restDate` uses `resumedOn` when a suspended game continued the next day. A pitcher who worked game one is Down for game two. Both legs on one date count as two appearances.
+
+A null pitch count or batter count inside the 7-day window, or on the as-of date, does not become 0. The affected sum is null and `completeness` is `partial`. If the pitcher appeared yesterday and the pitch count is missing, the state is Limited and the reason is `pitched yesterday, pitch count missing`. The engine does not treat that missing count as under or over 30.
+
+Default cutoffs live in `api/src/rules/defaults.ts`. They are product choices, not MLB rules. Down if the pitcher worked each of the previous 2 calendar days, or threw 30 or more yesterday, or worked earlier today, or threw 50 or more in 3 days. Otherwise Limited if the pitcher worked yesterday, or threw 75 or more in 7 days, or faced 12 or more batters in 3 days. Otherwise Available. A start on the active roster whose last start was 3 or fewer days ago is short rest. Season appearances under 5 are low confidence, 5 to 14 are medium, and 15 or more are high.
+
 ## Failure modes
 
 The feed can be down, rate-limit, or time out. The client retries four times and then throws `MlbGiveUpError`. A later run with the same URL reads the cache and does not call the network. Tests never depend on the feed.

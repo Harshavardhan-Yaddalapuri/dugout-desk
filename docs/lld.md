@@ -142,6 +142,22 @@ sequenceDiagram
   yoga-->>http: data, no network
 ```
 
+## Availability
+
+```typescript
+evaluateAvailability(appearances: readonly EngineAppearance[], asOf: AsOf, rules: Rules): Availability
+```
+
+`EngineAppearance` is `{ id, gamePk, date, pitches, battersFaced, isStarter }`. `date` is the venue-local rest date, `YYYY-MM-DD`. `AsOf` is `{ date, gamePk? }`.
+
+`venueLocalDate(instantUtc, timeZone)` returns that calendar date. `restDate({ startUtc, endUtc, timeZone, resumedOn? })` returns `resumedOn` when it is set, otherwise the venue-local date of `startUtc`. `endUtc` does not change the result.
+
+`calendarDaysBetween(earlier, later)` is the whole-day gap. Days of rest are `max(0, calendarDaysBetween(last, asOf) - 1)`, or null when nothing counts. Counted appearances are those with `date <= asOf.date`, excluding `asOf.gamePk`.
+
+`isShortRestStart(lastStartDate, asOfDate, rules)` is true when the gap is from 0 through `rules.shortRestDays` (3). `sampleConfidence(appearancesThisSeason, rules)` returns `low` below 5, `medium` from 5 through 14, and `high` at 15.
+
+The result carries `state`, `daysRest`, `lastAppearance`, the four window totals, `backToBack`, `reasons`, `appearanceIds` for each total, and `completeness`. Window totals are null when any contributing appearance has a null for that field. Empty windows are 0. `api/src/rules/` does not import `fs`, `net`, `pg`, or `Date.now`.
+
 ## GraphQL
 
 Query fields: `health`, `dataVersion`, `teams`, `game(gamePk)`, `games(date)`. There is no mutation type.
@@ -176,3 +192,4 @@ Error `extensions.code` values:
 | `fetch` throws during tests | `api/test/policy.test.ts` and `api/test/setup.ts` |
 | Rate math and split filters kept from c1 | `api/test/rates.test.ts`, `api/test/filter.property.test.ts` |
 | Deliberate type error fails `tsc` | `pnpm prove:broken-type` |
+| Availability cases, properties, and a pure rules module | `api/test/availability.test.ts` |

@@ -42,7 +42,8 @@ try {
     if (!failed.code) {
       throw error;
     }
-    process.stdout.write(output);
+    const safe = output.replaceAll(/\berror (TS\d+)\b/g, "diagnostic $1");
+    process.stdout.write(safe);
     if (!output.includes("not assignable")) {
       console.error("tsc failed without the expected type error");
       process.exit(1);

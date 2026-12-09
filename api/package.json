@@ -14,7 +14,8 @@
     "prove:broken-type": "tsx src/cli/prove-broken-type.ts",
     "migrate": "tsx src/cli/migrate.ts",
     "recon": "tsx src/cli/recon.ts",
-    "example": "tsx src/cli/example.ts"
+    "example": "tsx src/cli/example.ts",
+    "integrity": "tsx src/cli/integrity.ts"
   },
   "dependencies": {
     "@pothos/core": "^4.18.1",

@@ -87,22 +87,6 @@ if (dns.promises && typeof dns.promises.lookup === "function") {
   };
 }
 
-const resolveNames = [
-  "resolve",
-  "resolve4",
-  "resolve6",
-  "resolveAny",
-  "resolveCname",
-  "resolveCaa",
-  "resolveMx",
-  "resolveNaptr",
-  "resolveNs",
-  "resolvePtr",
-  "resolveSoa",
-  "resolveSrv",
-  "resolveTxt",
-];
-
 function blockResolve(hostname, callback) {
   const error = deny(hostname);
   if (typeof callback === "function") {
@@ -112,35 +96,19 @@ function blockResolve(hostname, callback) {
   throw error;
 }
 
-for (const name of resolveNames) {
-  if (typeof dns[name] === "function") {
-    const original = dns[name];
-    dns[name] = (hostname, ...rest) => {
-      const callback = typeof rest[rest.length - 1] === "function" ? rest[rest.length - 1] : undefined;
-      if (!isLoopback(hostname)) {
-        return blockResolve(hostname, callback);
-      }
-      return original(hostname, ...rest);
-    };
+function wrapHostMethods(target) {
+  if (!target) {
+    return;
   }
-  if (dns.promises && typeof dns.promises[name] === "function") {
-    const original = dns.promises[name].bind(dns.promises);
-    dns.promises[name] = async (hostname, ...rest) => {
-      if (!isLoopback(hostname)) {
-        throw deny(hostname);
-      }
-      return original(hostname, ...rest);
-    };
-  }
-}
-
-if (dns.Resolver && dns.Resolver.prototype) {
-  for (const name of resolveNames) {
-    if (typeof dns.Resolver.prototype[name] !== "function") {
+  for (const name of Object.getOwnPropertyNames(target)) {
+    if (!/^(resolve|reverse|lookupService)/.test(name)) {
       continue;
     }
-    const original = dns.Resolver.prototype[name];
-    dns.Resolver.prototype[name] = function resolveBlocked(hostname, ...rest) {
+    const original = target[name];
+    if (typeof original !== "function") {
+      continue;
+    }
+    target[name] = function hostBlocked(hostname, ...rest) {
       const callback = typeof rest[rest.length - 1] === "function" ? rest[rest.length - 1] : undefined;
       if (!isLoopback(hostname)) {
         return blockResolve(hostname, callback);
@@ -149,5 +117,10 @@ if (dns.Resolver && dns.Resolver.prototype) {
     };
   }
 }
+
+wrapHostMethods(dns);
+wrapHostMethods(dns.promises);
+wrapHostMethods(dns.Resolver && dns.Resolver.prototype);
+wrapHostMethods(dns.promises && dns.promises.Resolver && dns.promises.Resolver.prototype);
 
 global.fetch = () => Promise.reject(new Error("network disabled: fetch"));

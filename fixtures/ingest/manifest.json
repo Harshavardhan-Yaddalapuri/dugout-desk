@@ -1,0 +1,32 @@
+{
+  "files": [
+    {
+      "url": "https://statsapi.mlb.com/api/v1/schedule?sportId=1&date=2024-06-30",
+      "path": "schedule-2024-06-30.json"
+    },
+    {
+      "url": "https://statsapi.mlb.com/api/v1/game/1001/boxscore",
+      "path": "boxscore-1001.json"
+    },
+    {
+      "url": "https://statsapi.mlb.com/api/v1/game/1002/boxscore",
+      "path": "boxscore-1002.json"
+    },
+    {
+      "url": "https://statsapi.mlb.com/api/v1.1/game/1001/feed/live",
+      "path": "feed-1001.json"
+    },
+    {
+      "url": "https://statsapi.mlb.com/api/v1.1/game/1002/feed/live",
+      "path": "feed-1002.json"
+    },
+    {
+      "url": "https://statsapi.mlb.com/api/v1/teams/111/roster?rosterType=40Man&date=2025-04-06",
+      "path": "roster-111-2025-04-06-40man.json"
+    },
+    {
+      "url": "https://statsapi.mlb.com/api/v1/people/608324",
+      "path": "people-608324.json"
+    }
+  ]
+}

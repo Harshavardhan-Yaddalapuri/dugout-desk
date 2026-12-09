@@ -43,15 +43,13 @@ export function assertStatsUrl(url: string): void {
   } catch {
     throw new SeasonWindowError(url);
   }
-  const season = parsed.searchParams.get("season");
-  if (season !== null) {
+  for (const season of parsed.searchParams.getAll("season")) {
     if (!/^\d{4}$/.test(season)) {
       throw new SeasonWindowError(season);
     }
     assertSeasonYear(Number(season));
   }
-  const date = parsed.searchParams.get("date");
-  if (date !== null) {
+  for (const date of parsed.searchParams.getAll("date")) {
     assertCalendarDate(date);
   }
 }

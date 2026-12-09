@@ -11,6 +11,7 @@ import type {
   RosterStint,
   Team,
 } from "../domain/types.js";
+import { isRecord } from "../json.js";
 
 export class FixtureMissingError extends Error {
   readonly filePath: string;
@@ -49,10 +50,6 @@ export type FixtureManifestEntry = {
 };
 
 export type FixtureManifest = { files: FixtureManifestEntry[] };
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
 
 export function verifyFixtures(dir: string): FixtureManifest {
   const manifestPath = path.join(dir, "manifest.json");
@@ -191,6 +188,8 @@ function parseRosterStint(value: unknown): RosterStint {
     toDate: asStringOrNull(row.toDate, "rosterStint.toDate"),
     rosterType: asString(row.rosterType, "rosterStint.rosterType"),
     position: asString(row.position, "rosterStint.position"),
+    statusCode: optionalText(row.statusCode, "rosterStint.statusCode"),
+    statusDescription: optionalText(row.statusDescription, "rosterStint.statusDescription"),
   };
 }
 
@@ -229,6 +228,13 @@ function asString(value: unknown, label: string): string {
     throw new FixtureShapeError(`${label} must be a string`);
   }
   return value;
+}
+
+function optionalText(value: unknown, label: string): string | null {
+  if (value === undefined || value === null) {
+    return null;
+  }
+  return asString(value, label);
 }
 
 function asStringOrNull(value: unknown, label: string): string | null {

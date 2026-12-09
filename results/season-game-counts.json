@@ -1,0 +1,18 @@
+{
+  "source": "cache",
+  "seasons": {
+    "2023": {
+      "games": 2476,
+      "skipped": 0
+    },
+    "2024": {
+      "games": 2469,
+      "skipped": 0
+    },
+    "2025": {
+      "games": 2464,
+      "skipped": 0
+    }
+  },
+  "games": 7409
+}

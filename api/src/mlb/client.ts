@@ -1,7 +1,8 @@
 import { createHash } from "node:crypto";
-import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { MIN_REQUEST_INTERVAL_MS } from "../config.js";
+import { isRecord } from "../json.js";
 import { assertStatsUrl } from "./window.js";
 
 export class TimeoutError extends Error {
@@ -27,11 +28,12 @@ export class CacheCorruptError extends Error {
   readonly url: string;
   readonly scope: "entry" | "manifest";
 
-  constructor(url: string, scope: "entry" | "manifest" = "entry") {
+  constructor(url: string, scope: "entry" | "manifest" = "entry", detail?: string) {
     super(
-      scope === "manifest"
-        ? `cached manifest is unreadable ${url}`
-        : `sha256 mismatch for cached response ${url}`,
+      detail ??
+        (scope === "manifest"
+          ? `cached manifest is unreadable ${url}`
+          : `sha256 mismatch for cached response ${url}`),
     );
     this.name = "CacheCorruptError";
     this.url = url;
@@ -68,6 +70,7 @@ export type LiveLog = {
 
 const BACKOFF_MS = [2000, 4000, 8000, 16000] as const;
 const MAX_RETRIES = 4;
+const MAX_ORPHAN_BODIES = 0;
 
 export class MlbClient {
   private lastLiveAt: number | null = null;
@@ -232,7 +235,7 @@ export class DiskCache implements CacheStore {
       body = await readFile(full);
     } catch (error) {
       if (isEnoent(error)) {
-        throw new Error(`missing cached body ${full}`);
+        throw new CacheCorruptError(url, "entry", `missing cached body ${full}`);
       }
       throw error;
     }
@@ -254,7 +257,6 @@ export class DiskCache implements CacheStore {
       const tmp = `${full}.${stamp}.tmp`;
       await writeFile(tmp, value.body);
       await rename(tmp, full);
-      const previous = manifest.entries.find((row) => row.url === url);
       const entries = manifest.entries.filter((row) => row.url !== url);
       entries.push({
         url,
@@ -269,19 +271,47 @@ export class DiskCache implements CacheStore {
       try {
         await this.commitManifest(manifestPath, contents, stamp);
       } catch (error) {
-        if (!previous || previous.file !== file) {
-          await rm(full, { force: true });
-        }
+        await this.sweepUnreferenced();
         throw error;
       }
-      if (
-        previous &&
-        previous.file !== file &&
-        !entries.some((row) => row.file === previous.file)
-      ) {
-        await rm(path.join(this.root, previous.file), { force: true });
-      }
+      await this.sweepUnreferenced();
     });
+  }
+
+  private async publishedFiles(): Promise<Set<string> | null> {
+    try {
+      const manifest = await this.readManifest();
+      return new Set(manifest.entries.map((row) => row.file));
+    } catch {
+      return null;
+    }
+  }
+
+  private async sweepUnreferenced(): Promise<void> {
+    const published = await this.publishedFiles();
+    if (published === null) {
+      return;
+    }
+    const dir = path.join(this.root, "bodies");
+    let names: string[];
+    try {
+      names = await readdir(dir);
+    } catch (error) {
+      if (isEnoent(error)) {
+        return;
+      }
+      throw error;
+    }
+    const orphans = names.filter(
+      (name) => !name.endsWith(".tmp") && !published.has(path.join("bodies", name)),
+    );
+    const drop = [
+      ...names.filter((name) => name.endsWith(".tmp")),
+      ...orphans.slice(MAX_ORPHAN_BODIES),
+    ];
+    for (const name of drop) {
+      await rm(path.join(dir, name), { force: true });
+    }
   }
 
   private async commitManifest(
@@ -302,10 +332,18 @@ export class DiskCache implements CacheStore {
     try {
       const text = await readFile(path.join(this.root, "manifest.json"), "utf8");
       const parsed: unknown = JSON.parse(text);
+      const manifestPath = path.join(this.root, "manifest.json");
       if (!isRecord(parsed) || !Array.isArray(parsed.entries)) {
-        throw new CacheCorruptError(path.join(this.root, "manifest.json"), "manifest");
+        throw new CacheCorruptError(manifestPath, "manifest");
       }
-      return { entries: parsed.entries as ManifestEntry[] };
+      const entries: ManifestEntry[] = [];
+      for (const row of parsed.entries) {
+        if (!isManifestEntry(row)) {
+          throw new CacheCorruptError(manifestPath, "manifest");
+        }
+        entries.push(row);
+      }
+      return { entries };
     } catch (error) {
       if (isEnoent(error)) {
         return { entries: [] };
@@ -315,8 +353,20 @@ export class DiskCache implements CacheStore {
   }
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null;
+function isManifestEntry(value: unknown): value is ManifestEntry {
+  if (!isRecord(value)) {
+    return false;
+  }
+  return (
+    typeof value.url === "string" &&
+    typeof value.fetched_at === "string" &&
+    typeof value.sha256 === "string" &&
+    typeof value.bytes === "number" &&
+    Number.isFinite(value.bytes) &&
+    typeof value.status === "number" &&
+    Number.isFinite(value.status) &&
+    typeof value.file === "string"
+  );
 }
 
 function shouldCache(value: { body: Uint8Array; contentType?: string }): boolean {

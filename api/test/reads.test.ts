@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { defaultFixturesDir, repoRoot } from "../src/paths.js";
+import { createRepository } from "../src/repository/create.js";
 import { FixtureRepository } from "../src/repository/fixture.js";
 import { buildYoga } from "../src/server.js";
 import { assertSampleReads } from "./sample-reads.js";
@@ -68,7 +69,6 @@ describe("graphql reads", () => {
 
 describe("data mode", () => {
   it("treats an empty DATA_MODE as fixtures", async () => {
-    const { createRepository } = await import("../src/repository/create.js");
     const repo = createRepository({ DATA_MODE: "", FIXTURES_DIR: defaultFixturesDir() });
     expect(await repo.dataVersion()).toBe("p0-sample");
   });

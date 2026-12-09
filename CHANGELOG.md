@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-12-09 p1
+
+Phase 1 data spine (D05, D06, D07, D08) on branch `p1-data-spine`. Tag `p1` points at the merge into `main`.
+
+Commits on the branch before that merge:
+
+- `a14a667` Cache rollback keeps a shared body, a missing body is refetched, repeated season and date parameters are checked, and DNS reverse, lookupService, and `dns.promises.Resolver` are blocked.
+- `6b25210` D05. Idempotent upsert of games, appearances, and pitches for a date.
+- `dcaec7d` D06. Dated roster stints, handedness, and migration `0002_roster_status`.
+- `f1466d8` D07. `pnpm integrity` fails the build on a planted bad fixture.
+- `d2dd7f9` D08. `pnpm backfill`, `pnpm refresh`, `ingest_runs`, the fixture manifest, and the database size estimate.
+
 ## 2026-12-09 p0.2
 
 Fixes after the check of tag `p0.1`. Tags `p0` and `p0.1` are unchanged. Tag `p0.2` points at this merge.

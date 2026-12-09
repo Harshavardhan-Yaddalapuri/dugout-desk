@@ -1,0 +1,31 @@
+{
+  "teams": {
+    "away": {
+      "team": { "id": 2, "name": "Away", "abbreviation": "AWY", "league": { "name": "AL" }, "division": { "name": "ALE" } },
+      "pitchers": [11],
+      "players": {
+        "ID11": {
+          "person": { "id": 11, "fullName": "Away Starter" },
+          "position": { "abbreviation": "P" },
+          "stats": { "pitching": { "numberOfPitches": 90, "battersFaced": 24, "inningsPitched": "6.0", "runs": 2, "earnedRuns": 2, "gamesStarted": 1 } }
+        }
+      }
+    },
+    "home": {
+      "team": { "id": 1, "name": "Home", "abbreviation": "HOM", "league": { "name": "AL" }, "division": { "name": "ALE" } },
+      "pitchers": [10, 12],
+      "players": {
+        "ID10": {
+          "person": { "id": 10, "fullName": "Home Starter" },
+          "position": { "abbreviation": "P" },
+          "stats": { "pitching": { "numberOfPitches": 88, "battersFaced": 22, "inningsPitched": "5.0", "runs": 3, "earnedRuns": 3, "gamesStarted": 1 } }
+        },
+        "ID12": {
+          "person": { "id": 12, "fullName": "Fourth Outfielder" },
+          "position": { "abbreviation": "CF" },
+          "stats": { "pitching": { "numberOfPitches": 8, "battersFaced": 3, "inningsPitched": "1.0", "runs": 0, "earnedRuns": 0, "gamesStarted": 0 } }
+        }
+      }
+    }
+  }
+}

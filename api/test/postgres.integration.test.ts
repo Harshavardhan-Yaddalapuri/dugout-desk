@@ -16,7 +16,15 @@ const databaseUrl =
   process.env.DATABASE_URL ??
   "postgresql://dugout:dugout@127.0.0.1:5432/dugout";
 
-const P0_TABLES = ["teams", "people", "games", "appearances", "roster_stints", "pitches"];
+const P0_TABLES = [
+  "teams",
+  "people",
+  "games",
+  "appearances",
+  "roster_stints",
+  "pitches",
+  "ingest_runs",
+];
 
 let pool: pg.Pool;
 
@@ -87,6 +95,13 @@ describe("postgres", () => {
         "appearances_game_person_unique",
         "roster_stints_team_from_idx",
       ]),
+    );
+    const columns = await pool.query<{ column_name: string }>(
+      `SELECT column_name FROM information_schema.columns
+       WHERE table_schema = 'public' AND table_name = 'roster_stints'`,
+    );
+    expect(columns.rows.map((row) => row.column_name)).toEqual(
+      expect.arrayContaining(["status_code", "status_description"]),
     );
   });
 

@@ -31,7 +31,22 @@ describe("block egress", () => {
         const promised = await check(() => dns.promises.resolve4("example.com"));
         const resolver = new Resolver();
         const viaResolver = await check((cb) => resolver.resolve4("example.com", cb));
-        process.stdout.write(JSON.stringify({ resolve4, promised, viaResolver }));
+        const promisesResolver = new dns.promises.Resolver();
+        const viaPromisesResolver = await check(() => promisesResolver.resolve4("example.com"));
+        const reverse = await check((cb) => dns.reverse("1.1.1.1", cb));
+        const promisedReverse = await check(() => dns.promises.reverse("1.1.1.1"));
+        const lookupService = await check((cb) => dns.lookupService("1.1.1.1", 443, cb));
+        const promisedLookup = await check(() => dns.promises.lookupService("1.1.1.1", 443));
+        process.stdout.write(JSON.stringify({
+          resolve4,
+          promised,
+          viaResolver,
+          viaPromisesResolver,
+          reverse,
+          promisedReverse,
+          lookupService,
+          promisedLookup,
+        }));
       })().catch((error) => {
         console.error(error);
         process.exit(1);
@@ -45,10 +60,20 @@ describe("block egress", () => {
       resolve4: string;
       promised: string;
       viaResolver: string;
+      viaPromisesResolver: string;
+      reverse: string;
+      promisedReverse: string;
+      lookupService: string;
+      promisedLookup: string;
     };
     expect(result.resolve4).toContain("network disabled");
     expect(result.promised).toContain("network disabled");
     expect(result.viaResolver).toContain("network disabled");
+    expect(result.viaPromisesResolver).toContain("network disabled");
+    expect(result.reverse).toContain("network disabled");
+    expect(result.promisedReverse).toContain("network disabled");
+    expect(result.lookupService).toContain("network disabled");
+    expect(result.promisedLookup).toContain("network disabled");
   });
 
   it("blocks a raw IP connect and an http request, and still reaches local Postgres", () => {

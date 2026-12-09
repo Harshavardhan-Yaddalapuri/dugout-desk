@@ -10,7 +10,7 @@ get(url: string): Promise<{ status: number; body: Uint8Array; fromCache: boolean
 
 It takes a `Clock`, an `HttpTransport`, and a `CacheStore`. Live calls run one at a time on an in-process queue, so overlapping `get()` calls still start at least 1000 ms apart. Status 408, 429, or 5xx, and `TimeoutError`, sleep 2000, 4000, 8000, then 16000 ms. The fifth failure throws `MlbGiveUpError`. A 2xx body is stored only when it is valid JSON, or when it is not a JSON document at all (the usage notice is text). A truncated JSON document is not stored. Any other status is returned and not stored. A cache hit does not call the transport and does not sleep. A URL with `season` or `date` outside a real calendar day in 2023 through 2025 is rejected before the cache and the network.
 
-`DiskCache` writes `.cache/mlb/manifest.json` and a body file named by the SHA-256 of the URL. `put` holds an in-process lock, writes a unique temp file, and renames it. `get` returns null on a miss. A body whose hash does not match its manifest entry throws `CacheCorruptError` with scope `entry`. `MlbClient.get` treats that as a miss, refetches, and the next successful `put` replaces the entry. A manifest whose `entries` field is not an array throws `CacheCorruptError` with scope `manifest`, and the client does not rewrite it. `put` reads that manifest before it writes a body file. New bodies are stored under their content hash, so a failed manifest write leaves the previous body and hash in place.
+`DiskCache` writes `.cache/mlb/manifest.json` and a body file named by the SHA-256 of the body. `put` holds an in-process lock, writes a unique temp file, and renames it. `get` returns null on a miss. A body whose hash does not match its manifest entry, or a missing body file, throws `CacheCorruptError` with scope `entry`. `MlbClient.get` treats that as a miss, refetches, and the next successful `put` replaces the entry. A manifest whose `entries` field is not an array, or whose entries are not objects, throws `CacheCorruptError` with scope `manifest`, and the client does not rewrite it. `put` reads that manifest before it writes a body file. After a manifest write, successful or failed, `put` re-reads the published manifest and deletes a body only when no published entry names that hash. Unreferenced files under `bodies/` do not survive a `put`.
 
 `recordDate(date, client)` in `api/src/mlb/record.ts` refuses a date that is not a real day in 2023 through 2025 with `SeasonWindowError` before any request. The schedule URL builders apply the same check. Otherwise it fetches the day's schedule, then the first game's box score, live feed, and active roster, all through `MlbClient`. `pnpm fixtures:record --date YYYY-MM-DD` points that at `DiskCache`. It does not write `fixtures/`.
 
@@ -34,6 +34,76 @@ listPitches(appearanceId: number): Promise<Pitch[]>
 
 `pnpm codegen` prints the Pothos schema to `api/schema.graphql` and writes `api/src/generated/graphql.ts`. Later tasks use those files and do not edit them.
 
+## Ingest
+
+```ts
+ingestDate(date: string, client: MlbClient, writer: StatsWriter): Promise<{ games: number; appearances: number; pitches: number }>
+```
+
+`parseSchedule`, `parseBoxscore`, and `parseLiveFeed` in `api/src/ingest/parse.ts` turn feed JSON into rows. A postponed or suspended `detailedState` is stored as `games.status`. `gamesStarted > 0` marks a starter. Anyone in the boxscore `pitchers` array becomes an appearance, including a position player. Pitch numbers restart at 1 for each pitcher, in feed order.
+
+```ts
+writeBatch(batch: IngestBatch): Promise<void>
+```
+
+`PostgresWriter.writeBatch` runs in one transaction. Inserts use `ON CONFLICT` and update only when a stored value `IS DISTINCT FROM` the new value. A second identical run does not change the checksum in `api/test/ingest.integration.test.ts`.
+
+```ts
+syncTeamRoster(input: { date: string; rosterType: "active" | "40Man"; team: Team; client: MlbClient; cache: CacheStore; writer: StatsWriter }): Promise<void>
+```
+
+The roster URL goes through `MlbClient`. People URLs are read from `cache` only, so a miss does not become a live request. `applySnapshot` in `api/src/ingest/stints.ts` is the pure stint step. `optionState(code)` in `api/src/domain/option.ts` maps the status code.
+
+```ts
+checkDataset(data: Dataset): IntegrityFailure[]
+renderFailures(failures: readonly IntegrityFailure[]): string
+```
+
+`pnpm integrity` prints that table. Exit code 0 means no rows. `fixtures/integrity/corrupt.json` is the planted failure.
+
+```ts
+backfill(input: { from: string; to: string; client: MlbClient; cache: CacheStore; writer: StatsWriter; live: boolean; finishedAt: string }): Promise<{ ingested: string[]; skipped: string[] }>
+refresh(input: { date: string; client: MlbClient; cache: CacheStore; writer: StatsWriter; live: boolean; finishedAt: string }): Promise<{ ingested: string[]; skipped: string[] }>
+recordRun(run: { kind: string; fromDate: string; toDate: string; finishedAt: string }): Promise<void>
+```
+
+`openIngestClient({ live })` layers `FixtureStore` over `DiskCache`. `live: false` uses a transport that throws, and a date with no cached schedule is skipped before that throw. `refresh` also loads the previous day when `assertCalendarDate` accepts it.
+
+A failed live `get` still retries only HTTP 408, 429, 5xx, and `TimeoutError`. Other network errors are not retried. That matches the Phase 0 backoff rule.
+
+## Date-range ingest
+
+```mermaid
+sequenceDiagram
+  participant cli as backfill
+  participant cache as FixtureStore then DiskCache
+  participant client as MlbClient
+  participant writer as PostgresWriter
+  cli->>cache: schedule URL for the date
+  alt cached
+    cli->>client: ingestDate
+    client->>cache: schedule, boxscore, live feed
+    client->>writer: writeBatch
+    writer->>writer: upsert on natural keys
+  else not cached and live is off
+    cli->>cli: skip the date
+  end
+  cli->>writer: recordRun finished_at
+```
+
+## Refresh
+
+```mermaid
+sequenceDiagram
+  participant cli as refresh
+  participant client as MlbClient
+  participant writer as PostgresWriter
+  cli->>cli: date and the day before, if that day is in 2023-2025
+  cli->>client: ingestDate for each cached date
+  client->>writer: writeBatch
+  cli->>writer: recordRun with a later finished_at
+```
+
 ## Record a date
 
 ```mermaid
@@ -47,7 +117,7 @@ sequenceDiagram
   alt miss
     client->>mlb: one request, after the spacing wait
     mlb-->>client: status and body
-    client->>cache: put on 2xx only when the body is valid JSON
+    client->>cache: put on 2xx when the body is valid JSON or text/plain
   else hit
     cache-->>client: body, zero transport calls
   end
@@ -90,7 +160,7 @@ Error `extensions.code` values:
 
 ## Idempotency
 
-`DiskCache.put` replaces the manifest entry for that URL. Running it twice leaves the same body. `migrate` records `schema_migrations` in the same transaction as the SQL, so a crash rolls the version back with the DDL. `recordDate` on a warm cache issues no new requests.
+`DiskCache.put` replaces the manifest entry for that URL. Running it twice leaves the same body. A failed manifest write re-reads the published manifest and deletes a body file only when no published entry names that hash. `migrate` records `schema_migrations` in the same transaction as the SQL, so a crash rolls the version back with the DDL. `recordDate` on a warm cache issues no new requests. `writeBatch` and `syncRoster` can run twice. The second run keeps the same checksum for an unchanged feed, and it updates a changed pitch count without a second appearance row. `recordRun` inserts a new `ingest_runs` row, so `max(finished_at)` moves forward.
 
 ## Tests
 

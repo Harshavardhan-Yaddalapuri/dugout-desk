@@ -1,0 +1,37 @@
+{
+  "dates": [
+    {
+      "date": "2024-06-30",
+      "games": [
+        {
+          "gamePk": 1001,
+          "gameDate": "2024-06-30T17:05:00Z",
+          "officialDate": "2024-06-30",
+          "doubleHeader": "Y",
+          "gameNumber": 1,
+          "gameType": "R",
+          "status": { "detailedState": "Final" },
+          "venue": { "id": 500 },
+          "teams": {
+            "away": { "team": { "id": 2, "name": "Away", "abbreviation": "AWY", "league": { "name": "AL" }, "division": { "name": "ALE" } } },
+            "home": { "team": { "id": 1, "name": "Home", "abbreviation": "HOM", "league": { "name": "AL" }, "division": { "name": "ALE" } } }
+          }
+        },
+        {
+          "gamePk": 1002,
+          "gameDate": "2024-06-30T23:05:00Z",
+          "officialDate": "2024-06-30",
+          "doubleHeader": "Y",
+          "gameNumber": 2,
+          "gameType": "R",
+          "status": { "detailedState": "Final" },
+          "venue": { "id": 500 },
+          "teams": {
+            "away": { "team": { "id": 2, "name": "Away", "abbreviation": "AWY" } },
+            "home": { "team": { "id": 1, "name": "Home", "abbreviation": "HOM" } }
+          }
+        }
+      ]
+    }
+  ]
+}

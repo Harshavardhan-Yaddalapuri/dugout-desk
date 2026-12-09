@@ -1,0 +1,12 @@
+{
+  "source": "fixture",
+  "from": "2024-06-30",
+  "to": "2024-06-30",
+  "generated_at": "2026-12-09T12:00:00.000Z",
+  "seasons": {
+    "2023": { "games": 0, "appearances": 0, "pitches": 0 },
+    "2024": { "games": 2, "appearances": 5, "pitches": 2 },
+    "2025": { "games": 0, "appearances": 0, "pitches": 0 }
+  },
+  "note": "Counts from fixtures/ingest for 2024-06-30. This is not a full-season backfill. Full-season game counts, when the season schedules have been read, are in results/season-game-counts.json."
+}

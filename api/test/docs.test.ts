@@ -14,9 +14,11 @@ describe("docs match the code", () => {
     expect(`${readme.slice(start + 4, end)}\n`).toBe(notice);
   });
 
-  it("says a cache put stores only a valid JSON document", () => {
+  it("describes body-hash cache files and text/plain storage", () => {
     const lld = readFileSync(path.join(repoRoot(), "docs/lld.md"), "utf8");
-    expect(lld).toContain("put on 2xx only when the body is valid JSON");
+    expect(lld).toContain("SHA-256 of the body");
+    expect(lld).toContain("valid JSON or text/plain");
+    expect(lld).not.toContain("SHA-256 of the URL");
   });
 
   it("does not export two different Hand aliases", () => {

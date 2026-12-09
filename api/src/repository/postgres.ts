@@ -116,6 +116,8 @@ export class PostgresRepository implements StatsRepository {
         toDate: row.toDate,
         rosterType: row.rosterType,
         position: row.position,
+        statusCode: row.statusCode,
+        statusDescription: row.statusDescription,
       }));
     });
   }

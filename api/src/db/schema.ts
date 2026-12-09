@@ -78,6 +78,8 @@ export const rosterStints = pgTable(
     toDate: date("to_date", { mode: "string" }),
     rosterType: text("roster_type").notNull(),
     position: text("position").notNull(),
+    statusCode: text("status_code"),
+    statusDescription: text("status_description"),
   },
   (table) => [index("roster_stints_team_from_idx").on(table.teamId, table.fromDate)],
 );

@@ -1,0 +1,79 @@
+[
+  {
+    "url": "https://statsapi.mlb.com/api/v1/schedule?sportId=1&season=2023&gameType=R",
+    "startedAt": "2026-12-09T15:36:20.648Z",
+    "at": "2026-12-09T15:36:21.233Z",
+    "status": 200,
+    "bytes": 3246455
+  },
+  {
+    "url": "https://statsapi.mlb.com/api/v1/schedule?sportId=1&season=2024&gameType=R",
+    "startedAt": "2026-12-09T15:36:21.649Z",
+    "at": "2026-12-09T15:36:22.109Z",
+    "status": 200,
+    "bytes": 3238226
+  },
+  {
+    "url": "https://statsapi.mlb.com/api/v1/schedule?sportId=1&season=2025&gameType=R",
+    "startedAt": "2026-12-09T15:36:22.649Z",
+    "at": "2026-12-09T15:36:22.664Z",
+    "status": 200,
+    "bytes": 3228414
+  },
+  {
+    "url": "https://statsapi.mlb.com/api/v1/game/778443/boxscore",
+    "startedAt": "2026-12-09T15:36:23.650Z",
+    "at": "2026-12-09T15:36:23.734Z",
+    "status": 200,
+    "bytes": 177547
+  },
+  {
+    "url": "https://statsapi.mlb.com/api/v1.1/game/778443/feed/live",
+    "startedAt": "2026-12-09T15:36:24.651Z",
+    "at": "2026-12-09T15:36:24.811Z",
+    "status": 200,
+    "bytes": 980767
+  },
+  {
+    "url": "https://statsapi.mlb.com/api/v1/game/778563/boxscore",
+    "startedAt": "2026-12-09T15:37:27.988Z",
+    "at": "2026-12-09T15:37:28.128Z",
+    "status": 200,
+    "bytes": 182752
+  },
+  {
+    "url": "https://statsapi.mlb.com/api/v1.1/game/778563/feed/live",
+    "startedAt": "2026-12-09T15:37:28.988Z",
+    "at": "2026-12-09T15:37:29.151Z",
+    "status": 200,
+    "bytes": 817859
+  },
+  {
+    "url": "https://statsapi.mlb.com/api/v1/game/778564/boxscore",
+    "startedAt": "2026-12-09T15:37:48.795Z",
+    "at": "2026-12-09T15:37:48.922Z",
+    "status": 200,
+    "bytes": 187170
+  },
+  {
+    "url": "https://statsapi.mlb.com/api/v1.1/game/778564/feed/live",
+    "startedAt": "2026-12-09T15:37:49.795Z",
+    "at": "2026-12-09T15:37:49.966Z",
+    "status": 200,
+    "bytes": 848937
+  },
+  {
+    "url": "https://statsapi.mlb.com/api/v1/game/778557/boxscore",
+    "startedAt": "2026-12-09T15:37:50.797Z",
+    "at": "2026-12-09T15:37:50.874Z",
+    "status": 200,
+    "bytes": 169545
+  },
+  {
+    "url": "https://statsapi.mlb.com/api/v1.1/game/778557/feed/live",
+    "startedAt": "2026-12-09T15:37:51.798Z",
+    "at": "2026-12-09T15:37:51.919Z",
+    "status": 200,
+    "bytes": 835250
+  }
+]

@@ -162,7 +162,7 @@ At 390px `/board` hides the table and shows one card per pitcher: name, state, r
 
 The feed can be down, rate-limit, or time out. The client retries four times and then throws `MlbGiveUpError`. A later run with the same URL reads the cache and does not call the network. Tests never depend on the feed.
 
-The report caps of 10 per client key and 100 overall are per process. On Vercel each isolate keeps its own counters.
+The report caps of 10 per client key and 100 overall are per process. Middleware also allows 10000 requests per visitor per minute (`DUGOUT_RATE_LIMIT`). The key is the platform client IP and is not written down. On Vercel each isolate keeps its own counters. List queries return at most 1000 rows. A statement canceled by `statement_timeout` is JSON 503 with the request id.
 
 The feed can change shape. Parsers throw, or a trimmed field comes back null, instead of inventing a value. The fixture hash check throws `FixtureHashError` if a committed file changes without a manifest update.
 

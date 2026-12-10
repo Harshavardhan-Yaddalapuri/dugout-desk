@@ -13,6 +13,7 @@ export const MAX_QUERY_COST = 80;
 export const SEARCH_ROW_CAP = 50;
 export const LEADERBOARD_ROW_CAP = 100;
 export const GAMES_ROW_CAP = 200;
+export const LIST_ROW_CAP = 1000;
 export const STATEMENT_TIMEOUT_MS = 3000;
 export const DEFAULT_PORT = 4000;
 export const FIXTURE_BYTE_CAP = 20 * 1024;

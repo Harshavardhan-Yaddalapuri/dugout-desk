@@ -1,0 +1,7 @@
+title = "dugout-desk"
+
+[extend]
+useDefault = true
+
+[allowlist]
+paths = ['''tests/security/fake-key.fixture''']

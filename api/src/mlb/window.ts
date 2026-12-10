@@ -10,22 +10,25 @@ export class SeasonWindowError extends Error {
   }
 }
 
-export function assertCalendarDate(value: string): void {
+export function isCalendarDate(value: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
-    throw new SeasonWindowError(value);
+    return false;
   }
   const year = Number(value.slice(0, 4));
   const month = Number(value.slice(5, 7));
   const day = Number(value.slice(8, 10));
-  if (year < SEASON_MIN || year > SEASON_MAX) {
+  const utc = new Date(Date.UTC(year, month - 1, day));
+  return (
+    utc.getUTCFullYear() === year && utc.getUTCMonth() === month - 1 && utc.getUTCDate() === day
+  );
+}
+
+export function assertCalendarDate(value: string): void {
+  if (!isCalendarDate(value)) {
     throw new SeasonWindowError(value);
   }
-  const utc = new Date(Date.UTC(year, month - 1, day));
-  if (
-    utc.getUTCFullYear() !== year ||
-    utc.getUTCMonth() !== month - 1 ||
-    utc.getUTCDate() !== day
-  ) {
+  const year = Number(value.slice(0, 4));
+  if (year < SEASON_MIN || year > SEASON_MAX) {
     throw new SeasonWindowError(value);
   }
 }

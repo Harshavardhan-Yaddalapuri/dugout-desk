@@ -29,7 +29,19 @@ describe("roster reality", () => {
     expect(fact.optioned).toBe("yes");
     expect(fact.optionsRemaining).toBe("unknown");
     expect(renderRoster(fact)).toContain("options remaining unknown");
+    expect(renderRoster(fact)).toContain("minors (level not confirmed)");
+    expect(renderRoster(fact)).not.toContain("Triple-A");
     expect(renderRoster(fact)).toContain("recall eligibility: not confirmed");
+    const triple = renderRoster(
+      rosterFact({
+        personId: 4,
+        name: "Tara",
+        statusCode: "RM",
+        fromDate: "2024-06-01",
+        rosterType: "Triple-A",
+      }),
+    );
+    expect(triple).toContain("Triple-A recall candidate");
   });
 
   it("renders a stint with no status as unknown", () => {
@@ -60,6 +72,7 @@ describe("roster reality", () => {
           optionsRemaining: "unknown",
           recallCandidate: "unknown",
           recallEligibility: "unknown",
+          level: null,
         });
         return !/\beligible\b/.test(text);
       }),

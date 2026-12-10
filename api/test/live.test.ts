@@ -1,9 +1,10 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { readLiveFeed } from "../src/live/poll.js";
+import { readLiveFeed, resetLivePoll } from "../src/live/poll.js";
 import { cannotReturnTomorrow, rankLive } from "../src/live/rank.js";
-import { gameStateAt, type RecordedFeed, WARMUP_STATUS } from "../src/live/state.js";
+import { gameStateAt, type RecordedFeed, replayStep, WARMUP_STATUS } from "../src/live/state.js";
+import { loadPolledState } from "../src/live/view.js";
 import { repoRoot } from "../src/paths.js";
 import type { BoardPitcher } from "../src/rules/board.js";
 import { defaultRules } from "../src/rules/defaults.js";
@@ -88,6 +89,18 @@ describe("live ranking", () => {
     const state = { pitchers, rules: defaultRules };
     expect(cannotReturnTomorrow(state, 1, "2024-06-18", [35])).toBe(true);
     expect(cannotReturnTomorrow(state, 1, "2024-06-18", [])).toBe(false);
+    expect(cannotReturnTomorrow(state, 1, "2024-06-18", [30, 31])).toBe(true);
+    expect(cannotReturnTomorrow(state, 1, "2024-06-18", [29, 30])).toBe(true);
+  });
+});
+
+describe("replay step", () => {
+  it("rejects a step past the end, a negative step, and a non-integer", () => {
+    expect(replayStep("6", 6).ok).toBe(false);
+    expect(replayStep("-1", 6).ok).toBe(false);
+    expect(replayStep("foo", 6).ok).toBe(false);
+    expect(replayStep("1.5", 6).ok).toBe(false);
+    expect(replayStep("0", 6)).toEqual({ ok: true, step: 0 });
   });
 });
 
@@ -118,12 +131,29 @@ describe("LIVE_POLL", () => {
       },
     };
     const env = { LIVE_POLL: "1" };
+    resetLivePoll();
     const first = await readLiveFeed(client, 88001, 1_000, env);
-    const second = await readLiveFeed(client, 88001, 2_000, env);
+    const second = await readLiveFeed(client, 88001, 6_000, env);
     const third = await readLiveFeed(client, 88001, 17_000, env);
     expect(first).toEqual({ url: "https://statsapi.mlb.com/api/v1.1/game/88001/feed/live" });
-    expect(second).toBeNull();
+    expect(second).toEqual(first);
     expect(third).toEqual({ url: "https://statsapi.mlb.com/api/v1.1/game/88001/feed/live" });
     expect(calls).toBe(2);
+  });
+
+  it("degrades when the fetch throws", async () => {
+    resetLivePoll();
+    const loaded = await loadPolledState(
+      {
+        async get() {
+          throw new Error("down");
+        },
+      },
+      88002,
+      0,
+      { LIVE_POLL: "1" },
+    );
+    expect(loaded.failed).toBe(true);
+    expect(loaded.state).toBeNull();
   });
 });

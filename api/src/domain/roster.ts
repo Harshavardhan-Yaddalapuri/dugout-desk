@@ -17,6 +17,7 @@ export type RosterFact = {
   optionsRemaining: Tri;
   recallCandidate: Tri;
   recallEligibility: Tri;
+  level: "Triple-A" | null;
 };
 
 const IL_DAYS: Record<string, number> = { D10: 10, D15: 15, D60: 60 };
@@ -46,6 +47,7 @@ export function rosterFact(stint: RosterStintView): RosterFact {
     optionsRemaining: "unknown",
     recallCandidate,
     recallEligibility: "unknown",
+    level: stint.rosterType === "Triple-A" || stint.rosterType === "AAA" ? "Triple-A" : null,
   };
 }
 
@@ -60,10 +62,10 @@ export function renderRoster(fact: RosterFact): string {
       : `optioned ${fact.optioned}, options remaining unknown`;
   const recall =
     fact.recallCandidate === "yes"
-      ? "Triple-A recall candidate, recall eligibility: not confirmed"
+      ? `${fact.level === "Triple-A" ? "Triple-A recall candidate" : "minors (level not confirmed)"}, recall eligibility: not confirmed`
       : fact.recallCandidate === "unknown"
         ? "recall eligibility: not confirmed"
-        : "not a Triple-A recall candidate";
+        : "not a recall candidate";
   return `${fact.name}. ${il}. ${option}. ${recall}.`;
 }
 

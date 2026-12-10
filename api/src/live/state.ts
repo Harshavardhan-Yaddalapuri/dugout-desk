@@ -24,6 +24,21 @@ export type RecordedFeed = {
   }[];
 };
 
+export function replayStep(
+  raw: string | null,
+  length: number,
+): { ok: true; step: number } | { ok: false; message: string } {
+  const text = raw === null || raw === "" ? "0" : raw;
+  if (!/^(0|[1-9]\d*)$/.test(text)) {
+    return { ok: false, message: "step must be a whole number from 0" };
+  }
+  const step = Number(text);
+  if (step >= length) {
+    return { ok: false, message: `step must be from 0 to ${length - 1}` };
+  }
+  return { ok: true, step };
+}
+
 export function gameStateAt(feed: RecordedFeed, step: number): GameState {
   const play = feed.plays[step];
   if (!play) {

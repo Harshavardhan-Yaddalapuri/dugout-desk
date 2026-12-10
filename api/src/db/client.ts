@@ -10,13 +10,15 @@ export function createPool(
   databaseUrl: string,
   options?: { statementTimeoutMs?: number; connectionTimeoutMs?: number },
 ): pg.Pool {
-  return new pg.Pool({
+  const pool = new pg.Pool({
     connectionString: databaseUrl,
     application_name: "dugout-desk",
     statement_timeout: options?.statementTimeoutMs ?? STATEMENT_TIMEOUT_MS,
     connectionTimeoutMillis: options?.connectionTimeoutMs ?? 5000,
     max: 4,
   });
+  pool.on("error", () => undefined);
+  return pool;
 }
 
 export function createDatabase(pool: pg.Pool): Database {

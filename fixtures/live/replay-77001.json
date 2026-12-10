@@ -1,5 +1,13 @@
 {
   "gamePk": 77001,
+  "date": "2024-06-18",
+  "burned": [9],
+  "bullpen": [
+    { "personId": 1, "name": "Ace", "state": "Limited", "estimate": 0.2, "pa": 10, "confidence": "low", "outings": [35] },
+    { "personId": 2, "name": "Bea", "state": "Available", "estimate": 0.4, "pa": 40, "confidence": "medium", "outings": [12] },
+    { "personId": 4, "name": "Dee", "state": "Available", "estimate": null, "pa": 0, "confidence": "low", "outings": [] },
+    { "personId": 9, "name": "Rex", "state": "Available", "estimate": 0.1, "pa": 8, "confidence": "low", "outings": [12] }
+  ],
   "plays": [
     {
       "about": { "inning": 1, "halfInning": "top", "outs": 1 },

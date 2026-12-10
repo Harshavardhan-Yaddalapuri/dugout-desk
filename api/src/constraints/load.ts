@@ -1,8 +1,32 @@
-import type pg from "pg";
+import { existsSync } from "node:fs";
+import path from "node:path";
+import { repoRoot } from "../paths.js";
 import type { PitcherConstraint } from "../rules/constraint.js";
 
+export function resolveConstraintFile(
+  file: string,
+  env: NodeJS.ProcessEnv = process.env,
+  cwd = process.cwd(),
+): string {
+  if (path.isAbsolute(file)) {
+    return file;
+  }
+  const invoke = env.INIT_CWD;
+  if (invoke) {
+    const fromInvoke = path.resolve(invoke, file);
+    if (existsSync(fromInvoke)) {
+      return fromInvoke;
+    }
+  }
+  const fromRoot = path.resolve(repoRoot(), file);
+  if (existsSync(fromRoot)) {
+    return fromRoot;
+  }
+  return path.resolve(cwd, file);
+}
+
 export async function upsertConstraints(
-  pool: pg.Pool,
+  pool: { query: (sql: string, values?: unknown[]) => Promise<unknown> },
   rows: readonly PitcherConstraint[],
 ): Promise<number> {
   for (const row of rows) {

@@ -13,6 +13,13 @@ function pools(): Slot {
   return host[SLOT];
 }
 
+export async function closeSharedPools(): Promise<void> {
+  const slot = pools();
+  const open = [...slot.values()];
+  slot.clear();
+  await Promise.all(open.map((pool) => pool.end()));
+}
+
 export function sharedPool(databaseUrl: string): pg.Pool {
   const cached = pools().get(databaseUrl);
   if (cached) {

@@ -251,8 +251,8 @@ describe("postgres", () => {
       await expect(client.query("SELECT pg_sleep(1)")).rejects.toMatchObject({
         code: "57014",
       });
-      await client.query("ROLLBACK");
     } finally {
+      await client.query("ROLLBACK");
       client.release();
     }
   });

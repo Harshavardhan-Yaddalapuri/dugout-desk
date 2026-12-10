@@ -5,6 +5,11 @@ export default defineConfig({
   resolve: {
     alias: {
       "@dugout-desk/api/config": path.resolve(import.meta.dirname, "../api/src/config.ts"),
+      "@dugout-desk/api/window": path.resolve(import.meta.dirname, "../api/src/mlb/window.ts"),
+      "@dugout-desk/api/live": path.resolve(import.meta.dirname, "../api/src/live/index.ts"),
+      "@dugout-desk/api/mlb": path.resolve(import.meta.dirname, "../api/src/mlb/client.ts"),
+      "@dugout-desk/api/paths": path.resolve(import.meta.dirname, "../api/src/paths.ts"),
+      "@dugout-desk/api/roster": path.resolve(import.meta.dirname, "../api/src/domain/roster.ts"),
       "@dugout-desk/api/rules": path.resolve(import.meta.dirname, "../api/src/rules/index.ts"),
       "@dugout-desk/api/scorecard": path.resolve(import.meta.dirname, "../api/src/scorecard/score.ts"),
       "@dugout-desk/api/reports": path.resolve(import.meta.dirname, "../api/src/reports/open.ts"),

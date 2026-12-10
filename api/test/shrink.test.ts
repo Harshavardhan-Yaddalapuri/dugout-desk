@@ -20,6 +20,12 @@ describe("shrinkage", () => {
     ).toBe(20);
   });
 
+  it("returns the mean when the sample and the prior weight are both zero", () => {
+    const result = shrink({ pa: 0, onBase: 0 }, 0.32, 0);
+    expect(result.estimate).toBe(0.32);
+    expect(result).toMatchObject({ pa: 0, onBase: 0, mean: 0.32, priorWeight: 0 });
+  });
+
   it("moves a 5-PA sample at least 0.8 of the way and a 400-PA sample at most 0.2", () => {
     const mean = leagueMean(training);
     const priorWeight = fitPriorWeight(training);

@@ -7,7 +7,7 @@
 - The `server_error` test uses its own timestamp, so leftover error rows do not turn it red.
 - Report, event, and client-error keys use the same client-key function as the visitor limit. Off Vercel, spoofed forwarding headers share one bucket.
 - List reads of reports, events, errors, metrics, alerts, and ingest runs stop at 1000 rows.
-- The board load at this tree is p50 95.407 ms, p95 117.438 ms, p99 135.796 ms (`results/load-board.json`, sha `d842682d05112e46ca3fe1f9cec21c719e80ed35`). That sha stays an ancestor of HEAD, and later commits in the range touch only results, docs, tasks, and this file.
+- The board load at this tree is p50 95.103 ms, p95 116.973 ms, p99 135.601 ms (`results/load-board.json`, sha `d5edeb6dd7a757aea044d32516a5fcc0d836f823`). That sha stays an ancestor of HEAD, and later commits in the range touch only results, docs, tasks, and this file. The verify job fetches full git history so the check can see it.
 
 ## 2026-12-10 p7.1
 

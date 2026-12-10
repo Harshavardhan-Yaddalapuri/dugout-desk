@@ -8,6 +8,7 @@
     "./config": "./src/config.ts",
     "./repository": "./src/repository/create.ts",
     "./rules": "./src/rules/index.ts",
+    "./live": "./src/live/index.ts",
     "./matchup": "./src/matchup/grid.ts",
     "./scorecard": "./src/scorecard/score.ts",
     "./reports": "./src/reports/open.ts"

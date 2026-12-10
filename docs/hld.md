@@ -128,6 +128,12 @@ A row is active when `starts_on` is on or before the date and `ends_on` is null 
 
 `projectUsage` appends one hypothetical appearance on the proposal date and runs `evaluateAvailability` for the next three dates. Those dates have no other game. The hypothetical row stores the proposed pitch count and 0 batters faced, because a null batter count would mark the window incomplete. Pitches must be a whole number from 1 to 120. An unknown arm, a Down arm, or an unknown game is a 400 page. Nothing is stored. A 35-pitch outing with no other appearance is Down the next day, because 35 is at least 30 yesterday, and Available on the two days after that, because 35 is under the 50-pitch line for three days.
 
+## Leverage
+
+`LIVE_POLL` defaults off. Tests, CI, and the public server until the owner decides at deploy do not re-pull a cached live-feed URL. The owner decides whether to turn polling on at P7. While it is off, `/live?gamePk=` shows the pre-game board and a not-live banner, and the MLB client is not called. While it is on, the server may fetch that game's live feed at most once per 15 seconds, and the page is the only path allowed to re-pull a cached URL.
+
+`/live?gamePk=77001&replay=1&step=n` reads `fixtures/live/replay-77001.json` and does not use the network. The recorded game is three innings, six half-innings. `gameStateAt` returns inning, half, outs, score, runners, batter, and on deck for that step. Warm-up status is not in the public feed, so the page says that and does not guess. A burned arm has already pitched in this game and is left off the ranking. "Cannot come back tomorrow" is a usage projection with the reliever's median pitches per outing, or 20 when he has none. Twenty pitches is under the 30-pitch Down line, so the default does not flag the arm. A median of 35 does, because tomorrow is Down.
+
 ## What changed
 
 `/board` compares the card with the club's previous game date. Off days and postponed or cancelled games are skipped, so 2024-06-18 compares with 2024-06-17. Three buckets. More available means the state improved, and the reason is the rule that no longer applies. Less available means the state worsened, and the reason is the new rule. Roster changes are arms added to or removed from the active roster between those dates, with the status description. A rest that expires and makes the arm more available is the first bucket. A starter who falls off the board because the last start is no longer short rest, and who is still on the active roster, is not a roster change.

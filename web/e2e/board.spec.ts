@@ -135,7 +135,8 @@ test("three hundred board reads stay within the pool", async ({ request }) => {
   for (let index = 0; index < 300; index += 1) {
     const response = await request.get("/board");
     const cost = await request.get("/cost?date=2024-06-18&gamePk=618&pitcher=1&pitches=15");
-    if (cost.status() !== 200) {
+    const live = await request.get("/live?gamePk=618");
+    if (cost.status() !== 200 || live.status() !== 200) {
       non200 += 1;
     }
     if (response.status() !== 200) {

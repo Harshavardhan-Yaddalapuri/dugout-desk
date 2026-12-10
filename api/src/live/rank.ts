@@ -31,9 +31,13 @@ export function rankLive(arms: readonly LiveArm[], burned: readonly number[]): L
 }
 
 export function realOutingPitches(
-  rows: readonly { pitches: number | null; confidencePadding?: boolean }[],
+  rows: readonly { pitches: number | null; confidencePadding?: boolean; date?: string }[],
+  beforeDate?: string,
 ): number[] {
   return rows.flatMap((row) => {
+    if (beforeDate !== undefined && (row.date === undefined || row.date >= beforeDate)) {
+      return [];
+    }
     if (row.confidencePadding) {
       return [];
     }

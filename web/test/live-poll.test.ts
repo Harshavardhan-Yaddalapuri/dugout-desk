@@ -95,4 +95,46 @@ describe("LIVE_POLL route", () => {
     expect(calls).toBe(2);
     expect(cache.rows.size).toBe(0);
   });
+
+  it("serves two overlapping live requests from one transport call", async () => {
+    let calls = 0;
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const transport: HttpTransport = {
+      async request(input) {
+        calls += 1;
+        await gate;
+        const game = input.url.includes("/77009/") ? "Other" : "Held";
+        return {
+          status: 200,
+          body: new TextEncoder().encode(linescore(game)),
+          contentType: "application/json",
+        };
+      },
+    };
+    useLiveClient(
+      new MlbClient({
+        transport,
+        cache: new MapCache(),
+        clock: { now: () => 1_000, sleep: async () => undefined },
+        userAgent: "dugout-desk-test",
+      }),
+      () => 1_000,
+    );
+    process.env.LIVE_POLL = "1";
+    const pending = Promise.all([
+      GET(new Request("http://127.0.0.1/live?gamePk=77001&x=1")),
+      GET(new Request("http://127.0.0.1/live?gamePk=77001&x=2")),
+    ]);
+    const other = GET(new Request("http://127.0.0.1/live?gamePk=77009&x=1"));
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    release();
+    const [first, second] = await pending;
+    expect(await first.text()).toContain("Held");
+    expect(await second.text()).toContain("Held");
+    expect(await (await other).text()).toContain("Other");
+    expect(calls).toBe(2);
+  });
 });

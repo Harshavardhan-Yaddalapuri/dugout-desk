@@ -2,10 +2,12 @@ import { liveFeedUrl } from "../mlb/endpoints.js";
 
 const lastFetch = new Map<number, number>();
 const lastBody = new Map<number, unknown>();
+const inflight = new Map<number, Promise<unknown>>();
 
 export function resetLivePoll(): void {
   lastFetch.clear();
   lastBody.clear();
+  inflight.clear();
 }
 
 export function livePollEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
@@ -21,12 +23,37 @@ export async function readLiveFeed(
   if (!livePollEnabled(env)) {
     return null;
   }
+  const flying = inflight.get(gamePk);
+  if (flying) {
+    return flying;
+  }
   const previous = lastFetch.get(gamePk);
   if (previous !== undefined && now - previous < 15_000) {
     return lastBody.get(gamePk) ?? null;
   }
-  const body = await client.get(liveFeedUrl(gamePk), { fresh: true });
   lastFetch.set(gamePk, now);
-  lastBody.set(gamePk, body);
-  return body;
+  let pending: Promise<unknown>;
+  try {
+    pending = Promise.resolve(client.get(liveFeedUrl(gamePk), { fresh: true }));
+  } catch (error) {
+    lastFetch.delete(gamePk);
+    throw error;
+  }
+  const clear = () => {
+    inflight.delete(gamePk);
+  };
+  const promise = pending.then(
+    (body) => {
+      lastBody.set(gamePk, body);
+      clear();
+      return body;
+    },
+    (error: unknown) => {
+      lastFetch.delete(gamePk);
+      clear();
+      throw error;
+    },
+  );
+  inflight.set(gamePk, promise);
+  return promise;
 }

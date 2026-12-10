@@ -3,47 +3,74 @@
   "date": "2024-06-18",
   "burned": [9],
   "bullpen": [
-    { "personId": 1, "name": "Ace", "state": "Limited", "estimate": 0.2, "pa": 10, "confidence": "low", "outings": [35] },
-    { "personId": 2, "name": "Bea", "state": "Available", "estimate": 0.4, "pa": 40, "confidence": "medium", "outings": [12] },
-    { "personId": 4, "name": "Dee", "state": "Available", "estimate": null, "pa": 0, "confidence": "low", "outings": [] },
-    { "personId": 9, "name": "Rex", "state": "Available", "estimate": 0.1, "pa": 8, "confidence": "low", "outings": [12] }
+    {
+      "personId": 1,
+      "name": "Ace",
+      "state": "Limited",
+      "estimate": 0.2,
+      "pa": 10,
+      "confidence": "low",
+      "appearances": [
+        { "id": 99, "gamePk": 990, "date": "2024-06-19", "pitches": 40, "battersFaced": 8, "isStarter": false }
+      ]
+    },
+    {
+      "personId": 2,
+      "name": "Bea",
+      "state": "Available",
+      "estimate": 0.4,
+      "pa": 40,
+      "confidence": "medium",
+      "appearances": [
+        { "id": 20, "gamePk": 200, "date": "2024-06-17", "pitches": 10, "battersFaced": 3, "isStarter": false },
+        { "id": 21, "gamePk": 201, "date": "2024-06-17", "pitches": 0, "battersFaced": null, "isStarter": false }
+      ]
+    },
+    { "personId": 4, "name": "Dee", "state": "Available", "estimate": null, "pa": 0, "confidence": "low", "appearances": [] },
+    { "personId": 9, "name": "Rex", "state": "Available", "estimate": 0.1, "pa": 8, "confidence": "low", "appearances": [] }
+  ],
+  "splits": [
+    { "pitcherId": 1, "batSide": "R", "onBase": 2, "out": 38 },
+    { "pitcherId": 2, "batSide": "R", "onBase": 30, "out": 10 },
+    { "pitcherId": 1, "batSide": "L", "onBase": 30, "out": 10 },
+    { "pitcherId": 2, "batSide": "L", "onBase": 2, "out": 38 }
   ],
   "plays": [
     {
       "about": { "inning": 1, "halfInning": "top", "outs": 1 },
       "result": { "awayScore": 0, "homeScore": 0 },
       "runners": { "first": 501, "second": null, "third": null },
-      "matchup": { "batter": { "id": 502, "fullName": "Bo Right" }, "onDeck": { "id": 504, "fullName": "Dee Left" } }
+      "matchup": { "batter": { "id": 502, "fullName": "Bo Right", "batSide": "R" }, "onDeck": { "id": 504, "fullName": "Dee Left" } }
     },
     {
       "about": { "inning": 1, "halfInning": "bottom", "outs": 2 },
       "result": { "awayScore": 1, "homeScore": 0 },
       "runners": { "first": null, "second": null, "third": null },
-      "matchup": { "batter": { "id": 201, "fullName": "Ivy" }, "onDeck": { "id": 202, "fullName": "Jo" } }
+      "matchup": { "batter": { "id": 201, "fullName": "Ivy", "batSide": "L" }, "onDeck": { "id": 202, "fullName": "Jo" } }
     },
     {
       "about": { "inning": 2, "halfInning": "top", "outs": 0 },
       "result": { "awayScore": 1, "homeScore": 0 },
       "runners": { "first": null, "second": 505, "third": null },
-      "matchup": { "batter": { "id": 502, "fullName": "Bo Right" }, "onDeck": { "id": 504, "fullName": "Dee Left" } }
+      "matchup": { "batter": { "id": 502, "fullName": "Bo Right", "batSide": "R" }, "onDeck": { "id": 504, "fullName": "Dee Left" } }
     },
     {
       "about": { "inning": 2, "halfInning": "bottom", "outs": 3 },
       "result": { "awayScore": 1, "homeScore": 2 },
       "runners": { "first": null, "second": null, "third": null },
-      "matchup": { "batter": { "id": 203, "fullName": "Kit" }, "onDeck": { "id": 204, "fullName": "Len" } }
+      "matchup": { "batter": { "id": 203, "fullName": "Kit", "batSide": "L" }, "onDeck": { "id": 204, "fullName": "Len" } }
     },
     {
       "about": { "inning": 3, "halfInning": "top", "outs": 2 },
       "result": { "awayScore": 2, "homeScore": 2 },
       "runners": { "first": 501, "second": null, "third": null },
-      "matchup": { "batter": { "id": 505, "fullName": "Ed Right" }, "onDeck": { "id": 502, "fullName": "Bo Right" } }
+      "matchup": { "batter": { "id": 505, "fullName": "Ed Right", "batSide": "R" }, "onDeck": { "id": 502, "fullName": "Bo Right" } }
     },
     {
       "about": { "inning": 3, "halfInning": "bottom", "outs": 1 },
       "result": { "awayScore": 2, "homeScore": 3 },
       "runners": { "first": null, "second": null, "third": null },
-      "matchup": { "batter": { "id": 201, "fullName": "Ivy" }, "onDeck": { "id": 203, "fullName": "Kit" } }
+      "matchup": { "batter": { "id": 201, "fullName": "Ivy", "batSide": "L" }, "onDeck": { "id": 203, "fullName": "Kit" } }
     }
   ]
 }

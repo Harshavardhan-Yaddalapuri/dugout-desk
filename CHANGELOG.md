@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-10 p6
+
+- Overlapping live reads of one game share one fetch. The 15 second gate starts when the request starts. One server process holds that gate. A failed fetch can be retried.
+- Replay ranking follows the due-up batter's hand through `estimateVsHand` and `livePanels`, the same calls the desk uses. Tomorrow marks ignore appearances on or after that date. Bea's mark matches the desk card.
+- `POST /api/report` compares `Origin` with `SITE_ORIGIN` or `Host`, never with `x-forwarded-host`. A `Content-Length` shorter than the bytes on the wire is an empty 400 from the HTTP parser. The extra bytes are not stored.
+
 ## 2026-12-10 p5.2
 
 - Down tomorrow uses the arm's stored appearances plus tonight's outing, the same inputs as `/cost`. The median ignores confidence-padding rows and 0 or null pitch counts.

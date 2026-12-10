@@ -75,14 +75,19 @@ export type ReportBodyResult =
   | { ok: true; body: unknown }
   | { ok: false; status: number; error: string };
 
-export function siteOrigin(request: { url: string; headers: Headers }): string {
-  const forwardedHost = request.headers.get("x-forwarded-host")?.split(",")[0]?.trim();
-  const host = forwardedHost || request.headers.get("host");
+export function siteOrigin(
+  request: { url: string; headers: Headers },
+  env: NodeJS.ProcessEnv = process.env,
+): string {
+  const configured = env.SITE_ORIGIN?.trim();
+  if (configured) {
+    return configured;
+  }
+  const host = request.headers.get("host")?.trim();
   if (!host) {
     return new URL(request.url).origin;
   }
-  const forwardedProto = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim();
-  const proto = forwardedProto || new URL(request.url).protocol.replace(":", "");
+  const proto = new URL(request.url).protocol.replace(":", "");
   return `${proto}://${host}`;
 }
 

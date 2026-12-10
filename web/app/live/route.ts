@@ -10,10 +10,11 @@ import {
   livePanels,
   livePollEnabled,
   loadPolledState,
+  panelsForHand,
   recordedBullpen,
+  replayFromFeed,
   replayStep,
 } from "@dugout-desk/api/live";
-import { estimateVsHand } from "@dugout-desk/api/matchup";
 import { createRepository } from "@dugout-desk/api/repository";
 import { boardRows, defaultRules, resolveAsOf } from "@dugout-desk/api/rules";
 import { loadBoardPitchers, loadConstraints, loadHeaderGames } from "../../lib/desk";
@@ -37,6 +38,7 @@ type ReplayFile = {
   bullpen?: LiveBullpenArm[];
   burned?: number[];
   date?: string;
+  splits?: { pitcherId: number; batSide: "L" | "R"; onBase: number; out: number }[];
 };
 
 export async function GET(request: Request): Promise<Response> {
@@ -67,7 +69,7 @@ async function replayResponse(gamePk: number, rawStep: string | null): Promise<R
     return html(parsed.message, 400);
   }
   const state = gameStateAt(feed, parsed.step);
-  const panels = livePanels(feed.bullpen ?? [], feed.burned ?? [], feed.date ?? DESK_DATE);
+  const panels = replayFromFeed(feed, parsed.step);
   return html(
     liveDocument({
       heading: `Replay step ${parsed.step}`,
@@ -116,24 +118,20 @@ async function deskRanked(
   );
   const arms: LiveBullpenArm[] = rows.map((row) => {
     const pitcher = pitchers.find((item) => item.personId === row.personId);
-    const split =
-      state.batterHand === null
-        ? null
-        : estimateVsHand(plates, row.personId, state.batterHand, DESK_DATE);
     return {
       personId: row.personId,
       name: row.name,
       state: row.state,
-      estimate: split?.estimate ?? null,
-      pa: split?.pa ?? 0,
-      confidence: split?.confidence ?? "low",
+      estimate: null,
+      pa: 0,
+      confidence: "low" as const,
       appearances: (pitcher?.appearances ?? []).map((item) => ({
         ...item,
         confidencePadding: padding.has(item.gamePk),
       })),
     };
   });
-  return livePanels(arms, burned, DESK_DATE, constraints);
+  return panelsForHand(arms, burned, DESK_DATE, state.batterHand, plates, constraints);
 }
 
 async function deskBoard(): Promise<string> {

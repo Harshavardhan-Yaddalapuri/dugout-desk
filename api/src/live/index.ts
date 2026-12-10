@@ -20,6 +20,8 @@ export {
   liveDocument,
   livePanels,
   loadPolledState,
+  panelsForHand,
   recordedBullpen,
+  replayFromFeed,
   stateFromBody,
 } from "./view.js";

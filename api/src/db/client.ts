@@ -4,14 +4,57 @@ import { STATEMENT_TIMEOUT_MS } from "../config.js";
 import { ErrorCode, graphqlError } from "../graphql/guards.js";
 import { prefixSql } from "../observe/context.js";
 import * as schema from "./schema.js";
-import { isStatementTimeout, noteStatementTimeout } from "./timeout.js";
+import {
+  currentResponse,
+  isStatementTimeout,
+  markResponse,
+  noteStatementTimeout,
+} from "./timeout.js";
 
 export type Database = NodePgDatabase<typeof schema>;
+
+const QUERY_MARK = Symbol.for("dugout.query-timeout-mark");
+
+function installQueryTimeoutMark(): void {
+  const host = globalThis as typeof globalThis & { [QUERY_MARK]?: true };
+  if (host[QUERY_MARK]) {
+    return;
+  }
+  host[QUERY_MARK] = true;
+  const original = pg.Client.prototype.query;
+  pg.Client.prototype.query = function query(this: pg.Client, ...args: unknown[]) {
+    const res = currentResponse();
+    const last = args.at(-1);
+    if (typeof last === "function") {
+      const callback = last as (error: unknown, result?: unknown) => unknown;
+      args[args.length - 1] = (error: unknown, result?: unknown) => {
+        if (isStatementTimeout(error)) {
+          markResponse(res);
+        }
+        return callback(error, result);
+      };
+    }
+    const pending: unknown = original.apply(this, args as never);
+    if (pending instanceof Promise) {
+      return pending.then(
+        (value) => value,
+        (error: unknown) => {
+          if (isStatementTimeout(error)) {
+            markResponse(res);
+          }
+          throw error;
+        },
+      );
+    }
+    return pending;
+  } as typeof original;
+}
 
 export function createPool(
   databaseUrl: string,
   options?: { statementTimeoutMs?: number; connectionTimeoutMs?: number },
 ): pg.Pool {
+  installQueryTimeoutMark();
   const pool = new pg.Pool({
     connectionString: databaseUrl,
     application_name: "dugout-desk",

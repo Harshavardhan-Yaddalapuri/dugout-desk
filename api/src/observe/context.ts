@@ -1,7 +1,9 @@
 import { AsyncLocalStorage } from "node:async_hooks";
+import type { ServerResponse } from "node:http";
 
 export type RequestContext = {
   requestId: string;
+  response?: ServerResponse;
 };
 
 export const requestContext = new AsyncLocalStorage<RequestContext>();

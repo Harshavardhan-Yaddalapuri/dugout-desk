@@ -10,7 +10,6 @@ import {
   resolveAsOf,
   traceAppearances,
 } from "@dugout-desk/api/rules";
-import { isTimeoutFailure, markStatementTimeout } from "@dugout-desk/api/timeout";
 import { headers } from "next/headers";
 import {
   loadBoardPitchers,
@@ -46,16 +45,8 @@ function ChangeList({ rows, bucket }: { rows: readonly ChangeRow[]; bucket: Chan
 }
 
 export default async function BoardPage() {
-  const headerList = await headers();
-  const requestId = headerList.get("x-request-id") ?? "missing";
-  try {
-    return await requestContext.run({ requestId }, () => boardView());
-  } catch (error) {
-    if (isTimeoutFailure(error)) {
-      markStatementTimeout(requestId);
-    }
-    throw error;
-  }
+  const requestId = (await headers()).get("x-request-id") ?? "missing";
+  return requestContext.run({ requestId }, () => boardView());
 }
 
 type BoardModel = {

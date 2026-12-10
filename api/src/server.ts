@@ -2,11 +2,7 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import { GraphQLError } from "graphql";
 import { createYoga } from "graphql-yoga";
 import { DEFAULT_PORT } from "./config.js";
-import {
-  isStatementTimeout,
-  noteStatementTimeout,
-  statementTimeoutResponse,
-} from "./db/timeout.js";
+import { isStatementTimeout, statementTimeoutResponse } from "./db/timeout.js";
 import { ErrorCode, type ErrorCodeName, rejectOversizedQuery } from "./graphql/guards.js";
 import { schema } from "./graphql/schema.js";
 import { openErrorStore } from "./observe/open.js";
@@ -43,7 +39,6 @@ export function buildYoga(repo: StatsRepository) {
     maskedErrors: {
       maskError(error, message) {
         if (isStatementTimeout(error)) {
-          noteStatementTimeout();
           return new GraphQLError("the database canceled the query (statement timeout)", {
             extensions: { code: ErrorCode.StatementTimeout },
           });

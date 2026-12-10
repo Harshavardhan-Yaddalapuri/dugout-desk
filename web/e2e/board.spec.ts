@@ -159,7 +159,12 @@ test("three hundred board reads stay within the pool", async ({ request }) => {
     }
     await note();
   }
-  const concurrent = Array.from({ length: 50 }, () => request.get("/board"));
+  const concurrent = [
+    ...Array.from({ length: 50 }, () => request.get("/board")),
+    ...Array.from({ length: 40 }, () =>
+      request.get("/ops", { headers: { "x-admin-token": "desk-admin-test" } }),
+    ),
+  ];
   sent += concurrent.length;
   await note();
   const responses = await Promise.all(concurrent);
@@ -171,7 +176,7 @@ test("three hundred board reads stay within the pool", async ({ request }) => {
   }
   expect(non200).toBe(0);
   expect(maxSeen).toBeLessThanOrEqual(4);
-  expect(sent).toBe(953);
+  expect(sent).toBe(993);
   console.log(`soak requests=${sent} non200=${non200} maxConnections=${maxSeen}`);
   await client.end();
 });

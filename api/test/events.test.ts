@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { acceptEvent } from "../src/events/accept.js";
 import { EVENT_PROPS, funnel, parseEvent } from "../src/events/parse.js";
 import { MemoryEventStore } from "../src/events/store.js";
-import { ReportLimiter } from "../src/reports/report.js";
+import { clientHash, clientKey, ReportLimiter } from "../src/reports/report.js";
 
 const clock = { now: () => new Date("2024-06-18T18:00:00.000Z") };
 
@@ -24,6 +24,30 @@ function request(body: unknown, headers: Record<string, string> = {}) {
     }),
   };
 }
+
+class KeySpy extends ReportLimiter {
+  readonly keys: string[] = [];
+
+  override allow(key: string, nowMs: number): boolean {
+    this.keys.push(key);
+    return super.allow(key, nowMs);
+  }
+}
+
+describe("event rate limit key", () => {
+  it("hashes the client address before the limiter sees it", async () => {
+    const headers = new Headers({ "x-real-ip": "203.0.113.10" });
+    const spy = new KeySpy(100);
+    await acceptEvent({
+      request: request({ name: "board_viewed", props: {} }, { "x-real-ip": "203.0.113.10" }),
+      store: new MemoryEventStore(),
+      limiter: spy,
+      clock,
+    });
+    expect(spy.keys).toEqual([clientHash(clientKey(headers))]);
+    expect(spy.keys[0]).not.toBe("203.0.113.10");
+  });
+});
 
 describe("event allowlist", () => {
   it("never keeps a prop key outside the allowlist", () => {

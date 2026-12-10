@@ -32,14 +32,14 @@ export default async function OpsPage() {
   const records =
     process.env.DATA_MODE === "postgres" && databaseUrl
       ? await opsRecords(databaseUrl, new Date(now.getTime() - 7 * 86_400_000).toISOString())
-      : { ingest: [], alerts: [], latest: null, lastOk: null };
+      : { ingest: [], alerts: [], latest: null, lastOk: null, oldestRunning: null };
   const signals = [
     availabilitySignal(metrics, now.getTime()),
     freshnessSignal({ nowMs: now.getTime(), lastOkAt: records.lastOk?.finishedAt ?? null }),
     latencySignal(metrics, now.getTime()),
     stalledSignal({
       nowMs: now.getTime(),
-      runningStartedAt: records.latest?.status === "running" ? records.latest.startedAt : null,
+      runningStartedAt: records.oldestRunning?.startedAt ?? null,
     }),
     errorSignal(errors.filter((row) => Date.parse(row.at) >= now.getTime() - 60_000).length),
   ];

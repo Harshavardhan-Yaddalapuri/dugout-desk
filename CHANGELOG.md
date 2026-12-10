@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-10 p6.1
+
+- Unhandled server errors are stored from `onRequestError`. A 30 second ticker flushes metrics and fires alerts without opening `/ops`.
+- Every request records one latency sample, including 5xx. `/ops` uses the shared pool. Alert webhooks post from `commitAlerts`. A stuck run still fires when a newer run has finished.
+- Client-error and event rate limits hash the client key. The report e2e matches its own note, and Playwright runs twice.
+
 ## 2026-12-10 D41
 
 - Anonymous events for the board, a date, a trace, a card export, and a wrong-number report. `DNT` or `Sec-GPC` stores nothing. `/ops` shows the daily funnel. There is no public analytics page.

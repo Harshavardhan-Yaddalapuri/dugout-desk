@@ -301,12 +301,59 @@ freshness({ generatedAt, now, scheduleHours?, rosterHours? }): Freshness
 `/board` loads the active roster and appearances through `StatsRepository`, then calls `boardRows` and `refreshBanner`. The stamp is the latest `ingest_runs` row plus the newest `status = ok` row. `refreshBanner({ now, lastOkAt, latestFailed, staleHours? })` is null until `lastOkAt` is more than 36 hours before `now`. `freshness({ generatedAt, now, scheduleHours?, rosterHours? })` still computes the 2-hour schedule window and the 3-hour roster window. The board does not render that string.
 
 ```ts
-runNightly({ clock, source, runs, alerts, webhookUrl? }): Promise<{ date, runId, status }>
+runNightly({ clock, source, runs, alerts }): Promise<{ date, runId, status }>
 evaluateAlerts(now, signals, openRules): AlertTransition[]
+commitAlerts(alerts, transitions): Promise<void>
 yesterdayEt(now): string
 ```
 
-`RefreshSource.run(date)` returns `{ rows }`. The nightly command passes a writer that skips `recordRun`, so the nightly row is the only new `ingest_runs` row. `AlertSink.apply` inserts a firing row or resolves the open one. `postAlerts` runs only when `webhookUrl` is set.
+`RefreshSource.run(date)` returns `{ rows }`. The nightly command passes a writer that skips `recordRun`, so the nightly row is the only new `ingest_runs` row. `commitAlerts` applies the transitions and, when `ALERT_WEBHOOK_URL` is set, posts each one.
+
+```mermaid
+sequenceDiagram
+  participant client
+  participant http as Node HTTP server
+  participant mw as middleware
+  participant page as route
+  participant pool as shared pg pool
+  client->>http: GET /board, x-request-id or none
+  http->>mw: request
+  mw->>page: x-request-id on the forwarded request and the response
+  page->>pool: SQL prefixed with /* rid=id */
+  http-->>client: status, x-request-id, one latency sample
+```
+
+```mermaid
+sequenceDiagram
+  participant route as route or page
+  participant hook as onRequestError
+  participant errors as errors table
+  participant tick as ticker or alerts:check
+  participant alerts as alerts table
+  participant hookwh as ALERT_WEBHOOK_URL
+  route-->>hook: unhandled throw
+  hook->>errors: route template, release, request id, scrubbed message
+  tick->>alerts: evaluateOps then commitAlerts
+  alt ALERT_WEBHOOK_URL set
+    tick->>hookwh: {rule, state, at, detail} once per transition
+  end
+```
+
+```mermaid
+sequenceDiagram
+  participant page as browser
+  participant event as POST /api/event
+  participant store as events
+  participant ops as /ops
+  page->>event: sendBeacon name and allowlisted props
+  alt DNT or Sec-GPC
+    event-->>page: 204, nothing stored
+  else allowed
+    event->>store: id, name, at, props
+    ops->>store: last 7 days
+    ops-->>page: daily counts and step ratios
+  end
+```
 
 ```ts
 nearestRank(samples, percentile): number
@@ -318,7 +365,7 @@ renderOps({ errors, metrics, ingest, signals, alerts }): string
 prefixSql(text): string
 ```
 
-`nearestRank` sorts, then takes the 1-based index `ceil(percentile / 100 * n)`. `evaluateOps` flushes the in-memory samples, prunes, and passes the signals through `evaluateAlerts`. `POST /api/client-error` uses the report body cap, origin check, and its own rate limit. 204 on success. `GET /ops` is 404 without the admin token. `GET /api/boom` is 404 unless `NODE_ENV` is `test`, where it throws.
+`nearestRank` sorts, then takes the 1-based index `ceil(percentile / 100 * n)`. `evaluateOps` flushes the in-memory samples, prunes, and passes the signals through `evaluateAlerts` and `commitAlerts`. `register()` starts one ticker that calls it. `onRequestError` stores an unhandled throw. `POST /api/client-error` uses the report body cap, origin check, and the same hashed per-client and global caps as reports. 204 on success. `GET /ops` is 404 without the admin token and does not apply alerts. `GET /api/boom` is 404 unless `DUGOUT_TEST_ROUTES` is `1`, where it throws.
 
 ```ts
 parseEvent(body): { ok: true, event } | { ok: false, error }
@@ -326,7 +373,7 @@ acceptEvent({ request, store, limiter, clock? }): Promise<{ status, error? }>
 funnel(events, days, now): { daily, ratios }
 ```
 
-`parseEvent` returns 400 for an unknown name or a prop key that is not on that event's allowlist. `acceptEvent` returns 204 for `DNT: 1` and `Sec-GPC: 1` before it reads the body. `funnel` counts the five steps per calendar day and divides each step by the one before it over that window. A zero denominator is null. A starter is a pitcher with `isStarter` on a counted appearance. A starter is listed only on short rest. The live board counts any start on or before the as-of date, including an unknown or equal same-day start. The scorecard passes `sameDayOrder: "strict"`, so membership uses `countsBefore`: a same-day start counts only when its start time is known and strictly earlier. A start after the as-of date does not change who is listed.
+`parseEvent` returns 400 for an unknown name or a prop key that is not on that event's allowlist. `acceptEvent` returns 204 for `DNT: 1` and `Sec-GPC: 1` before it reads the body. The rate-limit key is the sha256 of the client address, the same hash the report path uses. The raw address is not kept. `funnel` counts the five steps per calendar day and divides each step by the one before it over that window. A zero denominator is null. A starter is a pitcher with `isStarter` on a counted appearance. A starter is listed only on short rest. The live board counts any start on or before the as-of date, including an unknown or equal same-day start. The scorecard passes `sameDayOrder: "strict"`, so membership uses `countsBefore`: a same-day start counts only when its start time is known and strictly earlier. A start after the as-of date does not change who is listed.
 
 ```typescript
 traceAppearances(pitcher: BoardPitcher, ids: readonly number[]): TraceHit[]

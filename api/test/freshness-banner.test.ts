@@ -51,7 +51,6 @@ describe("nightly refresh", () => {
       clock,
       runs,
       alerts,
-      webhookUrl: null,
       source: {
         async run() {
           throw new Error("forced");
@@ -71,7 +70,6 @@ describe("nightly refresh", () => {
       clock,
       runs,
       alerts,
-      webhookUrl: null,
       source: {
         async run() {
           throw new Error("forced");
@@ -84,7 +82,6 @@ describe("nightly refresh", () => {
       clock,
       runs,
       alerts,
-      webhookUrl: null,
       source: {
         async run() {
           return { rows: 2 };

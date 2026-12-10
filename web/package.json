@@ -10,7 +10,7 @@
     "typecheck": "NEXT_TELEMETRY_DISABLED=1 next typegen --webpack && tsc -p tsconfig.json --noEmit",
     "lint": "biome check app lib test",
     "test": "vitest run",
-    "e2e": "playwright test",
+    "e2e": "playwright test && playwright test",
     "lighthouse": "node scripts/lighthouse-mobile.mjs"
   },
   "dependencies": {

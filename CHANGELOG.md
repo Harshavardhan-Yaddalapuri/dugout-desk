@@ -2,6 +2,7 @@
 
 ## 2026-12-10 p7
 
+- Vercel Hobby and Neon free are the deploy target. `scripts/deploy/up.sh` and `down.sh` take `VERCEL_TOKEN` and `NEON_API_KEY`. `pnpm deploy:local-rehearsal` drops and recreates a local database without those tokens. `LIVE_POLL` stays unset. Nightly refresh and the 5 minute alert check wait for `DUGOUT_DEPLOYED=true`. The Postgres pool max is 3. The demo seed is 8.8 MB.
 - A failed alert post stays queued when the rule resolves. Each transition is its own delivery, claimed before it is posted, so two overlapping checks send a firing once. The ops ticker skips a tick while the previous one is running.
 - `server_error` counts stored server errors only. Client beacons are source `client`.
 - The in-memory latency buffer keeps bucket counts. `/ops` prints `no-data` when an SLO has no sample. Email redaction covers `local@host` after zero-width characters are removed. `error_class` is letters, digits, and underscores, or `Error`.

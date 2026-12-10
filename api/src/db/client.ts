@@ -16,7 +16,7 @@ export function createPool(
     application_name: "dugout-desk",
     statement_timeout: options?.statementTimeoutMs ?? STATEMENT_TIMEOUT_MS,
     connectionTimeoutMillis: options?.connectionTimeoutMs ?? 5000,
-    max: 4,
+    max: 3,
   });
   pool.on("error", () => undefined);
   const raw = pool.query.bind(pool);

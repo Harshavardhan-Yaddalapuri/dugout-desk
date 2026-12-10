@@ -171,13 +171,14 @@ describe("refresh date", () => {
     expect(stderr).not.toContain('"live":true');
   });
 
-  it("passes the workflow date as one quoted argument", () => {
+  it("runs nightly refresh only after the deploy variable is set", () => {
     const workflow = readFileSync(
       path.join(repoRoot(), ".github", "workflows", "refresh.yml"),
       "utf8",
     );
-    expect(workflow).toContain('--date "$DATE"');
-    expect(workflow.includes("--date $" + "{{ inputs.date }}")).toBe(false);
+    expect(workflow).toContain("pnpm refresh:nightly");
+    expect(workflow).not.toContain("--live");
+    expect(workflow).toContain("vars.DUGOUT_DEPLOYED == 'true'");
   });
 });
 

@@ -2,32 +2,16 @@ name: refresh
 
 on:
   workflow_dispatch:
-    inputs:
-      date:
-        description: Date in 2023-2025. The command also refreshes the day before.
-        required: false
-        default: "2024-06-30"
+  schedule:
+    - cron: "0 12 * * *"
 
 jobs:
   refresh:
+    if: vars.DUGOUT_DEPLOYED == 'true'
     runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: postgres:16
-        env:
-          POSTGRES_USER: dugout
-          POSTGRES_PASSWORD: dugout
-          POSTGRES_DB: dugout
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U dugout -d dugout"
-          --health-interval 2s
-          --health-timeout 5s
-          --health-retries 30
     env:
-      DATABASE_URL: postgresql://dugout:dugout@localhost:5432/dugout
-      DATE: ${{ inputs.date }}
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      DATA_MODE: postgres
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -38,5 +22,4 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm migrate
-      - run: pnpm refresh -- --date "$DATE"
+      - run: pnpm refresh:nightly

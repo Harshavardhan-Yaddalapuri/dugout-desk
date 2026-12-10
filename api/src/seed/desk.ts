@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import type pg from "pg";
 import { upsertConstraints } from "../constraints/load.js";
+import { refreshBoardView } from "../db/board-view.js";
 import { migrate } from "../db/migrate.js";
 import { optionState } from "../domain/option.js";
 import type { BattedSide, StoredPlateAppearance } from "../domain/plate.js";
@@ -343,6 +344,7 @@ export async function seedDesk(pool: pg.Pool): Promise<void> {
   } finally {
     client.release();
   }
+  await refreshBoardView(pool);
 }
 
 const HITTERS = [

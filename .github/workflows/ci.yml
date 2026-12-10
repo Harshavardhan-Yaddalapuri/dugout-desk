@@ -40,3 +40,4 @@ jobs:
       - run: bash scripts/verify-offline.sh
       - run: pnpm deploy:local-rehearsal
       - run: pnpm deploy:local-rehearsal
+      - run: pnpm load:board

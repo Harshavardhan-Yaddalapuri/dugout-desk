@@ -1,0 +1,12 @@
+{
+  "url": "http://127.0.0.1:3030/board",
+  "n": 2000,
+  "concurrency": 20,
+  "warmup": 20,
+  "p50": 91.986,
+  "p95": 119.094,
+  "p99": 148.964,
+  "non2xx": 0,
+  "sha": "64eb88ec511f0cd087d4431cebb948b4737e2eca",
+  "attempt": 1
+}

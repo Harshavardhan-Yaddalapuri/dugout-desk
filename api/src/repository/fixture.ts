@@ -37,6 +37,11 @@ export class FixtureRepository implements StatsRepository {
     return this.data.people.find((person) => person.id === id) ?? null;
   }
 
+  async listPeople(ids: number[]): Promise<Person[]> {
+    const wanted = new Set(ids);
+    return this.data.people.filter((person) => wanted.has(person.id));
+  }
+
   async getGame(gamePk: number): Promise<Game | null> {
     return this.data.games.find((game) => game.gamePk === gamePk) ?? null;
   }
@@ -78,6 +83,10 @@ export class FixtureRepository implements StatsRepository {
     return this.data.appearances
       .filter((row) => row.gamePk === gamePk)
       .sort((a, b) => a.sequence - b.sequence);
+  }
+
+  async listBoardAppearances(personIds: number[], throughDate?: string): Promise<AppearanceLog[]> {
+    return this.listPersonAppearances(personIds, throughDate);
   }
 
   async listPersonAppearances(personIds: number[], throughDate?: string): Promise<AppearanceLog[]> {
@@ -180,8 +189,13 @@ export class FixtureRepository implements StatsRepository {
   }
 
   async listPitches(appearanceId: number): Promise<Pitch[]> {
+    return this.listPitchesFor([appearanceId]);
+  }
+
+  async listPitchesFor(appearanceIds: number[]): Promise<Pitch[]> {
+    const wanted = new Set(appearanceIds);
     return this.data.pitches
-      .filter((row) => row.appearanceId === appearanceId)
-      .sort((a, b) => a.pitchNumber - b.pitchNumber);
+      .filter((row) => wanted.has(row.appearanceId))
+      .sort((a, b) => a.appearanceId - b.appearanceId || a.pitchNumber - b.pitchNumber);
   }
 }

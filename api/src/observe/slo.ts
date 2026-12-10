@@ -1,4 +1,5 @@
 import type { AlertSignal } from "../alerts/evaluate.js";
+import { histogramNearestRank, latencyBucketEdges } from "./histogram.js";
 import type { MetricRow } from "./stores.js";
 
 export const SLO_AVAILABILITY = "availability";
@@ -54,11 +55,20 @@ export function stalledSignal(input: {
 export function latencySignal(rows: readonly MetricRow[], nowMs: number): AlertSignal {
   const cutoff = new Date(nowMs - LATENCY_WINDOW).toISOString();
   const window = rows.filter((row) => row.route === "/board" && row.bucket >= cutoff);
-  const total = window.reduce((sum, row) => sum + row.count, 0);
+  const merged = latencyBucketEdges().map(() => 0);
+  for (const row of window) {
+    row.histogram.forEach((count, index) => {
+      if (index < merged.length) {
+        const current = merged[index] ?? 0;
+        merged[index] = current + count;
+      }
+    });
+  }
+  const total = merged.reduce((sum, count) => sum + count, 0);
   if (total < MIN_REQUESTS) {
     return { rule: SLO_LATENCY, firing: false, detail: "no-data" };
   }
-  const p95 = window.reduce((max, row) => Math.max(max, row.p95), 0);
+  const p95 = histogramNearestRank(merged, 95);
   return {
     rule: SLO_LATENCY,
     firing: p95 >= 150,

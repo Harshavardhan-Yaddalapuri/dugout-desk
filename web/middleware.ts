@@ -29,5 +29,5 @@ function nextWithId(request: NextRequest, requestId: string): NextResponse {
 }
 
 export const config = {
-  matcher: ["/", "/board", "/matchup", "/card", "/cost", "/roster", "/ops", "/api/:path*"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
 };

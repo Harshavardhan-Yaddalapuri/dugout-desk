@@ -292,13 +292,13 @@ boardRows(pitchers: readonly BoardPitcher[], asOf: AsOf, rules: Rules, options?:
 gameDayHeader(clubId: number, games: readonly HeaderGame[]): HeaderView
 ```
 
-`HeaderView` is `no-game`, `doubleheader`, `tbd`, `postponed`, or `scheduled`. A doubleheader is two games whose `doubleheaderFlag` is `Y` or `S`, ordered by first pitch, then `gamePk`. If every leg is postponed or cancelled, the kind is `postponed`. One postponed or cancelled leg stays on the doubleheader and the page still shows that leg's opponent, probables or TBD, park, first pitch, and `gamePk`. `firstPitchLabel` formats `startTimeUtc` in `America/New_York` and appends `ET`. The page reads games through `StatsRepository` and takes `?date=`. An omitted date is 2024-07-02. A malformed date is a 404. A real date with no games, including a date outside 2023-2025, says `No games on <date>`.
+`HeaderView` is `no-game`, `doubleheader`, `tbd`, `postponed`, or `scheduled`. A doubleheader is two games whose `doubleheaderFlag` is `Y` or `S`, ordered by first pitch, then `gamePk`. If every leg is postponed or cancelled, the kind is `postponed`. One postponed or cancelled leg stays on the doubleheader and the page still shows that leg's opponent, probables or TBD, park, first pitch, and `gamePk`. `firstPitchLabel` formats `startTimeUtc` in `America/New_York` and appends `ET`. The page reads games through `StatsRepository` and takes `?date=`. An omitted date is 2024-07-02. A malformed date is a 400. A real date with no games, including a date outside 2023-2025, says `No games on <date>`.
 
 ```typescript
 freshness({ generatedAt, now, scheduleHours?, rosterHours? }): Freshness
 ```
 
-`/board` loads the active roster and appearances through `StatsRepository`, then calls `boardRows` and `refreshBanner`. The stamp is the latest `ingest_runs` row plus the newest `status = ok` row. `refreshBanner({ now, lastOkAt, latestFailed, staleHours? })` is null until `lastOkAt` is more than 36 hours before `now`. `freshness({ generatedAt, now, scheduleHours?, rosterHours? })` still computes the 2-hour schedule window and the 3-hour roster window. The board does not render that string.
+`/board` loads the active roster and appearances through `StatsRepository`, then calls `boardRows` and `refreshBanner`. The stamp is the latest `ingest_runs` row plus the newest `status = ok` row. `refreshBanner({ now, lastOkAt, latestFailed, staleHours? })` is null when there has never been an ok run and the latest run did not fail, and null while the last ok run is inside 36 hours. When there has never been an ok run and the latest run failed, it says `data last refreshed never, refresh failing`. When the last ok run is older than 36 hours and the latest run failed, it says `data last refreshed <timestamp ET>, refresh failing`. Otherwise, past 36 hours, it says `data may be stale`. `freshness({ generatedAt, now, scheduleHours?, rosterHours? })` still computes the 2-hour schedule window and the 3-hour roster window. The board does not render that string.
 
 ```ts
 runNightly({ clock, source, runs, alerts }): Promise<{ date, runId, status }>
@@ -365,7 +365,7 @@ renderOps({ errors, metrics, ingest, signals, alerts }): string
 prefixSql(text): string
 ```
 
-`nearestRank` sorts, then takes the 1-based index `ceil(percentile / 100 * n)`. `evaluateOps` flushes the in-memory samples, prunes, and passes the signals through `evaluateAlerts` and `commitAlerts`. `register()` starts one ticker that calls it. `onRequestError` stores an unhandled throw. `POST /api/client-error` uses the report body cap, origin check, and the same hashed per-client and global caps as reports. 204 on success. `GET /ops` is 404 without the admin token and does not apply alerts. `GET /api/boom` is 404 unless `DUGOUT_TEST_ROUTES` is `1`, where it throws.
+`nearestRank` sorts, then takes the 1-based index `ceil(percentile / 100 * n)`. `routeTemplate` returns one template from the `web/app` list, or `other`. `evaluateOps` flushes the in-memory samples, prunes, and passes the signals through `evaluateAlerts` and `commitAlerts`. A webhook post aborts after 3 seconds. A failure is logged as the rule and state and retried on a later tick, at most 3 times. `register()` starts one ticker that calls it. `onRequestError` stores an unhandled throw. `POST /api/client-error` uses the report body cap, origin check, and the same hashed per-client and global caps as reports. 204 on success. `GET /ops` is 404 without the admin token and does not apply alerts. `GET /api/boom` is 404 unless `DUGOUT_TEST_ROUTES` is `1`, where it throws.
 
 ```ts
 parseEvent(body): { ok: true, event } | { ok: false, error }

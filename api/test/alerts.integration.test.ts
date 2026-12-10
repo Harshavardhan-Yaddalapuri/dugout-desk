@@ -70,6 +70,8 @@ describe("alert and ingest run stores", () => {
       "fired_at",
       "resolved_at",
       "detail",
+      "webhook_attempts",
+      "delivered_at",
     ]);
   });
 });

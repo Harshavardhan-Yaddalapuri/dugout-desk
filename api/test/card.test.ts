@@ -93,8 +93,19 @@ describe("card recommendation", () => {
         },
       ];
     });
-    const ranked = recommend(matchupGrid({ date, gamePk: 618, relievers, opponents, plates }));
+    const grid = matchupGrid({ date, gamePk: 618, relievers, opponents, plates });
+    const ranked = recommend(grid);
+    expect(grid.hitters).toHaveLength(3);
     expect(ranked.map((row) => row.name)).toEqual(["Ace", "Bea", "Dee"]);
+    for (const row of ranked) {
+      const cells = grid.rows.find((item) => item.personId === row.personId)?.cells ?? [];
+      const entered = cells.filter((cell) => cell.kind === "estimate").length;
+      expect(cells.filter((cell) => cell.kind === "none")).toHaveLength(1);
+      expect(entered).toBe(2);
+      expect(row.reason).toContain(`against ${entered} hitters`);
+      expect(row.reason).toContain("No data cells are left out");
+      expect(row.reason).not.toContain("nine");
+    }
     expect(ranked.map((row) => row.state)).not.toContain("Down");
     expect(ranked.find((row) => row.name === "Bea")?.state).toBe("Limited");
     expect(ranked.some((row) => row.lowConfidence)).toBe(true);

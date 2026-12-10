@@ -114,7 +114,11 @@ export function recommend(grid: MatchupGrid): {
     }
     const mean = numbers.reduce((sum, item) => sum + item.estimate, 0) / numbers.length;
     const lowConfidence = numbers.some((item) => item.confidence === "low");
-    const reason = `${row.state}. Mean shrunk rate ${mean.toFixed(3)} against the nine hitters.`;
+    const noun = numbers.length === 1 ? "hitter" : "hitters";
+    const reason = [
+      `${row.state}. Mean shrunk rate ${mean.toFixed(3)} against ${numbers.length} ${noun}.`,
+      "No data cells are left out.",
+    ].join(" ");
     ranked.push({
       personId: row.personId,
       name: row.name,

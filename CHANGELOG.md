@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-10 p4-minor
+
+- `recommend` names how many hitters entered the mean. No data cells are left out.
+- `shrink` returns the mean when `pa + priorWeight` is 0.
+
 ## 2026-12-09 D19
 
 - Playwright walks the board, the matchup grid, and the card with every non-local request aborted.
@@ -7,12 +12,12 @@
 
 ## 2026-12-09 D18
 
-- `/card` ranks the available relievers by the lowest mean shrunk rate against the nine hitters. Down arms are left off. Limited arms stay, with the state in the reason.
+- `/card` ranks the available relievers by the lowest mean shrunk rate. The sentence names how many hitters entered that mean. No data cells are left out. Down arms are left off. Limited arms stay, with the state in the reason.
 - The page is one letter-size sheet. A low plate-appearance count is flagged. The source line names MLB.
 
 ## 2026-12-09 D17
 
-- `/matchup` lists the club's active relievers, except the day's starter, against the opponent's nine hitters with the most plate appearances.
+- `/matchup` lists the club's active relievers whose loaded appearances do not include `isStarter`, and it also drops the day's probable starter, against the opponent's nine hitters with the most plate appearances.
 - A cell shows the shrunk estimate, the plate appearance count, and a confidence chip. An empty pairing says no data.
 - PA confidence is low under 20, medium from 20 to 99, and high at 100 or more.
 

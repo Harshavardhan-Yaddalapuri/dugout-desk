@@ -38,6 +38,43 @@ describe("docs match the code", () => {
     expect(schema).not.toContain("scorecard_entries_as_of_date_idx");
   });
 
+  it("describes the backtest scorecard as its own three-game toy", () => {
+    const readme = readFileSync(path.join(repoRoot(), "README.md"), "utf8");
+    expect(readme).toContain("syntheticScorecard");
+    expect(readme).not.toContain("on that same synthetic season");
+  });
+
+  it("matches Ada's plate appearances in the recorded feed", () => {
+    const hld = readFileSync(path.join(repoRoot(), "docs/hld.md"), "utf8");
+    expect(hld).toContain("four left-side");
+    expect(hld).toContain("right-side walk");
+    expect(hld).not.toContain("stored once from the left and once from the right");
+  });
+
+  it("says scoreSeason refits generateSeason rows", () => {
+    const hld = readFileSync(path.join(repoRoot(), "docs/hld.md"), "utf8");
+    expect(hld).toContain("generateSeason");
+    expect(hld).not.toContain("every stored plate appearance");
+  });
+
+  it("lists listPlateAppearances on the StatsRepository block", () => {
+    const lld = readFileSync(path.join(repoRoot(), "docs/lld.md"), "utf8");
+    const start = lld.indexOf("```ts\nping()");
+    const end = lld.indexOf("```", start + 4);
+    const block = lld.slice(start, end);
+    expect(block).toContain("listPlateAppearances(beforeDate?: string)");
+  });
+
+  it("says the matchup drops a pitcher who has started", () => {
+    const changelog = readFileSync(path.join(repoRoot(), "CHANGELOG.md"), "utf8");
+    const d17 = changelog.slice(
+      changelog.indexOf("## 2026-12-09 D17"),
+      changelog.indexOf("## 2026-12-09 D16"),
+    );
+    expect(d17).toContain("isStarter");
+    expect(d17).not.toContain("except the day's starter");
+  });
+
   it("does not export two different Hand aliases", () => {
     const root = repoRoot();
     const filter = readFileSync(path.join(root, "api/src/domain/filter.ts"), "utf8");

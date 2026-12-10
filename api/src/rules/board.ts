@@ -22,6 +22,7 @@ export const BOARD_FIELDS = [
   "Batters 7d",
   "Reason",
   "Confidence",
+  "Stuff",
 ] as const;
 
 export type BoardRole = "reliever" | "starter";

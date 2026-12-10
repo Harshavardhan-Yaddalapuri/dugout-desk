@@ -118,7 +118,7 @@ Lookups are by primary key. No secondary index.
 | balls | smallint | null |
 | strikes | smallint | null |
 
-Primary key `(appearance_id, pitch_number)`. The leading column serves "pitches in this appearance". Ingest fills it from a live feed that is already cached or committed as a fixture. Phase 1 GraphQL does not expose it.
+Primary key `(appearance_id, pitch_number)`. The leading column serves "pitches in this appearance", which is the query `listPitches` runs for the stuff line. `velocity`, `pitch_type`, `spin_rate`, and `zone` are nullable. A missing `startSpeed` stays null and is not written as 0. Ingest fills the row from a live feed that is already cached or committed as a fixture. Phase 1 GraphQL does not expose it. No later migration adds these columns. They have been on `pitches` since `0001_init`.
 
 ## ingest_runs
 

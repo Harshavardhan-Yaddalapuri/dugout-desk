@@ -4,7 +4,7 @@ import type pg from "pg";
 import { migrate } from "../db/migrate.js";
 import { optionState } from "../domain/option.js";
 import type { BattedSide, StoredPlateAppearance } from "../domain/plate.js";
-import type { Appearance, Game, Person, RosterStint, Team } from "../domain/types.js";
+import type { Appearance, Game, Person, Pitch, RosterStint, Team } from "../domain/types.js";
 import { isRecord } from "../json.js";
 import { migrationsDir, repoRoot } from "../paths.js";
 
@@ -50,6 +50,7 @@ export type DeskCard = {
   appearances: Appearance[];
   rosterStints: RosterStint[];
   plateAppearances: StoredPlateAppearance[];
+  pitches: Pitch[];
 };
 
 export function buildDeskCard(): DeskCard {
@@ -203,6 +204,7 @@ export function buildDeskCard(): DeskCard {
     appearances,
     rosterStints: [...rosterStints, ...hitterStints()],
     plateAppearances: matchupPlates(),
+    pitches: [],
     people: [
       namedPerson(HOME_PROBABLE_ID, "Home Starter"),
       namedPerson(AWAY_PROBABLE_ID, "Away Starter"),

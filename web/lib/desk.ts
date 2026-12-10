@@ -11,6 +11,7 @@ import {
   type HeaderGame,
   previousClubDate,
   resolveAsOf,
+  stuffLine,
 } from "@dugout-desk/api/rules";
 import { loadClubPitchers } from "@dugout-desk/api/scorecard";
 
@@ -54,6 +55,37 @@ export async function loadBoardPitchers(asOf: string): Promise<{
   const repo = createRepository();
   const pitchers = await loadClubPitchers(repo, CLUB_TEAM_ID, asOf);
   return { pitchers, stamp: await repo.latestIngest() };
+}
+
+export async function loadStuffLines(
+  date: string,
+  pitchers: readonly BoardPitcher[],
+): Promise<Record<number, string>> {
+  const repo = createRepository();
+  const season = Number(date.slice(0, 4));
+  const lines: Record<number, string> = {};
+  for (const pitcher of pitchers) {
+    const outings = [];
+    for (const appearance of pitcher.appearances) {
+      if (appearance.date >= date) {
+        continue;
+      }
+      const pitches = await repo.listPitches(appearance.id);
+      outings.push({
+        date: appearance.date,
+        season: Number(appearance.date.slice(0, 4)),
+        pitches: pitches
+          .filter((pitch) => pitch.isPitch)
+          .map((pitch) => ({
+            pitchType: pitch.pitchType,
+            velocity: pitch.velocity === null ? null : Number(pitch.velocity),
+            isPitch: true,
+          })),
+      });
+    }
+    lines[pitcher.personId] = stuffLine(outings, { date, season });
+  }
+  return lines;
 }
 
 export async function loadWhatChanged(

@@ -110,13 +110,21 @@ The matchup grid's columns are the opponent's nine active hitters with the most 
 
 `pnpm backtest` calls `scoreSeason(generateSeason(20231209))`. Priors for a 2025 row are refit from those generated rows dated before the game. `scoreSeason` does not read `plate_appearances`. The committed file is `results/backtest.json`. It is a synthetic fixture season, not real MLB results. Real-season numbers wait for the later backfill. The availability scorecard in that file is `syntheticScorecard`, three games on 2023-06-15, 2024-06-15, and 2025-06-15. It is not a score of the generated rows.
 
+## Stuff
+
+`pitches` already stores one row per pitch. `velocity` is `numeric(4, 1)` from `pitchData.startSpeed`, `spin_rate` from `breaks.spinRate`, `pitch_type` from `details.type.code`, and `zone` from `pitchData.zone`. Missing values stay null. There is no new migration. A null speed is left out of the mean. It is not stored as 0.
+
+The primary type is the most-thrown of FF, SI, and FC among pitches dated before the board date. If he throws none of those, it is his most-thrown type. A tie takes the type code that sorts first. The outing velocity is the mean `startSpeed` of that type in the outing. The season is the calendar year of the outing date. The baseline is the mean outing velocity for that season's outings strictly before the date. The trend is the last five outing velocities before the date, including an earlier season when one exists. Delta is the mean of the last two of those minus the baseline. Absolute delta under 0.5 reads "steady". Otherwise the read is "down X.X mph over last two outings" or "up X.X mph over last two outings". Fewer than two velocity outings, or no season baseline, reads "not enough outings".
+
+`/board` shows that line on the row, on the mobile card, and at the top of the trace drawer. The desk card has no pitch rows, so every arm on 2024-06-18 reads "not enough outings". The known outing is person 10 in `fixtures/ingest/feed-1001.json`: fastballs at 95.4 and 96.2, mean 95.8, and a slider with a null speed.
+
 ## What changed
 
 `/board` compares the card with the club's previous game date. Off days and postponed or cancelled games are skipped, so 2024-06-18 compares with 2024-06-17. Three buckets. More available means the state improved, and the reason is the rule that no longer applies. Less available means the state worsened, and the reason is the new rule. Roster changes are arms added to or removed from the active roster between those dates, with the status description. A rest that expires and makes the arm more available is the first bucket. A starter who falls off the board because the last start is no longer short rest, and who is still on the active roster, is not a roster change.
 
 ## Mobile
 
-At 390px `/board` hides the table and shows one card per pitcher: name, state, reason, 3-day pitches, 7-day pitches, and rest. Links and buttons are at least 44 by 44 pixels. The page does not scroll horizontally. A sticky nav sits at the bottom. Print keeps the table. Lighthouse's current mobile audit for tap targets is `target-size`. The script records that id under `tap-targets` in `results/lighthouse-p3.json`. Both that audit and `color-contrast` scored 1.
+At 390px `/board` hides the table and shows one card per pitcher: name, state, reason, 3-day pitches, 7-day pitches, rest, and the stuff line. Links and buttons are at least 44 by 44 pixels. The page does not scroll horizontally. A sticky nav sits at the bottom. Print keeps the table. Lighthouse's current mobile audit for tap targets is `target-size`. The script records that id under `tap-targets` in `results/lighthouse-p3.json`. Both that audit and `color-contrast` scored 1.
 
 ## Reports
 

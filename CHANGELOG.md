@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-10 D35
+
+- `/board` shows each reliever's fastball velocity over the last five outings, the delta against his season baseline, and a one-line read.
+- A missing pitch speed stays null. Fewer than two outings reads "not enough outings".
+
 ## 2026-12-10 p4-minor
 
 - `recommend` names how many hitters entered the mean. No data cells are left out.

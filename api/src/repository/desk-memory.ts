@@ -139,8 +139,8 @@ export class DeskMemoryRepository implements StatsRepository {
     return listSplitLines(rows, query);
   }
 
-  async listPitches(): Promise<Pitch[]> {
-    return [];
+  async listPitches(appearanceId: number): Promise<Pitch[]> {
+    return this.card.pitches.filter((pitch) => pitch.appearanceId === appearanceId);
   }
 }
 

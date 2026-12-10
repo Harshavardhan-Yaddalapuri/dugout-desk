@@ -241,12 +241,12 @@ export class PostgresRepository implements StatsRepository {
         runs: number | null;
         earned_runs: number | null;
         official_date: string;
-        start_time_utc: Date | null;
+        start_time_utc: string | null;
         season: number;
       }>(
         `SELECT id, game_pk, person_id, team_id, sequence, is_starter,
                 innings::text AS innings, batters_faced, pitches, runs, earned_runs,
-                official_date::text AS official_date, start_time_utc, season
+                official_date::text AS official_date, start_time_utc::text AS start_time_utc, season
          FROM board_appearances
          WHERE person_id = ANY($1::int[])
            AND ($2::date IS NULL OR official_date <= $2::date)`,
@@ -265,7 +265,7 @@ export class PostgresRepository implements StatsRepository {
         runs: row.runs,
         earnedRuns: row.earned_runs,
         officialDate: row.official_date,
-        startTimeUtc: row.start_time_utc ? row.start_time_utc.toISOString() : null,
+        startTimeUtc: row.start_time_utc,
         season: row.season,
       }));
     });

@@ -29,6 +29,7 @@ listAppearances(gamePk: number): Promise<Appearance[]>
 listRosterStints(teamId: number, onDate: string): Promise<RosterStint[]>
 listPitches(appearanceId: number): Promise<Pitch[]>
 listSplits(query: SplitQuery): Promise<SplitLine[]>
+listPlateAppearances(beforeDate?: string): Promise<DatedSplitInput[]>
 ```
 
 `FixtureRepository` calls `verifyFixtures` once, in its constructor, then serves the loaded `fixtures/sample.json` on later reads. Its data version is the dataset's `dataVersion`. The default web `DATA_MODE=fixtures` path does not use that sample. It calls `buildDeskCard()`, the same function `pnpm seed:fixtures` inserts, and serves it from `DeskMemoryRepository`. `PostgresRepository` runs the same methods with Drizzle against one shared pool. Its data version is `max(games.official_date)`. `createRepository` selects the adapter from `DATA_MODE`. An unset or empty value means the desk card. `listPersonAppearances(personIds, throughDate?)` drops games after `throughDate`.
@@ -63,7 +64,7 @@ fitPriorWeight(rows: readonly CountPair[]): number
 shrink(sample: CountPair, mean: number, priorWeight: number): ShrinkEstimate
 ```
 
-`fitPriorWeight` is Kleinman's method of moments on the per-player `(pa, onBase)` rows. A non-positive intraclass correlation returns 100. A weight below 20 or above 100 is clamped. `ShrinkEstimate` is `{ estimate, pa, onBase, mean, priorWeight }`.
+`fitPriorWeight` is Kleinman's method of moments on the per-player `(pa, onBase)` rows. A non-positive intraclass correlation returns 100. A weight below 20 or above 100 is clamped. `ShrinkEstimate` is `{ estimate, pa, onBase, mean, priorWeight }`. When `pa + priorWeight` is 0, `estimate` is `mean`.
 
 ```ts
 generateSeason(seed: number): SyntheticPa[]

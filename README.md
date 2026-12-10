@@ -82,7 +82,7 @@ Accuracy on that window is 0.667, n = 3. The same bytes are `results/scorecard-p
 | Shrunk hitter rate | 0.672767 | 0.239945 |
 | League-mean baseline | 0.674849 | 0.240866 |
 
-The availability scorecard on that same synthetic season is 0.500 on n = 6.
+The log loss and Brier scores above are the 144 plate appearances `generateSeason` writes for 2025. The availability scorecard in the same file is `syntheticScorecard()`, a separate three-game toy. The dates are 2023-06-15, 2024-06-15, and 2025-06-15. Each date has one Down miss, one Down hit, and one Available arm. That toy is 0.500 on n = 6. It does not score the generated plate appearances.
 
 `/matchup?date=2024-06-18&gamePk=618` is the reliever-by-hitter grid. A cell with no plate appearances against that hand says no data.
 

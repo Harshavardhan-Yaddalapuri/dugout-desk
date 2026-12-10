@@ -64,7 +64,8 @@ export function fitPriorWeight(rows: readonly CountPair[]): number {
 }
 
 export function shrink(sample: CountPair, mean: number, priorWeight: number): ShrinkEstimate {
-  const estimate = (sample.onBase + priorWeight * mean) / (sample.pa + priorWeight);
+  const weight = sample.pa + priorWeight;
+  const estimate = weight === 0 ? mean : (sample.onBase + priorWeight * mean) / weight;
   return {
     estimate,
     pa: sample.pa,

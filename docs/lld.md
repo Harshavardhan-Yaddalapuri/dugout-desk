@@ -30,6 +30,7 @@ listRosterStints(teamId: number, onDate: string): Promise<RosterStint[]>
 listPitches(appearanceId: number): Promise<Pitch[]>
 listSplits(query: SplitQuery): Promise<SplitLine[]>
 listPlateAppearances(beforeDate?: string): Promise<DatedSplitInput[]>
+listConstraints(onDate: string): Promise<PitcherConstraint[]>
 ```
 
 `FixtureRepository` calls `verifyFixtures` once, in its constructor, then serves the loaded `fixtures/sample.json` on later reads. Its data version is the dataset's `dataVersion`. The default web `DATA_MODE=fixtures` path does not use that sample. It calls `buildDeskCard()`, the same function `pnpm seed:fixtures` inserts, and serves it from `DeskMemoryRepository`. `PostgresRepository` runs the same methods with Drizzle against one shared pool. Its data version is `max(games.official_date)`. `createRepository` selects the adapter from `DATA_MODE`. An unset or empty value means the desk card. `listPersonAppearances(personIds, throughDate?)` drops games after `throughDate`.
@@ -86,7 +87,12 @@ primaryPitchType(pitches): string | null
 outingVelocity(pitches, primary: string): number | null
 stuffTrend(outings: readonly number[], baseline: number | null): StuffTrend
 stuffLine(outings: readonly StuffOuting[], asOf: { date: string; season: number }): string
+withConstraints(availability, constraints, appearances, asOf): Availability
+constraintLabel(row: PitcherConstraint): string
+parseConstraints(body: unknown): PitcherConstraint[]
 ```
+
+`withConstraints` returns the same object when no active row binds. Otherwise it raises the state to Limited or Down and puts the constraint label first in `reasons`. `boardRows` passes only the rows for that `personId`.
 
 `StuffTrend` is `{ velocities, delta, read }`. `stuffTrend` uses the last five velocities. `delta` is null and `read` is `not enough outings` when fewer than two velocities were passed or `baseline` is null. `stuffLine` drops an outing on or after `asOf.date`, picks the primary type from the pitches that remain, and passes that season's mean outing velocity as the baseline.
 

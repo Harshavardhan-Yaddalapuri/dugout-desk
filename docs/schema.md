@@ -120,6 +120,24 @@ Lookups are by primary key. No secondary index.
 
 Primary key `(appearance_id, pitch_number)`. The leading column serves "pitches in this appearance", which is the query `listPitches` runs for the stuff line. `velocity`, `pitch_type`, `spin_rate`, and `zone` are nullable. A missing `startSpeed` stays null and is not written as 0. Ingest fills the row from a live feed that is already cached or committed as a fixture. Phase 1 GraphQL does not expose it. No later migration adds these columns. They have been on `pitches` since `0001_init`.
 
+## pitcher_constraints
+
+Added in `0011_pitcher_constraints`. One row per stored override. `pnpm constraints:load <file>` upserts on `id`. There is no public write.
+
+| Column | Type | Key |
+| --- | --- | --- |
+| id | uuid | primary key |
+| person_id | integer | not null, references people |
+| kind | text | not null. `pitch_cap`, `no_back_to_back`, or `max_appearances_in_days` |
+| value | integer | null |
+| window_days | integer | null |
+| starts_on | date | not null |
+| ends_on | date | null, and null or on/after starts_on |
+| reason | text | not null |
+| source | text | not null |
+
+`pitcher_constraints_active_idx` on `(starts_on, ends_on)` serves the board query: rows whose `starts_on` is on or before the date and whose `ends_on` is null or on or after the date.
+
 ## ingest_runs
 
 Added in `0003_ingest_runs`. One row per successful backfill or refresh.

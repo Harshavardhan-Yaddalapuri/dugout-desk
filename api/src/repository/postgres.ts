@@ -20,6 +20,7 @@ import {
   type SplitQuery,
 } from "../domain/plate.js";
 import type { Appearance, Game, Hand, Person, Pitch, RosterStint, Team } from "../domain/types.js";
+import type { ConstraintKind, PitcherConstraint } from "../rules/constraint.js";
 import type { AppearanceLog, IngestStamp, StatsRepository } from "./stats.js";
 
 export class PostgresRepository implements StatsRepository {
@@ -275,6 +276,38 @@ export class PostgresRepository implements StatsRepository {
         query,
       );
     });
+  }
+
+  async listConstraints(onDate: string): Promise<PitcherConstraint[]> {
+    const result = await this.pool.query<{
+      id: string;
+      person_id: number;
+      kind: ConstraintKind;
+      value: number | null;
+      window_days: number | null;
+      starts_on: string;
+      ends_on: string | null;
+      reason: string;
+      source: string;
+    }>(
+      `SELECT id, person_id, kind, value, window_days,
+              starts_on::text, ends_on::text, reason, source
+       FROM pitcher_constraints
+       WHERE starts_on <= $1::date AND (ends_on IS NULL OR ends_on >= $1::date)
+       ORDER BY person_id, starts_on, id`,
+      [onDate],
+    );
+    return result.rows.map((row) => ({
+      id: row.id,
+      personId: row.person_id,
+      kind: row.kind,
+      value: row.value,
+      windowDays: row.window_days,
+      startsOn: row.starts_on,
+      endsOn: row.ends_on,
+      reason: row.reason,
+      source: row.source,
+    }));
   }
 
   async listPitches(appearanceId: number): Promise<Pitch[]> {

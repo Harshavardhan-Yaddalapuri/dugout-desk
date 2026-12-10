@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-10 D36
+
+- A stored pitcher constraint can make one arm stricter. It cannot make anyone more available.
+- `pnpm constraints:load <file>` upserts `fixtures/constraints.json`. The reason shows on the board when the row binds.
+
 ## 2026-12-10 D35
 
 - `/board` shows each reliever's fastball velocity over the last five outings, the delta against his season baseline, and a one-line read.

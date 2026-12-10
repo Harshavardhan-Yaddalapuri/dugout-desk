@@ -108,6 +108,7 @@ export function BoardTable({
             Stuff{" "}
             {openRow ? (stuff[openRow.personId] ?? "not enough outings") : "not enough outings"}
           </p>
+          <p>{openRow?.reasons.join("; ") || "No limiting rule."}</p>
           <ul>
             {openHits.map((hit) => (
               <li key={hit.id}>

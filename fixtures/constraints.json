@@ -1,0 +1,13 @@
+[
+  {
+    "id": "11111111-1111-4111-8111-111111111111",
+    "personId": 42,
+    "kind": "pitch_cap",
+    "value": 25,
+    "windowDays": 1,
+    "startsOn": "2024-06-01",
+    "endsOn": null,
+    "reason": "rehab",
+    "source": "synthetic"
+  }
+]

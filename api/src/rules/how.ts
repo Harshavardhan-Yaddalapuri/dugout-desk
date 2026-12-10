@@ -18,6 +18,8 @@ export function howText(rules: Rules): string {
     "Stuff is the mean fastball velocity of the last five outings before the date, set against that season's baseline.",
     "The primary fastball is the most-thrown of FF, SI, and FC before the date. If he throws none, it is his most-thrown type.",
     "Not enough outings means fewer than two velocity outings, or no season baseline. A missing speed stays out of the mean.",
+    "A pitch cap is an override stored as data. It keeps the arm Limited, or Down when the pitches in its window already reach the cap.",
+    "A constraint can only make a verdict stricter. It never clears an arm the generic rules hold.",
     "Shrinkage pulls a platoon on-base rate toward the league mean. Prior weight is the plate appearances in that pull.",
     "Log loss scores a predicted on-base probability. Calibration compares the average prediction in a bin with the share that reached base.",
     "The matchup grid lists each reliever with an availability chip and each hitter. A cell shows the shrunk estimate, the PA count, and PA confidence.",

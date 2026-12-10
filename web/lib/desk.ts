@@ -57,6 +57,11 @@ export async function loadBoardPitchers(asOf: string): Promise<{
   return { pitchers, stamp: await repo.latestIngest() };
 }
 
+export async function loadConstraints(date: string) {
+  const repo = createRepository();
+  return repo.listConstraints(date);
+}
+
 export async function loadStuffLines(
   date: string,
   pitchers: readonly BoardPitcher[],
@@ -104,10 +109,12 @@ export async function loadWhatChanged(
     repo.listRosterStints(CLUB_TEAM_ID, today),
     repo.listRosterStints(CLUB_TEAM_ID, previousDate),
   ]);
+  const constraints = await repo.listConstraints(previousDate);
   const previousRows = boardRows(
     pitchers,
     resolveAsOf(previousDate, CLUB_TEAM_ID, header),
     defaultRules,
+    { constraints },
   );
   const names = new Map<number, string>();
   for (const stint of [...todayStints, ...previousStints]) {

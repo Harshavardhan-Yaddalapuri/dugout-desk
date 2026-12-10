@@ -28,6 +28,8 @@ These words are the product's, not MLB's. The cutoffs are in `api/src/rules/defa
 | Report | A note that a board cell looks wrong. It stores the cell path, the value that was shown, and the time. |
 | Shrinkage | A platoon on-base rate pulled toward the league mean. The pull is stronger when the plate appearance count is small. |
 | Stuff | Mean velocity of the pitcher's primary fastball in an outing. The board shows the last five outings against the season baseline. |
+| Pitch cap | A stored override that limits one arm. Under the cap the arm is Limited. At the cap the arm is Down. |
+| Constraint | A per-pitcher override. It can only make the verdict stricter. |
 | Prior weight | The plate appearances of league-average performance mixed into a shrunk rate. It is fit per handedness pairing and kept between 20 and 100. |
 | Log loss | The average penalty for a predicted on-base probability. A lower number is closer to the outcome. |
 | Calibration | Ten bins of predicted probability. Each bin reports the average prediction, the share that reached base, and the count. |

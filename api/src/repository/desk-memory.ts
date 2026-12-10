@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import {
   type DatedSplitInput,
   listSplitLines,
@@ -5,6 +7,8 @@ import {
   type SplitQuery,
 } from "../domain/plate.js";
 import type { Appearance, Game, Person, Pitch, RosterStint, Team } from "../domain/types.js";
+import { repoRoot } from "../paths.js";
+import { isActive, type PitcherConstraint, parseConstraints } from "../rules/constraint.js";
 import type { DeskCard } from "../seed/desk.js";
 import type { AppearanceLog, IngestStamp, StatsRepository } from "./stats.js";
 
@@ -137,6 +141,12 @@ export class DeskMemoryRepository implements StatsRepository {
       ];
     });
     return listSplitLines(rows, query);
+  }
+
+  async listConstraints(onDate: string): Promise<PitcherConstraint[]> {
+    const file = path.join(repoRoot(), "fixtures/constraints.json");
+    const rows = parseConstraints(JSON.parse(readFileSync(file, "utf8")));
+    return rows.filter((row) => isActive(row, onDate));
   }
 
   async listPitches(appearanceId: number): Promise<Pitch[]> {

@@ -118,6 +118,12 @@ The primary type is the most-thrown of FF, SI, and FC among pitches dated before
 
 `/board` shows that line on the row, on the mobile card, and at the top of the trace drawer. The desk card has no pitch rows, so every arm on 2024-06-18 reads "not enough outings". The known outing is person 10 in `fixtures/ingest/feed-1001.json`: fastballs at 95.4 and 96.2, mean 95.8, and a slider with a null speed.
 
+## Constraints
+
+`pitcher_constraints` stores overrides that can only make a verdict stricter. A public tool should not clear an arm the generic rules already hold. `pnpm constraints:load <file>` upserts on `id`. Running it twice does not add a second row. There is no public write and no admin page. The committed file is `fixtures/constraints.json`, and its person id is 42, who is not on the 2024-06-18 desk, so that card does not change.
+
+A row is active when `starts_on` is on or before the date and `ends_on` is null or on or after the date. A pitch cap keeps the arm Limited, and Down when the known pitches in its window already reach the cap. A null pitch count is not treated as 0. No back-to-back is Down only when the arm appeared yesterday. Max appearances in a window is Down only when that count is already met. The bound text is the first reason, for example `pitch cap 25 (rehab, from 2024-06-01)`, and the trace drawer shows the same reasons.
+
 ## What changed
 
 `/board` compares the card with the club's previous game date. Off days and postponed or cancelled games are skipped, so 2024-06-18 compares with 2024-06-17. Three buckets. More available means the state improved, and the reason is the rule that no longer applies. Less available means the state worsened, and the reason is the new rule. Roster changes are arms added to or removed from the active roster between those dates, with the status description. A rest that expires and makes the arm more available is the first bucket. A starter who falls off the board because the last start is no longer short rest, and who is still on the active roster, is not a roster change.

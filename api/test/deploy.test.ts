@@ -32,7 +32,10 @@ describe("deploy scripts", () => {
     expect(up.output).toContain("VERCEL_TOKEN");
     expect(up.output).toContain("NEON_API_KEY");
     expect(down.output).toContain("VERCEL_TOKEN");
-    const leaked = { ...process.env, VERCEL_TOKEN: "vercel-token-should-not-leak" };
+    const leaked: NodeJS.ProcessEnv = {
+      ...process.env,
+      VERCEL_TOKEN: "vercel-token-should-not-leak",
+    };
     delete leaked.NEON_API_KEY;
     const partial = run("up.sh", leaked);
     expect(partial.status).not.toBe(0);

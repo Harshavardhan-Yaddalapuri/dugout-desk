@@ -1,6 +1,6 @@
 # Schema
 
-Describes `db/migrations/0001_init.up.sql` through `0010_plate_appearances.up.sql`. `0004_integrity.up.sql` is unchanged. Nothing generates this file. Those SQL files are the source of truth for CHECK constraints and foreign keys. `api/src/db/schema.ts` maps the columns the query code uses, including `ingest_runs` and `roster_snapshots`. The writer still inserts `ingest_runs` with SQL. Each `down.sql` reverses its own `up.sql`. `0001`, `0002`, and `0003` were not edited for the p1.1 checks. `0002` added roster status columns. `0004` adds non-negative checks, the roster overlap exclusion, and `roster_snapshots`. `schema_migrations` is the runner's bookkeeping table and is not part of the model.
+Describes `db/migrations/0001_init.up.sql` through `0013_alerts.up.sql`. `0004_integrity.up.sql` is unchanged. Nothing generates this file. Those SQL files are the source of truth for CHECK constraints and foreign keys. `api/src/db/schema.ts` maps the columns the query code uses, including `ingest_runs` and `roster_snapshots`. The writer still inserts `ingest_runs` with SQL. Each `down.sql` reverses its own `up.sql`. `0001`, `0002`, and `0003` were not edited for the p1.1 checks. `0002` added roster status columns. `0004` adds non-negative checks, the roster overlap exclusion, and `roster_snapshots`. `schema_migrations` is the runner's bookkeeping table and is not part of the model.
 
 `games.season` is checked to 2023 through 2025. That is the product window. Person ids and team ids are the feed's ids. An appearance is unique per `(game_pk, person_id)`.
 
@@ -140,7 +140,7 @@ Added in `0011_pitcher_constraints`. One row per stored override. `pnpm constrai
 
 ## ingest_runs
 
-Added in `0003_ingest_runs`. One row per successful backfill or refresh.
+Added in `0003_ingest_runs`. `0012_ingest_runs` adds the nightly columns. One row per backfill, refresh, or nightly run. A running row has a null `finished_at`.
 
 | Column | Type | Key |
 | --- | --- | --- |
@@ -148,10 +148,30 @@ Added in `0003_ingest_runs`. One row per successful backfill or refresh.
 | kind | text | not null. `backfill` or `refresh` |
 | from_date | date | null |
 | to_date | date | null |
-| finished_at | timestamptz | not null. The freshness timestamp |
-| ok | boolean | not null |
+| finished_at | timestamptz | null while the run is still going. The freshness timestamp when `status` is `ok` |
+| ok | boolean | not null. True only for `status` `ok`. Kept so the 0003 insert still applies |
+| source | text | null. Nightly writes `schedule` |
+| started_at | timestamptz | null on rows written before 0012 |
+| status | text | not null, default `ok`. `ok`, `failed`, or `running` |
+| rows | integer | null. Nightly stores how many dates the refresh ingested |
+| error_class | text | null. The error name only. No response body |
 
-There is no secondary index. The freshness check reads `max(finished_at)`. `ingestRuns` in `api/src/db/schema.ts` is the Drizzle model. `PostgresWriter.recordRun` inserts the row with SQL.
+`ingest_runs_finished_idx` on `finished_at` descending serves the latest run, which the banner reads to see if that run failed. `ingest_runs_ok_finished_idx` is the same order with `WHERE status = 'ok'`, which is the last successful refresh. `PostgresWriter.recordRun` still inserts with SQL and leaves `status` at the default.
+
+## alerts
+
+Added in `0013_alerts`. One row per time a rule starts firing. Resolving updates that row. A second evaluation while it is still firing does not insert another row.
+
+| Column | Type | Key |
+| --- | --- | --- |
+| id | uuid | primary key |
+| rule | text | not null. `refresh_failed` is the nightly rule |
+| state | text | not null. `firing` or `resolved` |
+| fired_at | timestamptz | not null |
+| resolved_at | timestamptz | null while firing |
+| detail | text | not null. No request body and no payload |
+
+`alerts_one_firing_idx` is unique on `rule` where `state` is `firing`, so two open rows for one rule cannot exist. `alerts_open_fired_idx` on `fired_at` descending where `state` is `firing` serves the open-alert list.
 
 `roster_stints` also has `roster_stints_no_overlap`, a `gist` exclusion on `person_id`, `roster_type`, and `daterange(from_date, COALESCE(to_date, 'infinity'::date), '[]')`, from `0004_integrity`. `appearances.pitches`, `batters_faced`, `runs`, and `earned_runs` must be null or at least 0. The same is true of `pitches.spin_rate`, `zone`, `balls`, and `strikes`.
 

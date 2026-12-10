@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-10 p7
+
+- A failed alert post stays queued when the rule resolves. Each transition is its own delivery, claimed before it is posted, so two overlapping checks send a firing once. The ops ticker skips a tick while the previous one is running.
+- `server_error` counts stored server errors only. Client beacons are source `client`.
+- The in-memory latency buffer keeps bucket counts. `/ops` prints `no-data` when an SLO has no sample. Email redaction covers `local@host` after zero-width characters are removed. `error_class` is letters, digits, and underscores, or `Error`.
+- When `SITE_ORIGIN` is unset, `Origin` matches the `Host` header on http or https. A report `note` keeps digits and drops email addresses.
+
 ## 2026-12-10 p6.2
 
 - Route templates come from one list of the app routes. Anything else is stored as `other`.

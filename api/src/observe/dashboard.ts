@@ -1,6 +1,7 @@
 import type { AlertSignal } from "../alerts/evaluate.js";
 import type { AlertRow } from "../alerts/sink.js";
 import type { IngestRunRow } from "../refresh/store.js";
+import { sloStateLabel } from "./slo.js";
 import type { ErrorRow, MetricRow } from "./stores.js";
 
 export type IngestSummary = {
@@ -69,9 +70,7 @@ export function renderOps(input: {
     )
     .join("");
   const slos = input.signals
-    .map(
-      (row) => `<tr>${cell(row.rule)}${cell(row.firing ? "firing" : "ok")}${cell(row.detail)}</tr>`,
-    )
+    .map((row) => `<tr>${cell(row.rule)}${cell(sloStateLabel(row))}${cell(row.detail)}</tr>`)
     .join("");
   const alerts = input.alerts
     .filter((row) => row.state === "firing")

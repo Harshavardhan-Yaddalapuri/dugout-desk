@@ -1,6 +1,6 @@
 import type { Clock } from "../clock.js";
 import type { MetricRow, MetricsStore } from "./stores.js";
-import { nearestRank, routeTemplate } from "./text.js";
+import { routeTemplate } from "./text.js";
 
 export type Sample = {
   route: string;
@@ -9,16 +9,12 @@ export type Sample = {
   at: number;
 };
 
-type Point = {
-  ms: number;
-  error: boolean;
-  at: number;
-};
-
 type Series = {
   route: string;
   bucket: string;
-  points: Point[];
+  counts: number[];
+  errorCount: number;
+  total: number;
 };
 
 const SLOT = Symbol.for("dugout.metrics.samples");
@@ -114,21 +110,44 @@ export function recordSample(sample: Sample): void {
   const bucketMs = Math.floor(sample.at / MINUTE) * MINUTE;
   const bucket = new Date(bucketMs).toISOString();
   const key = `${bucket}|${route}`;
-  const series = seriesMap().get(key) ?? { route, bucket, points: [] };
-  series.points.push({ ms: sample.ms, error: sample.error, at: sample.at });
+  const edges = latencyBucketEdges();
+  const series = seriesMap().get(key) ?? {
+    route,
+    bucket,
+    counts: edges.map(() => 0),
+    errorCount: 0,
+    total: 0,
+  };
+  const index = edges.findIndex((edge) => sample.ms <= edge);
+  const slot = index === -1 ? edges.length - 1 : index;
+  series.counts[slot] = (series.counts[slot] ?? 0) + 1;
+  series.total += 1;
+  if (sample.error) {
+    series.errorCount += 1;
+  }
   seriesMap().set(key, series);
 }
 
 export function samplesSince(atMs: number, route?: string): Sample[] {
   const found: Sample[] = [];
+  const edges = latencyBucketEdges();
   for (const series of seriesMap().values()) {
     if (route !== undefined && series.route !== route) {
       continue;
     }
-    for (const point of series.points) {
-      if (point.at >= atMs) {
-        found.push({ route: series.route, ms: point.ms, error: point.error, at: point.at });
+    const bucketMs = Date.parse(series.bucket);
+    if (bucketMs + MINUTE <= atMs) {
+      continue;
+    }
+    for (let index = 0; index < series.counts.length; index += 1) {
+      if ((series.counts[index] ?? 0) === 0) {
+        continue;
       }
+      const edge = edges[index];
+      if (edge === undefined) {
+        continue;
+      }
+      found.push({ route: series.route, ms: edge, error: false, at: bucketMs });
     }
   }
   return found;
@@ -141,27 +160,26 @@ export function resetSamples(): void {
 export async function flushMetrics(store: MetricsStore, clock: Clock): Promise<void> {
   const now = clock.now().getTime();
   for (const series of seriesMap().values()) {
-    const durations = series.points.map((point) => point.ms);
+    if (series.total === 0) {
+      continue;
+    }
     const row: MetricRow = {
       bucket: series.bucket,
       route: series.route,
-      count: series.points.length,
-      errorCount: series.points.filter((point) => point.error).length,
-      p50: nearestRank(durations, 50),
-      p95: nearestRank(durations, 95),
-      p99: nearestRank(durations, 99),
-      histogram: histogramCounts(durations),
+      count: series.total,
+      errorCount: series.errorCount,
+      p50: histogramNearestRank(series.counts, 50),
+      p95: histogramNearestRank(series.counts, 95),
+      p99: histogramNearestRank(series.counts, 99),
+      histogram: [...series.counts],
     };
     await store.upsert(row);
   }
-  const current = Math.floor(now / MINUTE) * MINUTE;
+  const current = new Date(Math.floor(now / MINUTE) * MINUTE).toISOString();
   for (const [key, series] of seriesMap()) {
-    const kept = series.points.filter((point) => point.at >= current);
-    if (kept.length === 0) {
+    if (series.bucket < current) {
       seriesMap().delete(key);
-      continue;
     }
-    series.points = kept;
   }
   await store.prune(new Date(now - WEEK).toISOString());
 }

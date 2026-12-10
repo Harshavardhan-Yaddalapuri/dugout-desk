@@ -12,25 +12,14 @@ export async function commitAlerts(
   if (!url) {
     return;
   }
-  const jobs = new Map<string, AlertTransition>();
-  for (const pending of await alerts.pendingWebhooks()) {
-    jobs.set(`${pending.rule}|${pending.state}`, {
-      rule: pending.rule,
-      state: pending.state,
-      at: pending.at,
-      detail: pending.detail,
-    });
-  }
-  for (const transition of transitions) {
-    jobs.set(`${transition.rule}|${transition.state}`, transition);
-  }
-  for (const job of jobs.values()) {
+  const jobs = await alerts.claimWebhooks(crypto.randomUUID());
+  for (const job of jobs) {
     try {
-      await postAlerts(url, [job]);
-      await alerts.recordWebhook(job.rule, job.state, true);
+      await postAlerts(url, [{ rule: job.rule, state: job.state, at: job.at, detail: job.detail }]);
+      await alerts.recordWebhook(job.id, true);
     } catch {
       logWebhookFailure(job.rule, job.state);
-      await alerts.recordWebhook(job.rule, job.state, false);
+      await alerts.recordWebhook(job.id, false);
     }
   }
 }

@@ -1,4 +1,5 @@
 import { createHash, timingSafeEqual } from "node:crypto";
+import { redactAddresses } from "../observe/text.js";
 
 export type ReportRow = {
   id: string;
@@ -75,20 +76,33 @@ export type ReportBodyResult =
   | { ok: true; body: unknown }
   | { ok: false; status: number; error: string };
 
-export function siteOrigin(
+export function originAllowed(
+  origin: string,
   request: { url: string; headers: Headers },
   env: NodeJS.ProcessEnv = process.env,
-): string {
+): boolean {
   const configured = env.SITE_ORIGIN?.trim();
   if (configured) {
-    return configured;
+    return origin === configured;
   }
-  const host = request.headers.get("host")?.trim();
+  let host = request.headers.get("host")?.trim() ?? "";
   if (!host) {
-    return new URL(request.url).origin;
+    try {
+      host = new URL(request.url).host;
+    } catch {
+      return false;
+    }
   }
-  const proto = new URL(request.url).protocol.replace(":", "");
-  return `${proto}://${host}`;
+  let parsed: URL;
+  try {
+    parsed = new URL(origin);
+  } catch {
+    return false;
+  }
+  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+    return false;
+  }
+  return parsed.host === host;
 }
 
 function isJsonContentType(value: string): boolean {
@@ -106,7 +120,7 @@ export async function readReportBody(request: {
     return { ok: false, status: 415, error: "content type" };
   }
   const origin = request.headers.get("origin");
-  if (origin && origin !== siteOrigin(request)) {
+  if (origin && !originAllowed(origin, request)) {
     return { ok: false, status: 403, error: "origin" };
   }
   const declared = request.headers.get("content-length");
@@ -205,7 +219,7 @@ function parseBody(
   if (record.note.length > NOTE_MAX) {
     return { ok: false, error: "note is too long" };
   }
-  return { ok: true, cellPath: record.cellPath, note: record.note };
+  return { ok: true, cellPath: record.cellPath, note: redactAddresses(record.note) };
 }
 
 function cellPathShape(value: string): boolean {

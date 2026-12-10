@@ -42,7 +42,7 @@ describe("postgres error capture", () => {
       at: "2024-06-18T12:00:00.000Z",
       release: "dev",
     });
-    expect(row.errorClass).toBe("pg 42P01");
+    expect(row.errorClass).toBe("pg_42P01");
     expect(row.message).toBe("");
     expect(JSON.stringify(row)).not.toContain("SELECT");
     expect(JSON.stringify(row)).not.toContain("p6_probe");

@@ -37,7 +37,7 @@ export async function evaluateOps(input: {
       nowMs: now.getTime(),
       runningStartedAt: running?.startedAt ?? null,
     }),
-    errorSignal(recent.length),
+    errorSignal(recent.filter((row) => row.source !== "client").length),
   ];
   const transitions = evaluateAlerts(now.toISOString(), signals, await input.alerts.openRules());
   await commitAlerts(input.alerts, transitions);

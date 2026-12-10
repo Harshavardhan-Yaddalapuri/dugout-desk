@@ -1,11 +1,21 @@
 import { ROUTE_TEMPLATES } from "./routes.js";
 
-const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
+const ZERO_WIDTH = /\u180E|\u200B|\u200C|\u200D|\u2060|\uFEFF/g;
+const LOCAL_HOST = /[^\s@<>]+@[^\s@<>]+/g;
+const ERROR_CLASS = /^[A-Za-z0-9_]{1,64}$/;
 
 export { ROUTE_TEMPLATES };
 
+export function redactAddresses(value: string): string {
+  return value.replace(ZERO_WIDTH, "").replace(LOCAL_HOST, "[redacted]");
+}
+
 export function scrubMessage(message: string): string {
-  return message.replace(EMAIL, "[redacted]").replace(/\d+/g, "#").slice(0, 200);
+  return redactAddresses(message).replace(/\d+/g, "#").slice(0, 200);
+}
+
+export function sanitizeErrorClass(value: string): string {
+  return ERROR_CLASS.test(value) ? value : "Error";
 }
 
 export function releaseId(env: NodeJS.ProcessEnv = process.env): string {

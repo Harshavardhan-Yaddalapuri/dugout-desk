@@ -13,6 +13,7 @@ export {
   SLO_FRESHNESS,
   SLO_LATENCY,
   SLO_STALLED,
+  sloStateLabel,
   stalledSignal,
 } from "./slo.js";
 export { captureError } from "./stores.js";

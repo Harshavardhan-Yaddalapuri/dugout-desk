@@ -17,9 +17,9 @@ import {
   loadStuffLines,
   loadWhatChanged,
 } from "../../lib/desk";
+import { BeaconOnMount } from "../beacon";
 import styles from "../board.module.css";
 import { BoardTable } from "../board-table";
-import { BeaconOnMount } from "../beacon";
 
 export const dynamic = "force-dynamic";
 

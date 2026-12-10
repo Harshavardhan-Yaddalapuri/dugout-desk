@@ -30,6 +30,7 @@ These words are the product's, not MLB's. The cutoffs are in `api/src/rules/defa
 | Stuff | Mean velocity of the pitcher's primary fastball in an outing. The board shows the last five outings against the season baseline. |
 | Pitch cap | A stored override that limits one arm. Under the cap the arm is Limited. At the cap the arm is Down. |
 | Constraint | A per-pitcher override. It can only make the verdict stricter. |
+| Usage cost | The next three days if this arm pitches tonight, and how the bullpen counts change. |
 | Prior weight | The plate appearances of league-average performance mixed into a shrunk rate. It is fit per handedness pairing and kept between 20 and 100. |
 | Log loss | The average penalty for a predicted on-base probability. A lower number is closer to the outcome. |
 | Calibration | Ten bins of predicted probability. Each bin reports the average prediction, the share that reached base, and the count. |

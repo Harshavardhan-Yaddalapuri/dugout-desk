@@ -10,11 +10,13 @@ export function BoardTable({
   traces,
   date,
   stuff,
+  gamePk,
 }: {
   rows: BoardRow[];
   traces: Record<string, TraceHit[]>;
   date: string;
   stuff: Record<number, string>;
+  gamePk: number | null;
 }) {
   const [openKey, setOpenKey] = useState<string | null>(null);
   const openHits = openKey ? (traces[openKey] ?? []) : [];
@@ -25,7 +27,9 @@ export function BoardTable({
       <ul className={styles.cards}>
         {rows.map((row) => (
           <li key={row.personId} className={styles.card} data-card={row.personId}>
-            <p className={styles.cardName}>{row.name}</p>
+            <p className={styles.cardName}>
+              {row.name} <CostLink row={row} date={date} gamePk={gamePk} />
+            </p>
             <span className={styles.chip}>{row.state}</span>
             <p>{row.reasons.join("; ") || "No limiting rule."}</p>
             <p>Pitches 3d {windowText(row.pitches3d, row.appearanceIds.pitches3d.length, 3)}</p>
@@ -49,7 +53,9 @@ export function BoardTable({
         <tbody>
           {rows.map((row) => (
             <tr key={row.personId} data-person={row.personId}>
-              <td>{row.name}</td>
+              <td>
+                {row.name} <CostLink row={row} date={date} gamePk={gamePk} />
+              </td>
               <td>{row.state}</td>
               <Cell
                 label={row.daysRest === null ? "none" : String(row.daysRest)}
@@ -146,6 +152,14 @@ export function BoardTable({
       ) : null}
     </>
   );
+}
+
+function CostLink({ row, date, gamePk }: { row: BoardRow; date: string; gamePk: number | null }) {
+  if (row.state === "Down" || gamePk === null) {
+    return null;
+  }
+  const href = `/cost?date=${date}&gamePk=${gamePk}&pitcher=${row.personId}&pitches=15`;
+  return <a href={href}>cost</a>;
 }
 
 function CardActions({

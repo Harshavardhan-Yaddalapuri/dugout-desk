@@ -94,6 +94,24 @@ parseConstraints(body: unknown): PitcherConstraint[]
 
 `withConstraints` returns the same object when no active row binds. Otherwise it raises the state to Limited or Down and puts the constraint label first in `reasons`. `boardRows` passes only the rows for that `personId`.
 
+```ts
+projectUsage(state: UsageState, proposal: { personId, pitches, date }, days = 3): UsageDay[]
+parseCostQuery(input): { ok: true, date, gamePk, pitcher, pitches } | { ok: false, message }
+rejectProposal(rows, personId): string | null
+```
+
+`GET /cost?date=&gamePk=&pitcher=&pitches=` returns 200 with the next three days, or 400 when the query is not a date, the game is not that date, pitches is outside 1 to 120, the pitcher is not on the board, or the pitcher is Down.
+
+```mermaid
+sequenceDiagram
+  participant page as /cost
+  participant repo as StatsRepository
+  participant project as projectUsage
+  page->>repo: roster, games, constraints for the date
+  page->>project: board plus one hypothetical appearance
+  project-->>page: three days, counts with and without, changed arms
+```
+
 `StuffTrend` is `{ velocities, delta, read }`. `stuffTrend` uses the last five velocities. `delta` is null and `read` is `not enough outings` when fewer than two velocities were passed or `baseline` is null. `stuffLine` drops an outing on or after `asOf.date`, picks the primary type from the pitches that remain, and passes that season's mean outing velocity as the baseline.
 
 ```mermaid

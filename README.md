@@ -41,7 +41,7 @@ pnpm db:size
 
 `pnpm refresh` re-ingests the date you pass and the day before, when that day is inside the window. With no `--date`, it uses the latest schedule date in `fixtures/ingest`.
 
-`.github/workflows/refresh.yml` runs only when someone starts it by hand (`workflow_dispatch`). It does not pass `--live`, so a GitHub runner with an empty cache does not call the MLB API.
+`.github/workflows/refresh.yml` runs `pnpm refresh:nightly` and does not pass `--live`. The job is skipped until the repository variable `DUGOUT_DEPLOYED` is `true`.
 
 `results/backfill-manifest.json` holds the row counts for the fixture date. `results/db-size.json` holds the 2023-2025 size estimate.
 
@@ -104,6 +104,17 @@ Postgres uses the same card after a seed:
 pnpm seed:fixtures
 DATA_MODE=postgres DATABASE_URL=postgresql://dugout:dugout@127.0.0.1:5432/dugout pnpm --filter @dugout-desk/web dev
 ```
+
+## Deploy
+
+The host is Vercel Hobby and a Neon free Postgres database. `LIVE_POLL` is unset. The 30 second ticker does not stay up on Vercel. A GitHub Actions cron runs `pnpm alerts:check` every 5 minutes once `DUGOUT_DEPLOYED` is `true`.
+
+```bash
+VERCEL_TOKEN=... NEON_API_KEY=... bash scripts/deploy/up.sh
+VERCEL_TOKEN=... NEON_API_KEY=... bash scripts/deploy/down.sh
+```
+
+Optional: `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`, `NEON_PROJECT_NAME`. The admin token is written to `.deploy/admin-token` and is not printed. Without the two tokens the scripts exit and change nothing. `pnpm deploy:local-rehearsal` drops and recreates a local database, seeds the fixture desk (8.8 MB, 9,239,575 bytes), and smokes the same routes.
 
 ## Where to read next
 

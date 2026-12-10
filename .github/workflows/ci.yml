@@ -38,3 +38,5 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @dugout-desk/web exec playwright install --with-deps chromium
       - run: bash scripts/verify-offline.sh
+      - run: pnpm deploy:local-rehearsal
+      - run: pnpm deploy:local-rehearsal

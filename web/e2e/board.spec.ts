@@ -175,7 +175,7 @@ test("three hundred board reads stay within the pool", async ({ request }) => {
     }
   }
   expect(non200).toBe(0);
-  expect(maxSeen).toBeLessThanOrEqual(4);
+  expect(maxSeen).toBeLessThanOrEqual(3);
   expect(sent).toBe(993);
   console.log(`soak requests=${sent} non200=${non200} maxConnections=${maxSeen}`);
   await client.end();

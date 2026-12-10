@@ -4,6 +4,8 @@ import { Footer } from "./footer";
 import "./globals.css";
 import { readNotice } from "../lib/files";
 
+export const runtime = "nodejs";
+
 export const metadata = {
   title: "dugout-desk",
   description: "Pre-game bullpen board",

@@ -19,6 +19,7 @@
     "refresh": "pnpm --filter @dugout-desk/api exec tsx src/cli/refresh.ts",
     "refresh:nightly": "pnpm --filter @dugout-desk/api exec tsx src/cli/refresh-nightly.ts",
     "alerts:check": "pnpm --filter @dugout-desk/api exec tsx src/cli/alerts-check.ts",
+    "deploy:local-rehearsal": "bash scripts/deploy/rehearse.sh",
     "db:size": "pnpm --filter @dugout-desk/api exec tsx src/cli/db-size.ts",
     "fixtures:check": "pnpm --filter @dugout-desk/api fixtures:check",
     "fixtures:record": "pnpm --filter @dugout-desk/api fixtures:record",

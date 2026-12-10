@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-10 p6.2
+
+- Route templates come from one list of the app routes. Anything else is stored as `other`.
+- Board latency over 15 minutes uses a fixed log histogram and reports the bucket's upper edge. Migration `0016_observe_fix` adds that column and webhook delivery attempts.
+- Middleware returns a request id on every non-static path. A webhook post times out after 3 seconds and retries at most 3 times. A Postgres error stores its code and no message. Playwright reseeds at the start of each run.
+
 ## 2026-12-10 p6.1
 
 - Unhandled server errors are stored from `onRequestError`. A 30 second ticker flushes metrics and fires alerts without opening `/ops`.

@@ -1,5 +1,5 @@
 import type pg from "pg";
-import { scrubMessage } from "./text.js";
+import { routeTemplate, scrubMessage } from "./text.js";
 
 export type ErrorRow = {
   id: string;
@@ -25,6 +25,7 @@ export type MetricRow = {
   p50: number;
   p95: number;
   p99: number;
+  histogram: number[];
 };
 
 export interface MetricsStore {
@@ -120,12 +121,22 @@ export class PostgresMetricsStore implements MetricsStore {
 
   async upsert(row: MetricRow): Promise<void> {
     await this.pool.query(
-      `INSERT INTO request_metrics (bucket, route, count, error_count, p50, p95, p99)
-       VALUES ($1, $2, $3, $4, $5, $6, $7)
+      `INSERT INTO request_metrics (bucket, route, count, error_count, p50, p95, p99, histogram)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb)
        ON CONFLICT (bucket, route) DO UPDATE
        SET count = EXCLUDED.count, error_count = EXCLUDED.error_count,
-           p50 = EXCLUDED.p50, p95 = EXCLUDED.p95, p99 = EXCLUDED.p99`,
-      [row.bucket, row.route, row.count, row.errorCount, row.p50, row.p95, row.p99],
+           p50 = EXCLUDED.p50, p95 = EXCLUDED.p95, p99 = EXCLUDED.p99,
+           histogram = EXCLUDED.histogram`,
+      [
+        row.bucket,
+        row.route,
+        row.count,
+        row.errorCount,
+        row.p50,
+        row.p95,
+        row.p99,
+        JSON.stringify(row.histogram),
+      ],
     );
   }
 
@@ -138,8 +149,9 @@ export class PostgresMetricsStore implements MetricsStore {
       p50: number;
       p95: number;
       p99: number;
+      histogram: unknown;
     }>(
-      `SELECT bucket, route, count, error_count, p50, p95, p99
+      `SELECT bucket, route, count, error_count, p50, p95, p99, histogram
        FROM request_metrics WHERE bucket >= $1 ORDER BY bucket, route`,
       [at],
     );
@@ -151,12 +163,31 @@ export class PostgresMetricsStore implements MetricsStore {
       p50: row.p50,
       p95: row.p95,
       p99: row.p99,
+      histogram: readHistogram(row.histogram),
     }));
   }
 
   async prune(before: string): Promise<void> {
     await this.pool.query("DELETE FROM request_metrics WHERE bucket < $1", [before]);
   }
+}
+
+function readHistogram(value: unknown): number[] {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+  return value.map((item) => (typeof item === "number" ? item : Number(item)));
+}
+
+function pgCode(error: unknown): string | null {
+  if (typeof error !== "object" || error === null || !("code" in error)) {
+    return null;
+  }
+  const code = (error as { code: unknown }).code;
+  if (typeof code !== "string" || !/^[0-9A-Z]{5}$/.test(code)) {
+    return null;
+  }
+  return code;
 }
 
 export async function captureError(
@@ -169,14 +200,19 @@ export async function captureError(
     release: string;
   },
 ): Promise<ErrorRow> {
+  const code = pgCode(input.error);
   const raw = input.error instanceof Error ? input.error.message : "error";
   const row: ErrorRow = {
     id: crypto.randomUUID(),
     at: input.at,
     release: input.release,
-    route: input.route,
-    errorClass: input.error instanceof Error && input.error.name ? input.error.name : "Error",
-    message: scrubMessage(raw),
+    route: routeTemplate(input.route),
+    errorClass: code
+      ? `pg ${code}`
+      : input.error instanceof Error && input.error.name
+        ? input.error.name
+        : "Error",
+    message: code ? "" : scrubMessage(raw),
     requestId: input.requestId,
   };
   await store.insert(row);

@@ -10,14 +10,29 @@ export type AlertRow = {
   detail: string;
 };
 
+export type PendingWebhook = {
+  rule: string;
+  state: "firing" | "resolved";
+  at: string;
+  detail: string;
+  attempts: number;
+};
+
 export interface AlertSink {
   openRules(): Promise<string[]>;
   apply(transitions: readonly AlertTransition[]): Promise<void>;
   list(): Promise<AlertRow[]>;
+  pendingWebhooks(): Promise<PendingWebhook[]>;
+  recordWebhook(rule: string, state: "firing" | "resolved", delivered: boolean): Promise<void>;
 }
 
+type StoredAlert = AlertRow & {
+  webhookAttempts: number;
+  deliveredAt: string | null;
+};
+
 export class MemoryAlertSink implements AlertSink {
-  readonly rows: AlertRow[] = [];
+  readonly rows: StoredAlert[] = [];
 
   async openRules(): Promise<string[]> {
     return this.rows.filter((row) => row.state === "firing").map((row) => row.rule);
@@ -39,6 +54,8 @@ export class MemoryAlertSink implements AlertSink {
           firedAt: transition.at,
           resolvedAt: null,
           detail: transition.detail,
+          webhookAttempts: 0,
+          deliveredAt: null,
         });
         continue;
       }
@@ -51,11 +68,49 @@ export class MemoryAlertSink implements AlertSink {
       firing.state = "resolved";
       firing.resolvedAt = transition.at;
       firing.detail = transition.detail;
+      firing.webhookAttempts = 0;
+      firing.deliveredAt = null;
+    }
+  }
+
+  async pendingWebhooks(): Promise<PendingWebhook[]> {
+    return this.rows
+      .filter(
+        (row) => row.deliveredAt === null && row.webhookAttempts > 0 && row.webhookAttempts < 3,
+      )
+      .map((row) => ({
+        rule: row.rule,
+        state: row.state,
+        at: row.state === "resolved" ? (row.resolvedAt ?? row.firedAt) : row.firedAt,
+        detail: row.detail,
+        attempts: row.webhookAttempts,
+      }));
+  }
+
+  async recordWebhook(
+    rule: string,
+    state: "firing" | "resolved",
+    delivered: boolean,
+  ): Promise<void> {
+    const row = [...this.rows].reverse().find((item) => item.rule === rule && item.state === state);
+    if (!row) {
+      return;
+    }
+    row.webhookAttempts += 1;
+    if (delivered) {
+      row.deliveredAt = new Date().toISOString();
     }
   }
 
   async list(): Promise<AlertRow[]> {
-    return this.rows.map((row) => ({ ...row }));
+    return this.rows.map((row) => ({
+      id: row.id,
+      rule: row.rule,
+      state: row.state,
+      firedAt: row.firedAt,
+      resolvedAt: row.resolvedAt,
+      detail: row.detail,
+    }));
   }
 }
 
@@ -84,11 +139,50 @@ export class PostgresAlertSink implements AlertSink {
       }
       await this.pool.query(
         `UPDATE alerts
-         SET state = 'resolved', resolved_at = $2, detail = $3
+         SET state = 'resolved', resolved_at = $2, detail = $3,
+             webhook_attempts = 0, delivered_at = NULL
          WHERE rule = $1 AND state = 'firing'`,
         [transition.rule, transition.at, transition.detail],
       );
     }
+  }
+
+  async pendingWebhooks(): Promise<PendingWebhook[]> {
+    const result = await this.pool.query<{
+      rule: string;
+      state: "firing" | "resolved";
+      at: Date;
+      detail: string;
+      webhook_attempts: number;
+    }>(
+      `SELECT rule, state,
+              CASE WHEN state = 'resolved' THEN COALESCE(resolved_at, fired_at) ELSE fired_at END AS at,
+              detail, webhook_attempts
+       FROM alerts
+       WHERE delivered_at IS NULL AND webhook_attempts > 0 AND webhook_attempts < 3
+       ORDER BY fired_at`,
+    );
+    return result.rows.map((row) => ({
+      rule: row.rule,
+      state: row.state,
+      at: row.at.toISOString(),
+      detail: row.detail,
+      attempts: row.webhook_attempts,
+    }));
+  }
+
+  async recordWebhook(
+    rule: string,
+    state: "firing" | "resolved",
+    delivered: boolean,
+  ): Promise<void> {
+    await this.pool.query(
+      `UPDATE alerts
+       SET webhook_attempts = webhook_attempts + 1,
+           delivered_at = CASE WHEN $3 THEN now() ELSE NULL END
+       WHERE rule = $1 AND state = $2`,
+      [rule, state, delivered],
+    );
   }
 
   async list(): Promise<AlertRow[]> {
@@ -126,6 +220,7 @@ export async function postAlerts(
         at: transition.at,
         detail: transition.detail,
       }),
+      signal: AbortSignal.timeout(3_000),
     });
     if (!response.ok) {
       throw new Error(`alert webhook ${response.status}`);

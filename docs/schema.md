@@ -1,6 +1,6 @@
 # Schema
 
-Describes `db/migrations/0001_init.up.sql` through `0015_events.up.sql`. `0004_integrity.up.sql` is unchanged. Nothing generates this file. Those SQL files are the source of truth for CHECK constraints and foreign keys. `api/src/db/schema.ts` maps the columns the query code uses, including `ingest_runs` and `roster_snapshots`. The writer still inserts `ingest_runs` with SQL. Each `down.sql` reverses its own `up.sql`. `0001`, `0002`, and `0003` were not edited for the p1.1 checks. `0002` added roster status columns. `0004` adds non-negative checks, the roster overlap exclusion, and `roster_snapshots`. `schema_migrations` is the runner's bookkeeping table and is not part of the model.
+Describes `db/migrations/0001_init.up.sql` through `0016_observe_fix.up.sql`. `0004_integrity.up.sql` is unchanged. Nothing generates this file. Those SQL files are the source of truth for CHECK constraints and foreign keys. `api/src/db/schema.ts` maps the columns the query code uses, including `ingest_runs` and `roster_snapshots`. The writer still inserts `ingest_runs` with SQL. Each `down.sql` reverses its own `up.sql`. `0001`, `0002`, and `0003` were not edited for the p1.1 checks. `0002` added roster status columns. `0004` adds non-negative checks, the roster overlap exclusion, and `roster_snapshots`. `schema_migrations` is the runner's bookkeeping table and is not part of the model.
 
 `games.season` is checked to 2023 through 2025. That is the product window. Person ids and team ids are the feed's ids. An appearance is unique per `(game_pk, person_id)`.
 
@@ -170,6 +170,8 @@ Added in `0013_alerts`. One row per time a rule starts firing. Resolving updates
 | fired_at | timestamptz | not null |
 | resolved_at | timestamptz | null while firing |
 | detail | text | not null. No request body and no payload |
+| webhook_attempts | integer | not null, default 0. Added in `0016_observe_fix`. Failed posts stop after 3 |
+| delivered_at | timestamptz | null until that transition's post succeeds |
 
 `alerts_one_firing_idx` is unique on `rule` where `state` is `firing`, so two open rows for one rule cannot exist. `alerts_open_fired_idx` on `fired_at` descending where `state` is `firing` serves the open-alert list.
 
@@ -183,8 +185,8 @@ Added in `0014_observe`. One row per captured server or client error. The messag
 | at | timestamptz | not null |
 | release | text | not null. `RELEASE` env, or `dev` |
 | route | text | not null. Route template, not the raw query |
-| error_class | text | not null |
-| message | text | not null |
+| error_class | text | not null. A Postgres error is `pg` plus the SQLSTATE, with no message |
+| message | text | not null. Empty when the class is a Postgres code |
 | request_id | text | not null |
 
 `errors_at_idx` on `at` descending serves the last-24-hour panel and the 14-day prune.
@@ -202,6 +204,7 @@ Added in `0014_observe`. One row per route per minute. Percentiles are nearest-r
 | p50 | integer | not null. Milliseconds |
 | p95 | integer | not null. Milliseconds |
 | p99 | integer | not null. Milliseconds |
+| histogram | jsonb | not null, default `[]`. Added in `0016_observe_fix`. Fixed bucket counts for that minute. The window p95 reads the merged counts and reports the bucket's upper edge |
 
 `request_metrics_bucket_idx` on `bucket` descending serves the last-60-minute panel and the 7-day prune. The primary key serves the upsert for one route in one minute.
 

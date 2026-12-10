@@ -103,6 +103,7 @@ export default async function BoardPage() {
         <a href="/matchup?date=2024-06-18&gamePk=618">Matchup</a>
         <a href="/scorecard">Scorecard</a>
         <a href="/how">How</a>
+        <a href="/roster?date=2024-06-18">Roster</a>
       </nav>
     </main>
   );

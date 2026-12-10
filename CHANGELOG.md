@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-10 D39
+
+- `/roster` shows injured-list status, a computed return date, and option status from the stored code.
+- Options remaining and recall eligibility stay unknown unless a stored field states them. Unknown is never shown as eligible.
+
 ## 2026-12-10 D38
 
 - `/live?gamePk=77001&replay=1&step=n` replays six recorded half-innings with no network. Warm-up status says it is not in the public feed.

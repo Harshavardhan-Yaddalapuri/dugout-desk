@@ -134,6 +134,10 @@ A row is active when `starts_on` is on or before the date and `ends_on` is null 
 
 `/live?gamePk=77001&replay=1&step=n` reads `fixtures/live/replay-77001.json` and does not use the network. The recorded game is three innings, six half-innings. `gameStateAt` returns inning, half, outs, score, runners, batter, and on deck for that step. Warm-up status is not in the public feed, so the page says that and does not guess. A burned arm has already pitched in this game and is left off the ranking. "Cannot come back tomorrow" is a usage projection with the reliever's median pitches per outing, or 20 when he has none. Twenty pitches is under the 30-pitch Down line, so the default does not flag the arm. A median of 35 does, because tomorrow is Down.
 
+## Roster reality
+
+The public roster feed in this repo states a status code and a stint start. It does not state options remaining or a confirmed recall. Those stay `unknown`. `D10`, `D15`, and `D60` are the injured list. The earliest return is the stint start plus 10, 15, or 60 days, and the page says computed, not confirmed. `RM` is optioned and is a Triple-A recall candidate. Recall eligibility stays "not confirmed". `A` is not on the injured list and not optioned. Any other code, or a missing code, is unknown. The word eligible is not used. `/roster?date=` lists the club's pitchers on that date.
+
 ## What changed
 
 `/board` compares the card with the club's previous game date. Off days and postponed or cancelled games are skipped, so 2024-06-18 compares with 2024-06-17. Three buckets. More available means the state improved, and the reason is the rule that no longer applies. Less available means the state worsened, and the reason is the new rule. Roster changes are arms added to or removed from the active roster between those dates, with the status description. A rest that expires and makes the arm more available is the first bucket. A starter who falls off the board because the last start is no longer short rest, and who is still on the active roster, is not a roster change.

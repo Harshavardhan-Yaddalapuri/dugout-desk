@@ -3,6 +3,7 @@
 import type { BoardRow, TraceHit } from "@dugout-desk/api/rules";
 import { BOARD_FIELDS, reportableLabel } from "@dugout-desk/api/rules";
 import { useState } from "react";
+import { beaconEvent } from "../lib/event";
 import styles from "./board.module.css";
 
 export function BoardTable({
@@ -226,7 +227,11 @@ function Cell({
       <button
         type="button"
         data-metric={traceKey.slice(traceKey.indexOf(":") + 1)}
-        onClick={() => onOpen(traceKey)}
+        onClick={() => {
+          const metric = traceKey.slice(traceKey.indexOf(":") + 1);
+          beaconEvent("trace_opened", { metric });
+          onOpen(traceKey);
+        }}
       >
         {reportable}
       </button>
@@ -250,6 +255,10 @@ function ReportControl({ cellPath }: { cellPath: string }) {
     <form
       onSubmit={(event) => {
         event.preventDefault();
+        const metric = cellPath.split("/")[2];
+        if (metric) {
+          beaconEvent("wrong_number_reported", { metric });
+        }
         void fetch("/api/report", {
           method: "POST",
           headers: { "content-type": "application/json" },

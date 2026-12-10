@@ -3,6 +3,7 @@ import { gameDayHeader } from "@dugout-desk/api/rules";
 import { notFound } from "next/navigation";
 import { classifyDate } from "../lib/dates";
 import { loadHeaderGames } from "../lib/desk";
+import { DateLink } from "./beacon";
 import { GameHeader } from "./header";
 import styles from "./header.module.css";
 
@@ -25,9 +26,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ d
       <nav className={styles.dates}>
         <a href="/board">Bullpen board</a>
         {DATES.map((day) => (
-          <a key={day} href={`/?date=${day}`}>
-            {day}
-          </a>
+          <DateLink key={day} day={day} />
         ))}
       </nav>
     </main>

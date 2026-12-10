@@ -19,6 +19,7 @@ import {
 } from "../../lib/desk";
 import styles from "../board.module.css";
 import { BoardTable } from "../board-table";
+import { BeaconOnMount } from "../beacon";
 
 export const dynamic = "force-dynamic";
 
@@ -86,6 +87,7 @@ async function boardView() {
   const label = loaded.stamp?.label ?? "fixtures";
   return (
     <main>
+      <BeaconOnMount name="board_viewed" />
       <h1>Bullpen {DESK_BOARD_DATE}</h1>
       <p>
         <a href="/scorecard">Scorecard</a> <a href="/how">How this is computed</a>

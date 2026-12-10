@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-10 D41
+
+- Anonymous events for the board, a date, a trace, a card export, and a wrong-number report. `DNT` or `Sec-GPC` stores nothing. `/ops` shows the daily funnel. There is no public analytics page.
+
 ## 2026-12-10 D40
 
 - Server and client errors are stored with a release, a route template, and a scrubbed message. `/ops` shows errors, latency, ingest, and SLO status, and it is hidden without `ADMIN_TOKEN`.

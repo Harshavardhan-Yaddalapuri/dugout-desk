@@ -318,7 +318,15 @@ renderOps({ errors, metrics, ingest, signals, alerts }): string
 prefixSql(text): string
 ```
 
-`nearestRank` sorts, then takes the 1-based index `ceil(percentile / 100 * n)`. `evaluateOps` flushes the in-memory samples, prunes, and passes the signals through `evaluateAlerts`. `POST /api/client-error` uses the report body cap, origin check, and its own rate limit. 204 on success. `GET /ops` is 404 without the admin token. `GET /api/boom` is 404 unless `NODE_ENV` is `test`, where it throws. A starter is a pitcher with `isStarter` on a counted appearance. A starter is listed only on short rest. The live board counts any start on or before the as-of date, including an unknown or equal same-day start. The scorecard passes `sameDayOrder: "strict"`, so membership uses `countsBefore`: a same-day start counts only when its start time is known and strictly earlier. A start after the as-of date does not change who is listed.
+`nearestRank` sorts, then takes the 1-based index `ceil(percentile / 100 * n)`. `evaluateOps` flushes the in-memory samples, prunes, and passes the signals through `evaluateAlerts`. `POST /api/client-error` uses the report body cap, origin check, and its own rate limit. 204 on success. `GET /ops` is 404 without the admin token. `GET /api/boom` is 404 unless `NODE_ENV` is `test`, where it throws.
+
+```ts
+parseEvent(body): { ok: true, event } | { ok: false, error }
+acceptEvent({ request, store, limiter, clock? }): Promise<{ status, error? }>
+funnel(events, days, now): { daily, ratios }
+```
+
+`parseEvent` returns 400 for an unknown name or a prop key that is not on that event's allowlist. `acceptEvent` returns 204 for `DNT: 1` and `Sec-GPC: 1` before it reads the body. `funnel` counts the five steps per calendar day and divides each step by the one before it over that window. A zero denominator is null. A starter is a pitcher with `isStarter` on a counted appearance. A starter is listed only on short rest. The live board counts any start on or before the as-of date, including an unknown or equal same-day start. The scorecard passes `sameDayOrder: "strict"`, so membership uses `countsBefore`: a same-day start counts only when its start time is known and strictly earlier. A start after the as-of date does not change who is listed.
 
 ```typescript
 traceAppearances(pitcher: BoardPitcher, ids: readonly number[]): TraceHit[]

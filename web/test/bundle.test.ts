@@ -1,6 +1,7 @@
 import { execFileSync, spawn } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { cp, mkdtemp, rm } from "node:fs/promises";
+import http from "node:http";
 import { createRequire } from "node:module";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
@@ -141,7 +142,7 @@ describe("standalone bundle", () => {
       const routes = ["/board", "/how", "/glossary", "/matchup?date=2024-06-18&gamePk=618", "/ops"];
       for (const route of routes) {
         const response = await waitForHttp(`http://127.0.0.1:${port}${route}`, route === "/ops");
-        const body = decode(await response.text());
+        const body = decode(response.body);
         const detail = `${route} status ${response.status}\n${body.slice(0, 800)}\n${logs.slice(-800)}`;
         expect(response.status, detail).toBe(200);
         expect(body, detail).toContain(notice);
@@ -165,13 +166,41 @@ describe("standalone bundle", () => {
   }, 300_000);
 });
 
-async function waitForHttp(url: string, admin: boolean): Promise<Response> {
-  const headers = admin ? { "x-admin-token": "desk-admin-test" } : undefined;
+function requestOnce(url: string, admin: boolean): Promise<{ status: number; body: string }> {
+  const target = new URL(url);
+  return new Promise((resolve, reject) => {
+    const req = http.request(
+      {
+        hostname: "127.0.0.1",
+        port: target.port,
+        path: `${target.pathname}${target.search}`,
+        method: "GET",
+        headers: admin ? { "x-admin-token": "desk-admin-test" } : undefined,
+      },
+      (response) => {
+        const chunks: Buffer[] = [];
+        response.on("data", (chunk: Buffer) => {
+          chunks.push(chunk);
+        });
+        response.on("end", () => {
+          resolve({
+            status: response.statusCode ?? 0,
+            body: Buffer.concat(chunks).toString("utf8"),
+          });
+        });
+      },
+    );
+    req.on("error", reject);
+    req.end();
+  });
+}
+
+async function waitForHttp(url: string, admin: boolean): Promise<{ status: number; body: string }> {
   const started = Date.now();
   let lastError: unknown;
   while (Date.now() - started < 30_000) {
     try {
-      return await fetch(url, { headers });
+      return await requestOnce(url, admin);
     } catch (error) {
       lastError = error;
       await new Promise((resolve) => setTimeout(resolve, 200));

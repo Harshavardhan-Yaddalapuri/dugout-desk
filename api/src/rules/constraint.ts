@@ -47,7 +47,8 @@ export function withConstraints(
   appearances: readonly EngineAppearance[],
   asOf: AsOf,
 ): Availability {
-  const bound: string[] = [];
+  const raised: string[] = [];
+  const unchanged: string[] = [];
   let state = availability.state;
   for (const row of constraints) {
     if (!isActive(row, asOf.date)) {
@@ -57,13 +58,22 @@ export function withConstraints(
     if (floor === null) {
       continue;
     }
-    state = raise(state, floor);
-    bound.push(constraintLabel(row));
+    const next = raise(state, floor);
+    if (RANK[next] > RANK[state]) {
+      raised.push(constraintLabel(row));
+    } else {
+      unchanged.push(constraintLabel(row));
+    }
+    state = next;
   }
-  if (bound.length === 0) {
+  if (raised.length === 0 && unchanged.length === 0) {
     return availability;
   }
-  return { ...availability, state, reasons: [...bound, ...availability.reasons] };
+  return {
+    ...availability,
+    state,
+    reasons: [...raised, ...availability.reasons, ...unchanged],
+  };
 }
 
 export function parseConstraints(body: unknown): PitcherConstraint[] {

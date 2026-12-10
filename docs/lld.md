@@ -131,16 +131,14 @@ sequenceDiagram
   participant file as replay fixture
   participant state as gameStateAt
   participant feed as readLiveFeed
+  page->>page: meta refresh 20s on every response
   alt replay=1
     page->>file: read replay-gamePk.json
     page->>state: feed, step
     state-->>page: half-inning, ranked arms, burned, tomorrow
   else LIVE_POLL on
-    loop every 20s
-      page->>page: meta refresh
-      page->>feed: MlbClient, at most once per 15s
-      feed-->>page: feed state or not-live banner
-    end
+    page->>feed: MlbClient fresh, at most once per 15s, not stored
+    feed-->>page: linescore or not-live banner
   else LIVE_POLL off
     page->>page: pre-game board, not live, zero fetches
   end
@@ -375,7 +373,7 @@ escapeText(value: string): string
 | Status | When |
 | --- | --- |
 | 201 | The cell is on the board. The body is `{ cellPath, createdAt }`. |
-| 400 | The path is unknown, the note is not text, or the note is longer than 500 characters. These do not count toward the cap. |
+| 400 | The path is unknown, the note is not text, the note is longer than 500 characters, or `content-length` does not match the bytes read. These do not count toward the cap. |
 | 403 | `Origin` is present and is not `siteOrigin`. |
 | 413 | `content-length` is over 4096, or the stream exceeds 4096. |
 | 415 | The media type, before `;`, is not exactly `application/json`. `application/json; charset=utf-8` is accepted. |

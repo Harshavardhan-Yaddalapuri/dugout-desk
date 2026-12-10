@@ -96,6 +96,9 @@ export class PostgresRepository implements StatsRepository {
   }
 
   async listTeamGames(teamId: number, from: string, to: string): Promise<Game[]> {
+    if (!isCalendarDate(from) || !isCalendarDate(to)) {
+      return [];
+    }
     return this.run(async () => {
       const rows = await this.db
         .select()
@@ -151,6 +154,9 @@ export class PostgresRepository implements StatsRepository {
 
   async listPersonAppearances(personIds: number[], throughDate?: string): Promise<AppearanceLog[]> {
     if (personIds.length === 0) {
+      return [];
+    }
+    if (throughDate !== undefined && !isCalendarDate(throughDate)) {
       return [];
     }
     return this.run(async () => {
@@ -249,6 +255,9 @@ export class PostgresRepository implements StatsRepository {
 
   async listSplits(query: SplitQuery): Promise<SplitLine[]> {
     if (query.personIds.length === 0) {
+      return [];
+    }
+    if (query.beforeDate !== undefined && !isCalendarDate(query.beforeDate)) {
       return [];
     }
     return this.run(async () => {

@@ -240,6 +240,15 @@ describe("postgres", () => {
     await badPool.end();
   });
 
+  it("does not send an impossible date to Postgres", async () => {
+    const repo = new PostgresRepository(pool);
+    await expect(repo.listTeamGames(1, "2024-02-31", "2024-02-31")).resolves.toEqual([]);
+    await expect(repo.listPersonAppearances([1], "2024-02-31")).resolves.toEqual([]);
+    await expect(
+      repo.listSplits({ personIds: [1], role: "pitcher", beforeDate: "2024-02-31" }),
+    ).resolves.toEqual([]);
+  });
+
   it("maps a statement timeout", async () => {
     expect(() => mapDatabaseError({ code: "57014" })).toThrow(
       expect.objectContaining({ extensions: { code: "STATEMENT_TIMEOUT" } }),

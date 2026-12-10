@@ -126,6 +126,9 @@ export async function readReportBody(request: {
     }
     chunks.push(step.value);
   }
+  if (declared !== null && total !== Number(declared)) {
+    return { ok: false, status: 400, error: "content length" };
+  }
   const text = new TextDecoder().decode(Buffer.concat(chunks));
   try {
     return { ok: true, body: JSON.parse(text) as unknown };

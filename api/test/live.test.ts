@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { readLiveFeed, resetLivePoll } from "../src/live/poll.js";
-import { cannotReturnTomorrow, rankLive } from "../src/live/rank.js";
+import { cannotReturnTomorrow, rankLive, realOutingPitches } from "../src/live/rank.js";
 import {
   feedState,
   gameStateAt,
@@ -10,11 +10,17 @@ import {
   replayStep,
   WARMUP_STATUS,
 } from "../src/live/state.js";
-import { liveDocument, loadPolledState } from "../src/live/view.js";
+import {
+  type LiveBullpenArm,
+  liveDocument,
+  livePanels,
+  loadPolledState,
+} from "../src/live/view.js";
 import { estimateVsHand } from "../src/matchup/grid.js";
 import { repoRoot } from "../src/paths.js";
 import type { BoardPitcher } from "../src/rules/board.js";
 import { defaultRules } from "../src/rules/defaults.js";
+import { buildDeskCard } from "../src/seed/desk.js";
 
 const golden = [
   { inning: 1, half: "top", outs: 1, awayScore: 0, homeScore: 0, first: 501, batter: "Bo Right" },
@@ -98,6 +104,62 @@ describe("live ranking", () => {
     expect(cannotReturnTomorrow(state, 1, "2024-06-18", [])).toBe(false);
     expect(cannotReturnTomorrow(state, 1, "2024-06-18", [30, 31])).toBe(true);
     expect(cannotReturnTomorrow(state, 1, "2024-06-18", [29, 30])).toBe(true);
+  });
+
+  it("marks Bea and Dee from the desk card and leaves a clean slate unmarked", () => {
+    const card = buildDeskCard();
+    const padding = new Set(
+      card.games.filter((game) => game.confidencePadding).map((game) => game.gamePk),
+    );
+    const arms = [1, 2, 4].map((personId) => {
+      const appearances = card.appearances
+        .filter((row) => row.personId === personId)
+        .flatMap((row) => {
+          const game = card.games.find((item) => item.gamePk === row.gamePk);
+          if (!game) {
+            return [];
+          }
+          return [
+            {
+              id: row.id,
+              gamePk: row.gamePk,
+              date: game.officialDate,
+              pitches: row.pitches,
+              battersFaced: row.battersFaced,
+              isStarter: row.isStarter,
+              confidencePadding: padding.has(row.gamePk),
+            },
+          ];
+        });
+      return {
+        personId,
+        name: card.people.find((person) => person.id === personId)?.fullName ?? "",
+        state: "Available" as const,
+        estimate: 0.3,
+        pa: 10,
+        confidence: "low" as const,
+        appearances,
+      };
+    });
+    const panels = livePanels(arms as LiveBullpenArm[], [], "2024-06-18");
+    expect(panels.ranked.find((arm) => arm.personId === 2)?.tomorrow).toBe(true);
+    expect(panels.ranked.find((arm) => arm.personId === 4)?.tomorrow).toBe(true);
+    expect(panels.ranked.find((arm) => arm.personId === 1)?.tomorrow).toBe(false);
+  });
+});
+
+describe("real outings", () => {
+  it("drops padding rows and 0 or null pitches, and keeps Dee's 49", () => {
+    expect(
+      realOutingPitches([
+        { pitches: 49 },
+        { pitches: 0, confidencePadding: true },
+        { pitches: 0 },
+        { pitches: null },
+      ]),
+    ).toEqual([49]);
+    expect(realOutingPitches([{ pitches: 12, confidencePadding: true }])).toEqual([]);
+    expect(realOutingPitches([])).toEqual([]);
   });
 });
 

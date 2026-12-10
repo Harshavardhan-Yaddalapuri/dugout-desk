@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { CLUB_TEAM_ID, USER_AGENT } from "@dugout-desk/api/config";
+import { CLUB_TEAM_ID } from "@dugout-desk/api/config";
 import {
   burnedPitcherIds,
   type GameState,
@@ -14,11 +14,10 @@ import {
   replayStep,
 } from "@dugout-desk/api/live";
 import { estimateVsHand } from "@dugout-desk/api/matchup";
-import { createFetchTransport, DiskCache, MlbClient } from "@dugout-desk/api/mlb";
-import { defaultCacheDir } from "@dugout-desk/api/paths";
 import { createRepository } from "@dugout-desk/api/repository";
 import { boardRows, defaultRules, resolveAsOf } from "@dugout-desk/api/rules";
 import { loadBoardPitchers, loadConstraints, loadHeaderGames } from "../../lib/desk";
+import { liveClient, liveNow } from "../../lib/live-client";
 
 export const dynamic = "force-dynamic";
 
@@ -82,7 +81,7 @@ async function replayResponse(gamePk: number, rawStep: string | null): Promise<R
 }
 
 async function polledResponse(gamePk: number): Promise<Response> {
-  const loaded = await loadPolledState(liveClient(), gamePk, Date.now());
+  const loaded = await loadPolledState(liveClient(), gamePk, liveNow());
   if (loaded.failed || !loaded.state) {
     return html(await notLiveDocument(loaded.failed ? "live feed failed" : "not live"), 200);
   }
@@ -102,27 +101,19 @@ async function polledResponse(gamePk: number): Promise<Response> {
   );
 }
 
-let sharedClient: MlbClient | null = null;
-
-function liveClient(): MlbClient {
-  sharedClient ??= new MlbClient({
-    transport: createFetchTransport(),
-    cache: new DiskCache(defaultCacheDir()),
-    clock: {
-      now: () => Date.now(),
-      sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
-    },
-    userAgent: USER_AGENT,
-  });
-  return sharedClient;
-}
-
 async function deskRanked(
   state: GameState,
   burned: readonly number[],
 ): Promise<ReturnType<typeof livePanels>> {
-  const { rows, pitchers } = await deskRows();
-  const plates = await createRepository().listPlateAppearances(DESK_DATE);
+  const { rows, pitchers, constraints } = await deskRows();
+  const repo = createRepository();
+  const [plates, games] = await Promise.all([
+    repo.listPlateAppearances(DESK_DATE),
+    repo.listTeamGames(CLUB_TEAM_ID, "2023-01-01", DESK_DATE),
+  ]);
+  const padding = new Set(
+    games.filter((game) => game.confidencePadding).map((game) => game.gamePk),
+  );
   const arms: LiveBullpenArm[] = rows.map((row) => {
     const pitcher = pitchers.find((item) => item.personId === row.personId);
     const split =
@@ -136,12 +127,13 @@ async function deskRanked(
       estimate: split?.estimate ?? null,
       pa: split?.pa ?? 0,
       confidence: split?.confidence ?? "low",
-      outings: (pitcher?.appearances ?? []).flatMap((item) =>
-        item.pitches === null ? [] : [item.pitches],
-      ),
+      appearances: (pitcher?.appearances ?? []).map((item) => ({
+        ...item,
+        confidencePadding: padding.has(item.gamePk),
+      })),
     };
   });
-  return livePanels(arms, burned, DESK_DATE);
+  return livePanels(arms, burned, DESK_DATE, constraints);
 }
 
 async function deskBoard(): Promise<string> {
@@ -159,6 +151,7 @@ async function deskRows() {
   return {
     pitchers: loaded.pitchers,
     rows: boardRows(loaded.pitchers, asOf, defaultRules, { constraints }),
+    constraints,
   };
 }
 

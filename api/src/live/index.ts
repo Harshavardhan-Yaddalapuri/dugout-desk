@@ -1,5 +1,11 @@
 export { livePollEnabled, readLiveFeed, resetLivePoll } from "./poll.js";
-export { cannotReturnTomorrow, DEFAULT_LIVE_PITCHES, medianPitches, rankLive } from "./rank.js";
+export {
+  cannotReturnTomorrow,
+  DEFAULT_LIVE_PITCHES,
+  medianPitches,
+  rankLive,
+  realOutingPitches,
+} from "./rank.js";
 export {
   feedState,
   type GameState,

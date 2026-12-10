@@ -7,7 +7,12 @@ export default defineConfig({
       "@dugout-desk/api/config": path.resolve(import.meta.dirname, "../api/src/config.ts"),
       "@dugout-desk/api/window": path.resolve(import.meta.dirname, "../api/src/mlb/window.ts"),
       "@dugout-desk/api/live": path.resolve(import.meta.dirname, "../api/src/live/index.ts"),
+      "@dugout-desk/api/matchup": path.resolve(import.meta.dirname, "../api/src/matchup/grid.ts"),
       "@dugout-desk/api/mlb": path.resolve(import.meta.dirname, "../api/src/mlb/client.ts"),
+      "@dugout-desk/api/repository": path.resolve(
+        import.meta.dirname,
+        "../api/src/repository/create.ts",
+      ),
       "@dugout-desk/api/paths": path.resolve(import.meta.dirname, "../api/src/paths.ts"),
       "@dugout-desk/api/roster": path.resolve(import.meta.dirname, "../api/src/domain/roster.ts"),
       "@dugout-desk/api/rules": path.resolve(import.meta.dirname, "../api/src/rules/index.ts"),

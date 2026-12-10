@@ -1,4 +1,5 @@
 import { recommend } from "@dugout-desk/api/matchup";
+import { isCalendarDate } from "@dugout-desk/api/window";
 import { notFound } from "next/navigation";
 import { loadMatchup } from "../../lib/matchup";
 import styles from "./card.module.css";
@@ -13,7 +14,7 @@ export default async function CardPage({
   const params = await searchParams;
   const date = params.date ?? "";
   const gamePk = Number(params.gamePk);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isInteger(gamePk)) {
+  if (!isCalendarDate(date) || !Number.isInteger(gamePk)) {
     notFound();
   }
   const grid = await loadMatchup(date, gamePk);

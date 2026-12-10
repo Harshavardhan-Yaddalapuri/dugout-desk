@@ -24,7 +24,7 @@ export function howText(rules: Rules): string {
     "Leverage mode shows the inning, outs, score, runners, the batter due up, and who is on deck from a recorded feed.",
     "Warm-up status is not in the public feed. The page says so and does not guess.",
     "A burned arm has already pitched in this game and is left off the live ranking.",
-    "The live page refreshes every 20 seconds. With LIVE_POLL on, the server fetches at most once every 15 seconds.",
+    "The live page refreshes every 20 seconds. With LIVE_POLL on, the server fetches at most once every 15 seconds and does not read or write the disk cache.",
     "Down tomorrow if used now rounds the median outing up to a whole pitch. No outings uses 20.",
     "A date that is not a real calendar day is 400.",
     "Injured list is a D10, D15, or D60 status. The earliest return is computed from the placement date plus that length, and it is not confirmed.",

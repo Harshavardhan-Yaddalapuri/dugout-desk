@@ -43,7 +43,18 @@ describe("pitcher constraints", () => {
     const before = evaluateAvailability([appearance(10)], asOf, defaultRules);
     const after = withConstraints(before, [constraint()], [appearance(10)], asOf);
     expect(after.state).toBe("Limited");
-    expect(after.reasons[0]).toBe("pitch cap 25 (rehab, from 2024-06-01)");
+    expect(after.reasons[0]).toBe("pitched yesterday");
+    expect(after.reasons[1]).toBe("pitch cap 25 (rehab, from 2024-06-01)");
+  });
+
+  it("does not put a pitch cap first when the arm is already Down", () => {
+    const rows = [appearance(30)];
+    const before = evaluateAvailability(rows, asOf, defaultRules);
+    const after = withConstraints(before, [constraint({ value: 100 })], rows, asOf);
+    expect(before.state).toBe("Down");
+    expect(after.state).toBe("Down");
+    expect(after.reasons[0]).toBe("30 or more pitches yesterday");
+    expect(after.reasons.some((reason) => reason.startsWith("pitch cap 100"))).toBe(true);
   });
 
   it("makes a pitch cap Down when the window already reaches it", () => {

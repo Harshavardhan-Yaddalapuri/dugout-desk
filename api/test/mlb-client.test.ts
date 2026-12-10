@@ -241,6 +241,33 @@ describe("mlb client", () => {
     expect(clock.sleeps).toEqual([]);
   });
 
+  it("a fresh read skips the cache and leaves the stored body in place", async () => {
+    const clock = new FakeClock();
+    let calls = 0;
+    const transport: HttpTransport = {
+      async request() {
+        calls += 1;
+        return {
+          status: 200,
+          body: new TextEncoder().encode(String(calls)),
+          contentType: "text/plain",
+        };
+      },
+    };
+    const client = clientFor({ clock, transport });
+    const first = await client.get(URL_A);
+    const cached = await client.get(URL_A);
+    const fresh = await client.get(URL_A, { fresh: true });
+    const again = await client.get(URL_A);
+    expect(calls).toBe(2);
+    expect(cached.fromCache).toBe(true);
+    expect(fresh.fromCache).toBe(false);
+    expect(new TextDecoder().decode(first.body)).toBe("1");
+    expect(new TextDecoder().decode(fresh.body)).toBe("2");
+    expect(new TextDecoder().decode(again.body)).toBe("1");
+    expect(again.fromCache).toBe(true);
+  });
+
   it("does not call the transport when the disk cache already has the url", async () => {
     const dir = await mkdtemp(path.join(tmpdir(), "mlb-cache-"));
     const cache = new DiskCache(dir);

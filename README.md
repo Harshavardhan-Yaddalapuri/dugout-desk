@@ -6,7 +6,9 @@ This is a personal portfolio project. It is not affiliated with MLB or any club.
 
 ## Quickstart
 
-You need Node 22 and pnpm 9. Fixture mode does not need Postgres.
+You need Node 22, pnpm 9, and Postgres 16 (Docker or local).
+
+Fixture mode, the quickstart below, does not need Postgres. For Postgres, `docker compose up -d postgres` or any local Postgres 16 with user and database dugout.
 
 ```bash
 git clone https://github.com/Harshavardhan-Yaddalapuri/dugout-desk.git
@@ -42,11 +44,13 @@ The source is the MLB Stats API at `statsapi.mlb.com`. Fetches are at most one p
 
 The public site serves computed results and a short recent window. It does not offer a raw dump or an export.
 
+`pnpm backfill` walks each date from `--from` through `--to`. A date whose schedule is not in `fixtures/ingest` or `.cache/mlb` is skipped unless you pass `--live`. A missing live feed is never fetched. A date outside 2023-2025 is rejected.
+
 Fetched from `https://gdx.mlb.com/components/copyright.txt` on 2026-12-09. The same text is `fixtures/evidence/copyright.txt` and the app footer.
 
 ```
-The accounts, descriptions, data and presentation in the referring page (the "Materials") are proprietary content of MLB Advanced Media, L.P ("MLBAM").
-Only individual, non-commercial, non-bulk use of the Materials is permitted and any other use of the Materials is prohibited without prior written authorization from MLBAM.
+The accounts, descriptions, data and presentation in the referring page (the "Materials") are proprietary content of MLB Advanced Media, L.P ("MLBAM").  
+Only individual, non-commercial, non-bulk use of the Materials is permitted and any other use of the Materials is prohibited without prior written authorization from MLBAM.  
 Authorized users of the Materials are prohibited from using the Materials in any commercial manner other than as expressly authorized by MLBAM.
 ```
 
@@ -88,7 +92,7 @@ Record it again with `pnpm demo:record`.
 - [docs/schema.md](docs/schema.md) for the tables
 - [docs/threat-model.md](docs/threat-model.md) for what is mitigated
 - [AGENTS.md](AGENTS.md) for the rules later tasks follow
-- [tasks/](tasks/) for the task notes
+- [tasks/](tasks/) for D01 through D34
 
 ## License
 

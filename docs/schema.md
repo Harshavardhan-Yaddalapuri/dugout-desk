@@ -1,6 +1,6 @@
 # Schema
 
-Describes `db/migrations/0001_init.up.sql` through `0014_observe.up.sql`. `0004_integrity.up.sql` is unchanged. Nothing generates this file. Those SQL files are the source of truth for CHECK constraints and foreign keys. `api/src/db/schema.ts` maps the columns the query code uses, including `ingest_runs` and `roster_snapshots`. The writer still inserts `ingest_runs` with SQL. Each `down.sql` reverses its own `up.sql`. `0001`, `0002`, and `0003` were not edited for the p1.1 checks. `0002` added roster status columns. `0004` adds non-negative checks, the roster overlap exclusion, and `roster_snapshots`. `schema_migrations` is the runner's bookkeeping table and is not part of the model.
+Describes `db/migrations/0001_init.up.sql` through `0015_events.up.sql`. `0004_integrity.up.sql` is unchanged. Nothing generates this file. Those SQL files are the source of truth for CHECK constraints and foreign keys. `api/src/db/schema.ts` maps the columns the query code uses, including `ingest_runs` and `roster_snapshots`. The writer still inserts `ingest_runs` with SQL. Each `down.sql` reverses its own `up.sql`. `0001`, `0002`, and `0003` were not edited for the p1.1 checks. `0002` added roster status columns. `0004` adds non-negative checks, the roster overlap exclusion, and `roster_snapshots`. `schema_migrations` is the runner's bookkeeping table and is not part of the model.
 
 `games.season` is checked to 2023 through 2025. That is the product window. Person ids and team ids are the feed's ids. An appearance is unique per `(game_pk, person_id)`.
 
@@ -204,6 +204,19 @@ Added in `0014_observe`. One row per route per minute. Percentiles are nearest-r
 | p99 | integer | not null. Milliseconds |
 
 `request_metrics_bucket_idx` on `bucket` descending serves the last-60-minute panel and the 7-day prune. The primary key serves the upsert for one route in one minute.
+
+## events
+
+Added in `0015_events`. One anonymous event. `props` holds only the allowlisted keys for that name. Rows older than 90 days are deleted when a new row is inserted.
+
+| Column | Type | Key |
+| --- | --- | --- |
+| id | uuid | primary key |
+| name | text | not null |
+| at | timestamptz | not null |
+| props | jsonb | not null |
+
+`events_name_at_idx` on `(name, at)` descending serves the daily funnel counts.
 
 `roster_stints` also has `roster_stints_no_overlap`, a `gist` exclusion on `person_id`, `roster_type`, and `daterange(from_date, COALESCE(to_date, 'infinity'::date), '[]')`, from `0004_integrity`. `appearances.pitches`, `batters_faced`, `runs`, and `earned_runs` must be null or at least 0. The same is true of `pitches.spin_rate`, `zone`, `balls`, and `strikes`.
 

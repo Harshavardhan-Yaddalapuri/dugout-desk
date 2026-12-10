@@ -77,6 +77,12 @@ Accuracy on that window is 0.667, n = 3. The same bytes are `results/scorecard-p
 
 `pnpm backtest` writes `results/backtest.json`. The season is synthetic, generated from seed 20231209. It is not real MLB results.
 
+## Ops and privacy
+
+`pnpm refresh:nightly` refreshes yesterday in Eastern Time from the cache. It does not pass `--live`. `/board` says the data may be stale after 36 hours, and names the last successful refresh when the newest run failed. `/ops` shows errors, latency, ingest, SLO status, and the usage funnel. It is 404 unless `ADMIN_TOKEN` matches `x-admin-token` or the `admin_token` cookie. `pnpm alerts:check` evaluates the same alerts.
+
+The public write routes are `POST /api/report`, `POST /api/client-error`, and `POST /api/event`. They check origin, cap the body at 4096 bytes, and do not store an IP, a user agent, a cookie, or a free-text payload. Events store an allowlisted name and props. `DNT: 1` or `Sec-GPC: 1` stores no event. There is no third-party analytics and no LLM call.
+
 | | Log loss | Brier |
 | --- | --- | --- |
 | Shrunk hitter rate | 0.672767 | 0.239945 |

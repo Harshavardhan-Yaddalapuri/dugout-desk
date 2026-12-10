@@ -18,7 +18,8 @@
     "./reports": "./src/reports/open.ts",
     "./ops": "./src/ops.ts",
     "./observe": "./src/observe/index.ts",
-    "./request-id": "./src/observe/text.ts"
+    "./request-id": "./src/observe/text.ts",
+    "./events": "./src/events/index.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json --noEmit",

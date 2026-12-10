@@ -138,8 +138,12 @@ test("three hundred board reads stay within the pool", async ({ request }) => {
     data: { message: "soak", route: "/board" },
     headers: { "content-type": "application/json" },
   });
-  sent += 2;
-  if (ops.status() !== 200 || clientError.status() !== 204) {
+  const event = await request.post("/api/event", {
+    data: { name: "board_viewed", props: {} },
+    headers: { "content-type": "application/json", "x-real-ip": "10.9.9.9" },
+  });
+  sent += 3;
+  if (ops.status() !== 200 || clientError.status() !== 204 || event.status() !== 204) {
     non200 += 1;
   }
   for (let index = 0; index < 300; index += 1) {
@@ -167,7 +171,7 @@ test("three hundred board reads stay within the pool", async ({ request }) => {
   }
   expect(non200).toBe(0);
   expect(maxSeen).toBeLessThanOrEqual(4);
-  expect(sent).toBe(952);
+  expect(sent).toBe(953);
   console.log(`soak requests=${sent} non200=${non200} maxConnections=${maxSeen}`);
   await client.end();
 });

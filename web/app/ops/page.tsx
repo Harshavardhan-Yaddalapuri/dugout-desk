@@ -1,3 +1,4 @@
+import { funnel, openEventStore } from "@dugout-desk/api/events";
 import {
   availabilitySignal,
   errorSignal,
@@ -42,6 +43,7 @@ export default async function OpsPage() {
     }),
     errorSignal(errors.filter((row) => Date.parse(row.at) >= now.getTime() - 60_000).length),
   ];
+  const view = funnel(await openEventStore().list(), 7, now.toISOString().slice(0, 10));
   const ingest = summarizeIngest(records.ingest);
   const openAlerts = records.alerts.filter((row) => row.state === "firing");
   return (
@@ -140,6 +142,36 @@ export default async function OpsPage() {
           ))}
         </tbody>
       </table>
+      <h2>Funnel</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Board</th>
+            <th>Date selected</th>
+            <th>Trace</th>
+            <th>Card</th>
+            <th>Report</th>
+          </tr>
+        </thead>
+        <tbody>
+          {view.daily.map((day) => (
+            <tr key={day.date}>
+              <td>{day.date}</td>
+              <td>{day.counts.board_viewed}</td>
+              <td>{day.counts.date_selected}</td>
+              <td>{day.counts.trace_opened}</td>
+              <td>{day.counts.card_exported}</td>
+              <td>{day.counts.wrong_number_reported}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p>
+        {view.ratios
+          .map((step) => `${step.from} to ${step.to}: ${step.ratio === null ? "none" : step.ratio}`)
+          .join(". ")}
+      </p>
     </main>
   );
 }

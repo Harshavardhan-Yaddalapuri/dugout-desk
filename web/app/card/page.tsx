@@ -2,6 +2,7 @@ import { recommend } from "@dugout-desk/api/matchup";
 import { isCalendarDate } from "@dugout-desk/api/window";
 import { notFound } from "next/navigation";
 import { loadMatchup } from "../../lib/matchup";
+import { ExportCard } from "../beacon";
 import styles from "./card.module.css";
 
 export const dynamic = "force-dynamic";
@@ -36,6 +37,7 @@ export default async function CardPage({
         ))}
       </ol>
       <p className={styles.nav}>
+        <ExportCard date={date} />
         <a href={`/matchup?date=${date}&gamePk=${gamePk}`}>Matchup grid</a>
       </p>
     </main>

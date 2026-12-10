@@ -11,6 +11,7 @@ test("ops is hidden without the admin token", async ({ request }) => {
   expect(body).toContain("Latency");
   expect(body).toContain("Ingest");
   expect(body).toContain("SLOs");
+  expect(body).toContain("Funnel");
 });
 
 test("a valid request id is returned and a bad one is replaced", async ({ request }) => {

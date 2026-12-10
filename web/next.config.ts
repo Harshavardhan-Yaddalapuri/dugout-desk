@@ -5,6 +5,10 @@ const nextConfig: NextConfig = {
   transpilePackages: ["@dugout-desk/api"],
   serverExternalPackages: ["pg", "pg-connection-string", "pgpass"],
   webpack: (config, { nextRuntime }) => {
+    config.module.rules.unshift({
+      resourceQuery: /raw/,
+      type: "asset/source",
+    });
     config.resolve.extensionAlias = {
       ...config.resolve.extensionAlias,
       ".js": [".ts", ".tsx", ".js"],

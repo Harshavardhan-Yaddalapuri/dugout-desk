@@ -8,7 +8,7 @@ function post(ip: string) {
       headers: {
         "content-type": "application/json",
         host: "127.0.0.1:3000",
-        "x-real-ip": ip,
+        "x-dugout-socket": ip,
       },
       body: JSON.stringify({ message: "client boom", route: "/board" }),
     }),

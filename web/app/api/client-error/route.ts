@@ -9,7 +9,8 @@ import { clientHash, clientKey, ReportLimiter, readReportBody } from "@dugout-de
 
 export const dynamic = "force-dynamic";
 
-const limiter = new ReportLimiter();
+const widened = process.env.DUGOUT_TEST_ROUTES === "1";
+const limiter = new ReportLimiter(widened ? 10_000 : 10, 3_600_000, widened ? 100_000 : 100);
 
 export async function POST(request: Request) {
   const read = await readReportBody(request);

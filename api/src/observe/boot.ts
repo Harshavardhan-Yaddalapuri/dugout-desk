@@ -2,7 +2,11 @@ import http from "node:http";
 import { PostgresAlertSink } from "../alerts/sink.js";
 import { systemClock } from "../clock.js";
 import { sharedPool } from "../db/pool.js";
-import { statementTimeoutResponse } from "../db/timeout.js";
+import {
+  clearStatementTimeout,
+  statementTimeoutMarked,
+  statementTimeoutResponse,
+} from "../db/timeout.js";
 import { PostgresIngestRunStore } from "../refresh/store.js";
 import { logRequest, requestContext } from "./context.js";
 import { flushMetrics, recordSample } from "./histogram.js";
@@ -28,11 +32,73 @@ export function scheduleTick(run: () => Promise<void>): void {
   });
 }
 
+function requestIdOf(res: http.ServerResponse): string | null {
+  const header = res.req?.headers["x-request-id"];
+  const inbound = Array.isArray(header) ? header[0] : header;
+  if (!inbound) {
+    return null;
+  }
+  return acceptRequestId(inbound);
+}
+
+function timeoutHeaders(requestId: string): Record<string, string> {
+  return {
+    "content-type": "application/json; charset=utf-8",
+    "x-request-id": requestId,
+  };
+}
+
+function clearEncodedBody(res: http.ServerResponse): void {
+  res.removeHeader("content-encoding");
+  res.removeHeader("content-length");
+  res.removeHeader("transfer-encoding");
+}
+
+function installTimeoutResponse(): void {
+  const proto = http.ServerResponse.prototype;
+  const originalWriteHead = proto.writeHead;
+  const originalWrite = proto.write;
+  const originalEnd = proto.end;
+  proto.writeHead = function writeHead(
+    this: http.ServerResponse,
+    status: number,
+    ...args: unknown[]
+  ) {
+    const requestId = requestIdOf(this);
+    if (requestId && statementTimeoutMarked(requestId)) {
+      clearEncodedBody(this);
+      return originalWriteHead.call(this, 503, timeoutHeaders(requestId));
+    }
+    return originalWriteHead.apply(this, [status, ...args] as never);
+  } as typeof proto.writeHead;
+  proto.write = function write(this: http.ServerResponse, chunk?: unknown, ...args: unknown[]) {
+    const requestId = requestIdOf(this);
+    if (requestId && statementTimeoutMarked(requestId)) {
+      return true;
+    }
+    return originalWrite.apply(this, [chunk, ...args] as never);
+  } as typeof proto.write;
+  proto.end = function end(this: http.ServerResponse, chunk?: unknown, ...args: unknown[]) {
+    const requestId = requestIdOf(this);
+    if (requestId && statementTimeoutMarked(requestId)) {
+      clearStatementTimeout(requestId);
+      const payload = statementTimeoutResponse(requestId);
+      if (!this.headersSent) {
+        clearEncodedBody(this);
+        originalWriteHead.call(this, payload.status, timeoutHeaders(requestId));
+      }
+      return originalEnd.apply(this, [JSON.stringify(payload.body)] as never);
+    }
+    return originalEnd.apply(this, [chunk, ...args] as never);
+  } as typeof proto.end;
+}
+
 export function hookRequests(): void {
   if (hooked) {
     return;
   }
   hooked = true;
+  installTimeoutResponse();
   const server = http.Server.prototype as unknown as {
     emit: (event: string, ...args: unknown[]) => boolean;
   };
@@ -58,29 +124,6 @@ export function hookRequests(): void {
         delete req.headers["x-dugout-socket"];
       }
     }
-    const originalWriteHead = res.writeHead;
-    const originalEnd = res.end;
-    res.writeHead = ((status: number, ...args: unknown[]) => {
-      if (requestContext.getStore()?.statementTimeout) {
-        return originalWriteHead.call(res, 503, {
-          "content-type": "application/json; charset=utf-8",
-          "x-request-id": requestId,
-        });
-      }
-      return originalWriteHead.apply(res, [status, ...args] as never);
-    }) as typeof res.writeHead;
-    res.end = ((chunk?: unknown, ...args: unknown[]) => {
-      if (requestContext.getStore()?.statementTimeout) {
-        const payload = statementTimeoutResponse(requestId);
-        if (!res.headersSent) {
-          res.statusCode = payload.status;
-          res.setHeader("content-type", "application/json; charset=utf-8");
-          res.setHeader("x-request-id", requestId);
-        }
-        return originalEnd.apply(res, [JSON.stringify(payload.body)] as never);
-      }
-      return originalEnd.apply(res, [chunk, ...args] as never);
-    }) as typeof res.end;
     res.on("finish", () => {
       const path = (req.url ?? "/").split("?")[0] || "/";
       if (path.startsWith("/_next") || path === "/favicon.ico") {

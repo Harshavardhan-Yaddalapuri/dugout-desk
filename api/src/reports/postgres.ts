@@ -1,4 +1,5 @@
 import type pg from "pg";
+import { LIST_ROW_CAP } from "../config.js";
 import type { ReportRow, ReportStore } from "./report.js";
 
 export class PostgresReportStore implements ReportStore {
@@ -22,7 +23,8 @@ export class PostgresReportStore implements ReportStore {
     }>(
       `SELECT id, cell_path, note, value_shown, created_at
        FROM reports
-       ORDER BY created_at DESC, id`,
+       ORDER BY created_at DESC, id
+       LIMIT ${LIST_ROW_CAP}`,
     );
     return result.rows.map((row) => ({
       id: row.id,

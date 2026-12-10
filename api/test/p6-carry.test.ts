@@ -79,6 +79,9 @@ describe("p6 carry webhook delivery", () => {
         const original = globalThis.fetch;
         globalThis.fetch = (async (_input, init) => {
           const body = JSON.parse(String(init?.body)) as Posted;
+          if (body.rule !== firing.rule) {
+            return new Response(null, { status: 204 });
+          }
           attempts.push(body.state);
           if (attempts.length === 1) {
             throw Object.assign(new Error("connect ECONNREFUSED"), { code: "ECONNREFUSED" });
@@ -118,7 +121,11 @@ describe("p6 carry webhook delivery", () => {
         process.env.ALERT_WEBHOOK_URL = "http://127.0.0.1:9/hook";
         try {
           await commitAlerts(sink, [firing]);
-          globalThis.fetch = (async () => {
+          globalThis.fetch = (async (_input, init) => {
+            const body = JSON.parse(String(init?.body)) as Posted;
+            if (body.rule !== firing.rule) {
+              return new Response(null, { status: 204 });
+            }
             posts += 1;
             return new Response(null, { status: 200 });
           }) as typeof fetch;
@@ -137,7 +144,7 @@ describe("p6 carry webhook delivery", () => {
 
 describe("server_error ignores client beacons", () => {
   it("stays resolved for a client beacon and fires for a thrown server error", async () => {
-    const now = Date.parse("2024-06-18T12:00:00.000Z");
+    const now = Date.parse("2099-01-15T12:00:00.000Z");
     const clock = { now: () => new Date(now) };
     const runs = new MemoryIngestRunStore();
     const metrics = new MemoryMetricsStore();
@@ -165,7 +172,7 @@ describe("server_error ignores client beacons", () => {
         await captureError(errors, {
           error: new Error("client boom admin@localhost"),
           route: "/board",
-          requestId: "client-1",
+          requestId: "p6-iso-client",
           at: new Date(now).toISOString(),
           release: "dev",
           source: "client",
@@ -176,7 +183,7 @@ describe("server_error ignores client beacons", () => {
         await captureError(errors, {
           error: new Error("deliberate failure"),
           route: "/api/boom",
-          requestId: "server-1",
+          requestId: "p6-iso-server",
           at: new Date(now).toISOString(),
           release: "dev",
           source: "server",
@@ -186,7 +193,7 @@ describe("server_error ignores client beacons", () => {
         expect(await alerts.openRules()).toContain(SLO_ERROR);
       }
     } finally {
-      await pool.query("DELETE FROM errors WHERE request_id IN ('client-1', 'server-1')");
+      await pool.query("DELETE FROM errors WHERE request_id IN ('p6-iso-client', 'p6-iso-server')");
       await pool.end();
     }
   });

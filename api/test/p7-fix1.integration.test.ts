@@ -67,6 +67,8 @@ describe("board cache stamp", () => {
   });
 
   it("does not cache stale pitches under a newer ingest stamp", async () => {
+    await pool.query("UPDATE appearances SET pitches = 10 WHERE id = 910004");
+    await refreshBoardView(pool);
     const repo = new PostgresRepository(pool);
     const before = await pool.query<{ pitches: number; refreshed_at: Date }>(
       `SELECT pitches, refreshed_at FROM board_appearances WHERE person_id = $1`,

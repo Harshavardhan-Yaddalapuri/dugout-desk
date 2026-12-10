@@ -1,4 +1,5 @@
 import type pg from "pg";
+import { LIST_ROW_CAP } from "../config.js";
 import type { ParsedEvent } from "./parse.js";
 
 export type EventRow = ParsedEvent & {
@@ -54,7 +55,7 @@ export class PostgresEventStore implements EventStore {
       name: EventRow["name"];
       at: Date;
       props: Record<string, string>;
-    }>("SELECT id, name, at, props FROM events ORDER BY at");
+    }>(`SELECT id, name, at, props FROM events ORDER BY at LIMIT ${LIST_ROW_CAP}`);
     return result.rows.map((row) => ({
       id: row.id,
       name: row.name,

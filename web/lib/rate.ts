@@ -1,3 +1,5 @@
+import { platformClientKey } from "@dugout-desk/api/client-key";
+
 const hits = new Map<string, number[]>();
 
 function envValue(env: NodeJS.ProcessEnv, name: string): string | undefined {
@@ -9,13 +11,7 @@ export function visitorKey(
   env: NodeJS.ProcessEnv = process.env,
   socketAddress?: string | null,
 ): string {
-  if (envValue(env, "VERCEL") === "1") {
-    const forwarded = headers.get("x-vercel-forwarded-for") ?? headers.get("x-forwarded-for");
-    const first = forwarded?.split(",")[0]?.trim();
-    return first ? first : "anon";
-  }
-  const socket = socketAddress?.trim();
-  return socket ? socket : "anon";
+  return platformClientKey(headers, env, socketAddress);
 }
 
 export function rateLimit(env: NodeJS.ProcessEnv = process.env): number {

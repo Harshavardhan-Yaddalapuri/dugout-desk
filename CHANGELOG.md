@@ -5,6 +5,7 @@
 - A statement timeout is marked on the response object. A client abort cannot make the next request with that id return 503.
 - Every page and route handler uses that mark. A canceled query is HTTP 503 JSON with the request id.
 - The list-limit check scans `api/src` for SQL in any quote style and for Drizzle selects without a limit.
+- The board load at this tree is p50 95.305 ms, p95 123.167 ms, p99 215.995 ms (`results/load-board.json`, sha `6563e41065ed63378782e3c643682d6a7e2f53b3`). That sha stays an ancestor of HEAD, and later commits in the range touch only results, docs, tasks, and this file.
 
 ## 2026-12-10 p7.2
 

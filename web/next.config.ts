@@ -5,6 +5,10 @@ const nextConfig: NextConfig = {
   transpilePackages: ["@dugout-desk/api"],
   serverExternalPackages: ["pg", "pg-connection-string", "pgpass"],
   webpack: (config, { nextRuntime }) => {
+    config.module.rules.unshift({
+      resourceQuery: /raw/,
+      type: "asset/source",
+    });
     config.resolve.extensionAlias = {
       ...config.resolve.extensionAlias,
       ".js": [".ts", ".tsx", ".js"],
@@ -15,5 +19,10 @@ const nextConfig: NextConfig = {
     return config;
   },
 };
+
+if (process.env.DUGOUT_STANDALONE === "1") {
+  nextConfig.output = "standalone";
+  nextConfig.distDir = ".next-standalone";
+}
 
 export default nextConfig;

@@ -1,14 +1,10 @@
-import { readFileSync } from "node:fs";
-import path from "node:path";
-
-function repoRoot(): string {
-  return path.resolve(process.cwd(), "..");
-}
+import glossary from "../../docs/glossary.md?raw";
+import notice from "../../fixtures/evidence/copyright.txt?raw";
 
 export function readNotice(): string {
-  return readFileSync(path.join(repoRoot(), "fixtures/evidence/copyright.txt"), "utf8");
+  return notice;
 }
 
 export function readGlossary(): string {
-  return readFileSync(path.join(repoRoot(), "docs/glossary.md"), "utf8");
+  return glossary;
 }

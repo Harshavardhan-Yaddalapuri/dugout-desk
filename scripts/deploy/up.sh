@@ -29,7 +29,7 @@ origin="https://dugout-desk.vercel.app"
 node scripts/deploy/host.mjs vercel-up "$db_file" "$token_file" "$origin" >/tmp/dugout-vercel-id
 
 deploy_log="$(mktemp)"
-npx --yes vercel@50.1.3 deploy --prod --yes --token "$VERCEL_TOKEN" >"$deploy_log"
+npx --yes vercel deploy --prod --yes --token "$VERCEL_TOKEN" >"$deploy_log"
 url="$(grep -oE 'https://[^ ]+' "$deploy_log" | tail -1 || true)"
 rm -f "$deploy_log"
 if [[ -z "$url" ]]; then

@@ -1,4 +1,5 @@
 import type pg from "pg";
+import { LIST_ROW_CAP } from "../config.js";
 import { prefixSql } from "../observe/context.js";
 import type { AlertTransition } from "./evaluate.js";
 
@@ -213,7 +214,7 @@ export class PostgresAlertSink implements AlertSink {
 
   async openRules(): Promise<string[]> {
     const result = await this.pool.query<{ rule: string }>(
-      "SELECT rule FROM alerts WHERE state = 'firing' ORDER BY fired_at",
+      `SELECT rule FROM alerts WHERE state = 'firing' ORDER BY fired_at LIMIT ${LIST_ROW_CAP}`,
     );
     return result.rows.map((row) => row.rule);
   }
@@ -294,6 +295,7 @@ export class PostgresAlertSink implements AlertSink {
                )
            )
          ORDER BY candidate.at ASC, CASE WHEN candidate.state = 'firing' THEN 0 ELSE 1 END
+         LIMIT ${LIST_ROW_CAP}
          FOR UPDATE SKIP LOCKED
        )
        UPDATE alert_deliveries AS delivery
@@ -344,7 +346,8 @@ export class PostgresAlertSink implements AlertSink {
       `SELECT id, rule, state, at, detail, attempts
        FROM alert_deliveries
        WHERE abandoned_at IS NOT NULL
-       ORDER BY at`,
+       ORDER BY at
+       LIMIT ${LIST_ROW_CAP}`,
     );
     return result.rows.map((row) => ({
       id: row.id,
@@ -364,7 +367,11 @@ export class PostgresAlertSink implements AlertSink {
       fired_at: Date;
       resolved_at: Date | null;
       detail: string;
-    }>("SELECT id, rule, state, fired_at, resolved_at, detail FROM alerts ORDER BY fired_at");
+    }>(
+      `SELECT id, rule, state, fired_at, resolved_at, detail
+       FROM alerts ORDER BY fired_at
+       LIMIT ${LIST_ROW_CAP}`,
+    );
     return result.rows.map((row) => ({
       id: row.id,
       rule: row.rule,

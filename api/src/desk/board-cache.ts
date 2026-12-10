@@ -16,6 +16,9 @@ export async function loadCached<T extends { key: string }>(
   preview: string,
   load: () => Promise<T>,
 ): Promise<T> {
+  if (preview.length === 0) {
+    return load();
+  }
   if (cached?.key === preview) {
     return cached.value as T;
   }

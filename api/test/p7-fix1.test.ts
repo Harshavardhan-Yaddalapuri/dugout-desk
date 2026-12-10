@@ -306,7 +306,7 @@ describe("p7.1 docs", () => {
 
   it("opens the schema notes at the latest migration", () => {
     const names = readFileSync(`${repoRoot()}/docs/schema.md`, "utf8");
-    const latest = "0020_order_and_stamp.up.sql";
+    const latest = "0021_view_stamp.up.sql";
     expect(names.split("\n")[2]).toContain(latest.replace(".up.sql", ""));
   });
 

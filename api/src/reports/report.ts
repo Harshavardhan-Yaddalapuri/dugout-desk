@@ -1,4 +1,5 @@
 import { createHash, timingSafeEqual } from "node:crypto";
+import { platformClientKey } from "../http/client-key.js";
 import { redactAddresses } from "../observe/text.js";
 
 export type ReportRow = {
@@ -45,19 +46,12 @@ export class ReportLimiter {
   }
 }
 
-export function clientKey(headers: Headers): string {
-  const vercel = headers.get("x-vercel-forwarded-for");
-  if (vercel) {
-    const first = vercel.split(",")[0]?.trim();
-    if (first) {
-      return first;
-    }
-  }
-  const real = headers.get("x-real-ip")?.trim();
-  if (real) {
-    return real;
-  }
-  return "anon";
+export function clientKey(
+  headers: Headers,
+  env: NodeJS.ProcessEnv = process.env,
+  socketAddress?: string | null,
+): string {
+  return platformClientKey(headers, env, socketAddress);
 }
 
 export function tokenMatches(expected: string | undefined, presented: string | null): boolean {
@@ -256,7 +250,12 @@ export function sharedMemoryReports(): MemoryReportStore {
 export function sharedLimiter(): ReportLimiter {
   const host = globalThis as typeof globalThis & { [LIMITER]?: ReportLimiter };
   if (!host[LIMITER]) {
-    host[LIMITER] = new ReportLimiter();
+    const widened = process.env.DUGOUT_TEST_ROUTES === "1";
+    host[LIMITER] = new ReportLimiter(
+      widened ? 10_000 : LIMIT,
+      HOUR_MS,
+      widened ? 100_000 : GLOBAL_LIMIT,
+    );
   }
   return host[LIMITER];
 }

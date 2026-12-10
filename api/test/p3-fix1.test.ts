@@ -48,7 +48,8 @@ describe("M1 client key", () => {
     expect(first).toBe(second);
   });
 
-  it("uses the first x-vercel-forwarded-for entry, then x-real-ip", () => {
+  it("uses the platform headers on Vercel and ignores spoofed headers off Vercel", () => {
+    const vercel = { VERCEL: "1", NODE_ENV: "test" } as NodeJS.ProcessEnv;
     expect(
       clientKey(
         headers({
@@ -56,10 +57,14 @@ describe("M1 client key", () => {
           "x-real-ip": "7.7.7.7",
           "x-forwarded-for": "1.1.1.1",
         }),
+        vercel,
       ),
     ).toBe("9.9.9.9");
+    expect(
+      clientKey(headers({ "x-forwarded-for": "1.1.1.1", "x-real-ip": "7.7.7.7" }), vercel),
+    ).toBe("1.1.1.1");
     expect(clientKey(headers({ "x-real-ip": "7.7.7.7", "x-forwarded-for": "1.1.1.1" }))).toBe(
-      "7.7.7.7",
+      "anon",
     );
   });
 

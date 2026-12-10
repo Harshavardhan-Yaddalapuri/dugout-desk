@@ -6,6 +6,8 @@
   "license": "MIT",
   "exports": {
     "./board-cache": "./src/desk/board-cache.ts",
+    "./client-key": "./src/http/client-key.ts",
+    "./timeout": "./src/db/timeout.ts",
     "./config": "./src/config.ts",
     "./repository": "./src/repository/create.ts",
     "./rules": "./src/rules/index.ts",

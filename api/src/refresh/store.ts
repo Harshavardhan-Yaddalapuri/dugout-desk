@@ -1,4 +1,5 @@
 import type pg from "pg";
+import { LIST_ROW_CAP } from "../config.js";
 
 export type RunStatus = "ok" | "failed" | "running";
 
@@ -25,6 +26,7 @@ export interface IngestRunStore {
   lastOk(): Promise<IngestRunRow | null>;
   oldestRunning(): Promise<IngestRunRow | null>;
   since(at: string): Promise<IngestRunRow[]>;
+  get(id: number): Promise<IngestRunRow | null>;
 }
 
 export class MemoryIngestRunStore implements IngestRunStore {
@@ -76,6 +78,11 @@ export class MemoryIngestRunStore implements IngestRunStore {
       .filter((row) => row.status === "running" && row.startedAt)
       .sort((left, right) => left.startedAt.localeCompare(right.startedAt));
     const row = running[0];
+    return row ? { ...row } : null;
+  }
+
+  async get(id: number): Promise<IngestRunRow | null> {
+    const row = this.rows.find((item) => item.id === id);
     return row ? { ...row } : null;
   }
 
@@ -176,12 +183,24 @@ export class PostgresIngestRunStore implements IngestRunStore {
     return mapRun(result.rows[0]);
   }
 
+  async get(id: number): Promise<IngestRunRow | null> {
+    const result = await this.pool.query<RunSql>(
+      `SELECT id, source, started_at, finished_at, status, rows, error_class
+       FROM ingest_runs
+       WHERE id = $1
+       LIMIT 1`,
+      [id],
+    );
+    return mapRun(result.rows[0]);
+  }
+
   async since(at: string): Promise<IngestRunRow[]> {
     const result = await this.pool.query<RunSql>(
       `SELECT id, source, started_at, finished_at, status, rows, error_class
        FROM ingest_runs
        WHERE COALESCE(finished_at, started_at) >= $1
-       ORDER BY COALESCE(finished_at, started_at)`,
+       ORDER BY COALESCE(finished_at, started_at)
+       LIMIT ${LIST_ROW_CAP}`,
       [at],
     );
     return result.rows.flatMap((row) => {

@@ -89,7 +89,7 @@ async function assertStores(runs: IngestRunStore, alerts: AlertSink): Promise<vo
     },
   });
   expect(failed.status).toBe("failed");
-  expect((await runs.latest())?.status).toBe("failed");
+  expect((await runs.get(failed.runId))?.status).toBe("failed");
   expect(await alerts.openRules()).toEqual([REFRESH_FAILED]);
   await runNightly({
     clock,

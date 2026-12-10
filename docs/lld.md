@@ -440,7 +440,7 @@ sequenceDiagram
 ## Reports
 
 ```typescript
-clientKey(headers: Headers): string
+clientKey(headers: Headers, env?: NodeJS.ProcessEnv, socketAddress?: string | null): string
 originAllowed(origin, { url, headers }, env?): boolean
 readReportBody(request): Promise<{ ok: true, body } | { ok: false, status, error }>
 submitReport({ body, clientKey, now, store, lookup, limiter }): Promise<{ status, report?, error? }>
@@ -449,7 +449,7 @@ tokenMatches(expected: string | undefined, presented: string | null): boolean
 escapeText(value: string): string
 ```
 
-`clientKey` uses the first `x-vercel-forwarded-for` entry, then `x-real-ip`, then `"anon"`. It never reads `x-forwarded-for`. `originAllowed` is an exact compare with `SITE_ORIGIN` when that env is set. When `SITE_ORIGIN` is unset, the origin host must equal the `Host` header and its scheme is http or https. It does not read `x-forwarded-host` or `x-forwarded-proto`. `readReportBody` enforces the content type, origin, and 4096-byte cap before `submitReport`. `lookupCell` rebuilds the board for the date in the path and returns the rendered label, or null. A failed lookup does not call the limiter.
+`clientKey` delegates to `platformClientKey`. On Vercel it uses the first `x-vercel-forwarded-for` entry, then `x-forwarded-for`, then `"anon"`. Outside Vercel it uses the socket address, then `"anon"`. It does not read `x-real-ip`. `originAllowed` is an exact compare with `SITE_ORIGIN` when that env is set. When `SITE_ORIGIN` is unset, the origin host must equal the `Host` header and its scheme is http or https. It does not read `x-forwarded-host` or `x-forwarded-proto`. `readReportBody` enforces the content type, origin, and 4096-byte cap before `submitReport`. `lookupCell` rebuilds the board for the date in the path and returns the rendered label, or null. A failed lookup does not call the limiter.
 
 | Status | When |
 | --- | --- |

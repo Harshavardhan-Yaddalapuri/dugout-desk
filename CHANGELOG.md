@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-10 p7.2
+
+- A page whose query is canceled (`57014`) is HTTP 503 JSON with the request id. The mark is the request id, read when Node writes the response.
+- `board_appearances.refreshed_at` is computed inside the view at refresh time. An empty view is not cached. Migration `0021_view_stamp` drops `board_refresh`.
+- The `server_error` test uses its own timestamp, so leftover error rows do not turn it red.
+- Report, event, and client-error keys use the same client-key function as the visitor limit. Off Vercel, spoofed forwarding headers share one bucket.
+- List reads of reports, events, errors, metrics, alerts, and ingest runs stop at 1000 rows.
+
 ## 2026-12-10 p7.1
 
 - Alert deliveries for one rule stay in order. A later transition waits until the earlier one is delivered or abandoned after 3 attempts. Abandoned rows show on `/ops`.

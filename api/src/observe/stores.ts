@@ -1,4 +1,5 @@
 import type pg from "pg";
+import { LIST_ROW_CAP } from "../config.js";
 import { routeTemplate, sanitizeErrorClass, scrubMessage } from "./text.js";
 
 export type ErrorSource = "server" | "client";
@@ -110,7 +111,8 @@ export class PostgresErrorStore implements ErrorStore {
       source: ErrorSource;
     }>(
       `SELECT id, at, release, route, error_class, message, request_id, source
-       FROM errors WHERE at >= $1 ORDER BY at`,
+       FROM errors WHERE at >= $1 ORDER BY at
+       LIMIT ${LIST_ROW_CAP}`,
       [at],
     );
     return result.rows.map((row) => ({
@@ -166,7 +168,8 @@ export class PostgresMetricsStore implements MetricsStore {
       histogram: unknown;
     }>(
       `SELECT bucket, route, count, error_count, p50, p95, p99, histogram
-       FROM request_metrics WHERE bucket >= $1 ORDER BY bucket, route`,
+       FROM request_metrics WHERE bucket >= $1 ORDER BY bucket, route
+       LIMIT ${LIST_ROW_CAP}`,
       [at],
     );
     return result.rows.map((row) => ({

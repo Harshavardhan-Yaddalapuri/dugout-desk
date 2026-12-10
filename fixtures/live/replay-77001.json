@@ -1,0 +1,41 @@
+{
+  "gamePk": 77001,
+  "plays": [
+    {
+      "about": { "inning": 1, "halfInning": "top", "outs": 1 },
+      "result": { "awayScore": 0, "homeScore": 0 },
+      "runners": { "first": 501, "second": null, "third": null },
+      "matchup": { "batter": { "id": 502, "fullName": "Bo Right" }, "onDeck": { "id": 504, "fullName": "Dee Left" } }
+    },
+    {
+      "about": { "inning": 1, "halfInning": "bottom", "outs": 2 },
+      "result": { "awayScore": 1, "homeScore": 0 },
+      "runners": { "first": null, "second": null, "third": null },
+      "matchup": { "batter": { "id": 201, "fullName": "Ivy" }, "onDeck": { "id": 202, "fullName": "Jo" } }
+    },
+    {
+      "about": { "inning": 2, "halfInning": "top", "outs": 0 },
+      "result": { "awayScore": 1, "homeScore": 0 },
+      "runners": { "first": null, "second": 505, "third": null },
+      "matchup": { "batter": { "id": 502, "fullName": "Bo Right" }, "onDeck": { "id": 504, "fullName": "Dee Left" } }
+    },
+    {
+      "about": { "inning": 2, "halfInning": "bottom", "outs": 3 },
+      "result": { "awayScore": 1, "homeScore": 2 },
+      "runners": { "first": null, "second": null, "third": null },
+      "matchup": { "batter": { "id": 203, "fullName": "Kit" }, "onDeck": { "id": 204, "fullName": "Len" } }
+    },
+    {
+      "about": { "inning": 3, "halfInning": "top", "outs": 2 },
+      "result": { "awayScore": 2, "homeScore": 2 },
+      "runners": { "first": 501, "second": null, "third": null },
+      "matchup": { "batter": { "id": 505, "fullName": "Ed Right" }, "onDeck": { "id": 502, "fullName": "Bo Right" } }
+    },
+    {
+      "about": { "inning": 3, "halfInning": "bottom", "outs": 1 },
+      "result": { "awayScore": 2, "homeScore": 3 },
+      "runners": { "first": null, "second": null, "third": null },
+      "matchup": { "batter": { "id": 201, "fullName": "Ivy" }, "onDeck": { "id": 203, "fullName": "Kit" } }
+    }
+  ]
+}

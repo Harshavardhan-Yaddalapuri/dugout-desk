@@ -112,6 +112,29 @@ sequenceDiagram
   project-->>page: three days, counts with and without, changed arms
 ```
 
+```ts
+gameStateAt(feed: RecordedFeed, step: number): GameState
+rankLive(arms, burned): LiveArm[]
+cannotReturnTomorrow(state, personId, date, outingPitches): boolean
+readLiveFeed(client, gamePk, now, env): Promise<unknown | null>
+```
+
+`GET /live?gamePk=` with `LIVE_POLL` unset returns 200 and the pre-game board. `replay=1&step=n` returns that half-inning from the committed fixture. A missing replay is 404. A `gamePk` that is not an integer is 400.
+
+```mermaid
+sequenceDiagram
+  participant page as /live
+  participant file as replay fixture
+  participant state as gameStateAt
+  alt replay=1
+    page->>file: read replay-gamePk.json
+    page->>state: feed, step
+    state-->>page: half-inning
+  else LIVE_POLL off
+    page->>page: pre-game board, not live
+  end
+```
+
 `StuffTrend` is `{ velocities, delta, read }`. `stuffTrend` uses the last five velocities. `delta` is null and `read` is `not enough outings` when fewer than two velocities were passed or `baseline` is null. `stuffLine` drops an outing on or after `asOf.date`, picks the primary type from the pitches that remain, and passes that season's mean outing velocity as the baseline.
 
 ```mermaid

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-10 D38
+
+- `/live?gamePk=77001&replay=1&step=n` replays six recorded half-innings with no network. Warm-up status says it is not in the public feed.
+- `LIVE_POLL` is off. `/live` without a replay shows the pre-game board and does not fetch MLB.
+
 ## 2026-12-10 D37
 
 - `/cost` projects the next three days if one reliever pitches tonight. A 35-pitch outing is Down tomorrow and Available the two days after.

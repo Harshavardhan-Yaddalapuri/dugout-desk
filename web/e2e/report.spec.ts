@@ -1,3 +1,4 @@
+import http from "node:http";
 import { expect, test } from "@playwright/test";
 
 test("a cell report shows up on the admin list and html stays text", async ({ page, context, request }) => {
@@ -30,4 +31,38 @@ test("a cell report shows up on the admin list and html stays text", async ({ pa
   const html = await page.content();
   expect(html).toContain("&lt;b&gt;wrong&lt;/b&gt;");
   expect(html).not.toContain("<b>wrong</b>");
+});
+
+test("a short content-length does not accept the extra bytes", async () => {
+  const payload = JSON.stringify({ cellPath: "2024-06-18/2/pitches3d", note: "smuggled" });
+  const result = await new Promise<{ status: number; body: string }>((resolve, reject) => {
+    const req = http.request(
+      {
+        hostname: "127.0.0.1",
+        port: 3000,
+        path: "/api/report",
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          origin: "http://127.0.0.1:3000",
+          host: "127.0.0.1:3000",
+          "content-length": "2",
+        },
+      },
+      (res) => {
+        const chunks: Buffer[] = [];
+        res.on("data", (chunk: Buffer) => chunks.push(chunk));
+        res.on("end", () => {
+          resolve({ status: res.statusCode ?? 0, body: Buffer.concat(chunks).toString("utf8") });
+        });
+      },
+    );
+    req.on("error", reject);
+    req.end(payload);
+  });
+  expect(result.status).toBe(400);
+  expect(result.body).not.toContain("smuggled");
+  if (result.body.length > 0) {
+    expect(result.body).toContain("error");
+  }
 });

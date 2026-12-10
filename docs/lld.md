@@ -115,7 +115,9 @@ sequenceDiagram
 ```ts
 rosterFact(stint: RosterStintView): RosterFact
 renderRoster(fact: RosterFact): string
-gameStateAt(feed: RecordedFeed, step: number): GameState
+gameStateAt(feed: { plays: RecordedFeed["plays"] }, step: number): GameState
+panelsForHand(arms, burned, date, batterHand, plates, constraints?): LivePanels
+replayFromFeed(feed, step): LivePanels
 rankLive(arms, burned): LiveArm[]
 cannotReturnTomorrow(state, personId, date, outingPitches): boolean
 readLiveFeed(client, gamePk, now, env): Promise<unknown | null>
@@ -137,7 +139,7 @@ sequenceDiagram
     page->>state: feed, step
     state-->>page: half-inning, ranked arms, burned, tomorrow
   else LIVE_POLL on
-    page->>feed: MlbClient fresh, at most once per 15s, not stored
+    page->>feed: one process, shared in-flight promise, 15s from the request, fresh, not stored
     feed-->>page: linescore or not-live banner
   else LIVE_POLL off
     page->>page: pre-game board, not live, zero fetches
@@ -360,7 +362,7 @@ sequenceDiagram
 
 ```typescript
 clientKey(headers: Headers): string
-siteOrigin({ url, headers }): string
+siteOrigin({ url, headers }, env?): string
 readReportBody(request): Promise<{ ok: true, body } | { ok: false, status, error }>
 submitReport({ body, clientKey, now, store, lookup, limiter }): Promise<{ status, report?, error? }>
 lookupCell(repo, cellPath): Promise<string | null>
@@ -368,7 +370,7 @@ tokenMatches(expected: string | undefined, presented: string | null): boolean
 escapeText(value: string): string
 ```
 
-`clientKey` uses the first `x-vercel-forwarded-for` entry, then `x-real-ip`, then `"anon"`. It never reads `x-forwarded-for`. `siteOrigin` is `x-forwarded-proto` plus `x-forwarded-host` (else `Host`). `readReportBody` enforces the content type, origin, and 4096-byte cap before `submitReport`. `lookupCell` rebuilds the board for the date in the path and returns the rendered label, or null. A failed lookup does not call the limiter.
+`clientKey` uses the first `x-vercel-forwarded-for` entry, then `x-real-ip`, then `"anon"`. It never reads `x-forwarded-for`. `siteOrigin` is `SITE_ORIGIN` when that env is set. Otherwise it is the protocol on the request URL plus the `Host` header. It does not read `x-forwarded-host` or `x-forwarded-proto`. `readReportBody` enforces the content type, origin, and 4096-byte cap before `submitReport`. `lookupCell` rebuilds the board for the date in the path and returns the rendered label, or null. A failed lookup does not call the limiter.
 
 | Status | When |
 | --- | --- |

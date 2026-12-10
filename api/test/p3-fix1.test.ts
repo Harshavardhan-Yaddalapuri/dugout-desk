@@ -30,6 +30,15 @@ function headers(init: Record<string, string>): Headers {
   return new Headers(init);
 }
 
+function jsonBody(text: string): ReadableStream<Uint8Array> {
+  return new ReadableStream({
+    start(controller) {
+      controller.enqueue(new TextEncoder().encode(text));
+      controller.close();
+    },
+  });
+}
+
 describe("M1 client key", () => {
   it("ignores spoofed x-forwarded-for and shares one anon bucket", () => {
     const first = clientKey(headers({ "x-forwarded-for": "1.1.1.1" }));
@@ -238,6 +247,53 @@ describe("m2 content type and origin", () => {
       }),
     });
     expect(sameHost.ok).toBe(true);
+  });
+
+  it("rejects a forwarded-host origin spoof and accepts the host origin", async () => {
+    const previous = process.env.SITE_ORIGIN;
+    delete process.env.SITE_ORIGIN;
+    const body = JSON.stringify({ cellPath: cell });
+    const attack = await readReportBody({
+      url: "http://127.0.0.1:3000/api/report",
+      headers: headers({
+        "content-type": "application/json",
+        origin: "https://evil.example",
+        host: "127.0.0.1:3000",
+        "x-forwarded-host": "evil.example",
+        "x-forwarded-proto": "https",
+      }),
+      body: jsonBody(body),
+    });
+    expect(attack).toEqual({ ok: false, status: 403, error: "origin" });
+    const legitimate = await readReportBody({
+      url: "http://127.0.0.1:3000/api/report",
+      headers: headers({
+        "content-type": "application/json",
+        origin: "http://127.0.0.1:3000",
+        host: "127.0.0.1:3000",
+        "x-forwarded-host": "evil.example",
+        "x-forwarded-proto": "https",
+      }),
+      body: jsonBody(body),
+    });
+    expect(legitimate.ok).toBe(true);
+    if (!legitimate.ok) {
+      return;
+    }
+    const stored = await submitReport({
+      body: legitimate.body,
+      clientKey: "anon",
+      now,
+      store: new MemoryReportStore(),
+      lookup: async () => "10",
+      limiter: new ReportLimiter(),
+    });
+    expect(stored.status).toBe(201);
+    if (previous === undefined) {
+      delete process.env.SITE_ORIGIN;
+    } else {
+      process.env.SITE_ORIGIN = previous;
+    }
   });
 });
 

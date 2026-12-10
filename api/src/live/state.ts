@@ -19,7 +19,7 @@ export type RecordedFeed = {
     result: { awayScore: number; homeScore: number };
     runners: { first: number | null; second: number | null; third: number | null };
     matchup: {
-      batter: { id: number; fullName: string };
+      batter: { id: number; fullName: string; batSide?: "L" | "R" };
       onDeck: { id: number; fullName: string };
     };
   }[];
@@ -40,7 +40,7 @@ export function replayStep(
   return { ok: true, step };
 }
 
-export function gameStateAt(feed: RecordedFeed, step: number): GameState {
+export function gameStateAt(feed: { plays: RecordedFeed["plays"] }, step: number): GameState {
   const play = feed.plays[step];
   if (!play) {
     throw new Error(`step ${step} is outside ${feed.plays.length} half-innings`);
@@ -54,8 +54,12 @@ export function gameStateAt(feed: RecordedFeed, step: number): GameState {
     runners: play.runners,
     batter: { id: play.matchup.batter.id, name: play.matchup.batter.fullName },
     onDeck: { id: play.matchup.onDeck.id, name: play.matchup.onDeck.fullName },
-    batterHand: null,
+    batterHand: handCode(play.matchup.batter.batSide),
   };
+}
+
+function handCode(value: unknown): "L" | "R" | null {
+  return value === "L" || value === "R" ? value : null;
 }
 
 export function feedState(body: unknown): GameState | null {

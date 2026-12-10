@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { replayFromFeed } from "../src/live/index.js";
 import { readLiveFeed, resetLivePoll } from "../src/live/poll.js";
 import { cannotReturnTomorrow, rankLive, realOutingPitches } from "../src/live/rank.js";
 import {
@@ -161,6 +162,96 @@ describe("real outings", () => {
     expect(realOutingPitches([{ pitches: 12, confidencePadding: true }])).toEqual([]);
     expect(realOutingPitches([])).toEqual([]);
   });
+
+  it("drops an appearance on or after tonight from the median and the projection", () => {
+    expect(
+      realOutingPitches(
+        [
+          { pitches: 40, date: "2024-06-19" },
+          { pitches: 12, date: "2024-06-17" },
+          { pitches: 48, date: "2024-06-18" },
+        ],
+        "2024-06-18",
+      ),
+    ).toEqual([12]);
+    const arm = {
+      personId: 1,
+      name: "Ace",
+      state: "Available" as const,
+      estimate: 0.2,
+      pa: 10,
+      confidence: "low" as const,
+      appearances: [
+        {
+          id: 1,
+          gamePk: 1,
+          date: "2024-06-19",
+          pitches: 40,
+          battersFaced: 8,
+          isStarter: false,
+        },
+      ],
+    };
+    expect(livePanels([arm], [], "2024-06-18").ranked[0]?.tomorrow).toBe(false);
+  });
+});
+
+describe("replay ranking", () => {
+  it("follows the due-up batter and marks Bea the way the desk does", () => {
+    const feed = JSON.parse(
+      readFileSync(path.join(repoRoot(), "fixtures/live/replay-77001.json"), "utf8"),
+    ) as RecordedFeed & {
+      bullpen: LiveBullpenArm[];
+      burned: number[];
+      date: string;
+      splits: { pitcherId: number; batSide: "L" | "R"; onBase: number; out: number }[];
+    };
+    const step0 = replayFromFeed(feed, 0);
+    const step1 = replayFromFeed(feed, 1);
+    expect(step0.ranked.map((arm) => arm.personId)).toEqual([1, 2, 4]);
+    expect(step1.ranked.map((arm) => arm.personId)).toEqual([2, 1, 4]);
+    const card = buildDeskCard();
+    const padding = new Set(
+      card.games.filter((game) => game.confidencePadding).map((game) => game.gamePk),
+    );
+    const appearances = card.appearances
+      .filter((row) => row.personId === 2)
+      .flatMap((row) => {
+        const game = card.games.find((item) => item.gamePk === row.gamePk);
+        if (!game) {
+          return [];
+        }
+        return [
+          {
+            id: row.id,
+            gamePk: row.gamePk,
+            date: game.officialDate,
+            pitches: row.pitches,
+            battersFaced: row.battersFaced,
+            isStarter: row.isStarter,
+            confidencePadding: padding.has(row.gamePk),
+          },
+        ];
+      });
+    const desk = livePanels(
+      [
+        {
+          personId: 2,
+          name: "Bea",
+          state: "Available",
+          estimate: 0.3,
+          pa: 10,
+          confidence: "low",
+          appearances,
+        },
+      ],
+      [],
+      "2024-06-18",
+    );
+    expect(step0.ranked.find((arm) => arm.personId === 2)?.tomorrow).toBe(true);
+    expect(step0.ranked.find((arm) => arm.personId === 2)?.tomorrow).toBe(desk.ranked[0]?.tomorrow);
+    expect(step0.ranked.find((arm) => arm.personId === 1)?.tomorrow).toBe(false);
+  });
 });
 
 describe("replay step", () => {
@@ -208,6 +299,52 @@ describe("LIVE_POLL", () => {
     expect(second).toEqual(first);
     expect(third).toEqual({ url: "https://statsapi.mlb.com/api/v1.1/game/88001/feed/live" });
     expect(calls).toBe(2);
+  });
+
+  it("shares one in-flight fetch and retries after a failure", async () => {
+    resetLivePoll();
+    let calls = 0;
+    let failures = 0;
+    let release: (body: unknown) => void = () => undefined;
+    const held = new Promise((resolve) => {
+      release = resolve;
+    });
+    const client = {
+      async get(url: string) {
+        calls += 1;
+        if (url.endsWith("/77002/feed/live")) {
+          failures += 1;
+          if (failures === 1) {
+            throw new Error("down");
+          }
+          return { game: 77002 };
+        }
+        if (url.endsWith("/77009/feed/live")) {
+          return { game: 77009 };
+        }
+        return held;
+      },
+    };
+    const env = { LIVE_POLL: "1" };
+    const shared = Promise.all([
+      readLiveFeed(client, 77001, 1_000, env),
+      readLiveFeed(client, 77001, 1_000, env),
+      readLiveFeed(client, 77001, 20_000, env),
+    ]);
+    const other = readLiveFeed(client, 77009, 1_000, env);
+    await Promise.resolve();
+    expect(calls).toBe(2);
+    release({ game: 77001 });
+    const [first, second, third] = await shared;
+    expect(first).toEqual({ game: 77001 });
+    expect(second).toEqual(first);
+    expect(third).toEqual(first);
+    expect(await other).toEqual({ game: 77009 });
+    expect(calls).toBe(2);
+    await expect(readLiveFeed(client, 77002, 1_000, env)).rejects.toThrow("down");
+    const retried = await readLiveFeed(client, 77002, 2_000, env);
+    expect(retried).toEqual({ game: 77002 });
+    expect(calls).toBe(4);
   });
 
   it("degrades when the fetch throws", async () => {

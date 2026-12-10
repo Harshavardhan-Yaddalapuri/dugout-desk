@@ -1,8 +1,16 @@
+import type { DatedSplitInput } from "../domain/plate.js";
+import { estimateVsHand } from "../matchup/grid.js";
 import type { PitcherConstraint } from "../rules/constraint.js";
 import { defaultRules } from "../rules/defaults.js";
 import { readLiveFeed } from "./poll.js";
 import { cannotReturnTomorrow, type LiveArm, rankLive, realOutingPitches } from "./rank.js";
-import { feedState, type GameState, WARMUP_STATUS } from "./state.js";
+import {
+  feedState,
+  type GameState,
+  gameStateAt,
+  type RecordedFeed,
+  WARMUP_STATUS,
+} from "./state.js";
 
 export type LiveAppearance = {
   id: number;
@@ -32,8 +40,10 @@ export function livePanels(
 ): LivePanels {
   const ranked = rankLive(arms, burnedIds).map((arm) => {
     const source = arms.find((item) => item.personId === arm.personId);
-    const stored = source?.appearances;
-    const counts = stored ? realOutingPitches(stored) : (source?.outings ?? []);
+    const stored = source?.appearances?.filter((row) => row.date < date);
+    const counts = source?.appearances
+      ? realOutingPitches(stored ?? [], date)
+      : (source?.outings ?? []);
     const appearances = (stored ?? [])
       .filter((row) => row.confidencePadding !== true)
       .map((row) => ({
@@ -68,6 +78,74 @@ export function livePanels(
     .filter((arm) => burnedIds.includes(arm.personId))
     .map((arm) => ({ personId: arm.personId, name: arm.name }));
   return { ranked, burned };
+}
+
+export type ReplaySplit = {
+  pitcherId: number;
+  batSide: "L" | "R";
+  onBase: number;
+  out: number;
+};
+
+export function expandSplits(splits: readonly ReplaySplit[]): DatedSplitInput[] {
+  const plates: DatedSplitInput[] = [];
+  for (const split of splits) {
+    const total = split.onBase + split.out;
+    for (let index = 0; index < total; index += 1) {
+      plates.push({
+        batterId: 0,
+        pitcherId: split.pitcherId,
+        batSide: split.batSide,
+        pitchHand: "R",
+        season: 2024,
+        officialDate: "2024-06-01",
+        onBase: index < split.onBase,
+        countsInObp: true,
+      });
+    }
+  }
+  return plates;
+}
+
+export function panelsForHand(
+  arms: readonly LiveBullpenArm[],
+  burned: readonly number[],
+  date: string,
+  batterHand: "L" | "R" | null,
+  plates: readonly DatedSplitInput[],
+  constraints: readonly PitcherConstraint[] = [],
+): LivePanels {
+  const estimated = arms.map((arm) => {
+    const split =
+      batterHand === null ? null : estimateVsHand(plates, arm.personId, batterHand, date);
+    return {
+      ...arm,
+      estimate: split?.estimate ?? null,
+      pa: split?.pa ?? 0,
+      confidence: split?.confidence ?? "low",
+    };
+  });
+  return livePanels(estimated, burned, date, constraints);
+}
+
+export function replayFromFeed(
+  feed: {
+    bullpen?: readonly LiveBullpenArm[];
+    burned?: readonly number[];
+    date?: string;
+    splits?: readonly ReplaySplit[];
+    plays: RecordedFeed["plays"];
+  },
+  step: number,
+): LivePanels {
+  const state = gameStateAt(feed, step);
+  return panelsForHand(
+    feed.bullpen ?? [],
+    feed.burned ?? [],
+    feed.date ?? "2024-06-18",
+    state.batterHand,
+    expandSplits(feed.splits ?? []),
+  );
 }
 
 export async function loadPolledState(

@@ -10,6 +10,18 @@
               "pitchData": { "startSpeed": 95.4, "zone": 5, "breaks": { "spinRate": 2400 } },
               "details": { "type": { "code": "FF" }, "call": { "description": "Called Strike" } },
               "count": { "balls": 0, "strikes": 1 }
+            },
+            {
+              "isPitch": true,
+              "pitchData": { "startSpeed": 96.2, "zone": 4, "breaks": { "spinRate": 2410 } },
+              "details": { "type": { "code": "FF" }, "call": { "description": "Foul" } },
+              "count": { "balls": 0, "strikes": 2 }
+            },
+            {
+              "isPitch": true,
+              "pitchData": { "zone": 7 },
+              "details": { "type": { "code": "SL" }, "call": { "description": "Ball" } },
+              "count": { "balls": 1, "strikes": 2 }
             }
           ]
         },

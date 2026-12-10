@@ -115,7 +115,25 @@ describe("ingest postgres", () => {
     await ingestDate("2024-06-30", clientFor(new MapCache(bodies)), writer);
     const firstCounts = await counts(pool);
     const firstSignature = await signature(pool);
-    expect(firstCounts).toEqual({ games: 2, appearances: 5, pitches: 2 });
+    expect(firstCounts).toEqual({ games: 2, appearances: 5, pitches: 4 });
+    const stored = await pool.query<{
+      pitch_number: number;
+      pitch_type: string | null;
+      velocity: string | null;
+      spin_rate: number | null;
+      zone: number | null;
+    }>(
+      `SELECT pitch_number, pitch_type, velocity::text, spin_rate, zone
+       FROM pitches
+       JOIN appearances ON appearances.id = pitches.appearance_id
+       WHERE appearances.game_pk = 1001 AND appearances.person_id = 10
+       ORDER BY pitch_number`,
+    );
+    expect(stored.rows).toEqual([
+      { pitch_number: 1, pitch_type: "FF", velocity: "95.4", spin_rate: 2400, zone: 5 },
+      { pitch_number: 2, pitch_type: "FF", velocity: "96.2", spin_rate: 2410, zone: 4 },
+      { pitch_number: 3, pitch_type: "SL", velocity: null, spin_rate: null, zone: 7 },
+    ]);
     const repo = new PostgresRepository(pool);
     const firstSplits = await namedSplits(repo);
     expect(firstSplits).toEqual(expectedIngestSplits);

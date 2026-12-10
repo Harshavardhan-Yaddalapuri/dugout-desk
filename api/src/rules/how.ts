@@ -48,6 +48,7 @@ export function howText(rules: Rules): string {
     "Roster change means the pitcher was added to or removed from the active roster, with the status text.",
     "Report stores the cell path, the value shown, and the time.",
     "The board reads stored games, appearances, and roster stints. It does not call the MLB Stats API while you look at it.",
+    "The board says data may be stale when the last successful refresh is more than 36 hours old. A failed refresh says refresh failing.",
     "The live board counts an unknown or equal same-day start as pitched today.",
     "The scorecard counts only a known, strictly earlier same-day start.",
     "A missing window count with a known sum under the cutoff is Limited. It does not lower the verdict.",

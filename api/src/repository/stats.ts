@@ -11,6 +11,8 @@ export type AppearanceLog = Appearance & {
 export type IngestStamp = {
   label: string;
   finishedAt: string;
+  status: "ok" | "failed" | "running";
+  lastOkAt: string | null;
 };
 
 export interface StatsRepository {

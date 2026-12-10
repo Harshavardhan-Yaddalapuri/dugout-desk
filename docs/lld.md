@@ -298,7 +298,15 @@ gameDayHeader(clubId: number, games: readonly HeaderGame[]): HeaderView
 freshness({ generatedAt, now, scheduleHours?, rosterHours? }): Freshness
 ```
 
-`/board` loads the active roster and appearances through `StatsRepository`, then calls `boardRows` and `freshness`. The stamp is the latest `ingest_runs` row. `Freshness.banner` is null inside the windows. Past 2 hours it names the schedule. Past 3 hours it names the schedule and the roster. A starter is a pitcher with `isStarter` on a counted appearance. A starter is listed only on short rest. The live board counts any start on or before the as-of date, including an unknown or equal same-day start. The scorecard passes `sameDayOrder: "strict"`, so membership uses `countsBefore`: a same-day start counts only when its start time is known and strictly earlier. A start after the as-of date does not change who is listed.
+`/board` loads the active roster and appearances through `StatsRepository`, then calls `boardRows` and `refreshBanner`. The stamp is the latest `ingest_runs` row plus the newest `status = ok` row. `refreshBanner({ now, lastOkAt, latestFailed, staleHours? })` is null until `lastOkAt` is more than 36 hours before `now`. `freshness({ generatedAt, now, scheduleHours?, rosterHours? })` still computes the 2-hour schedule window and the 3-hour roster window. The board does not render that string.
+
+```ts
+runNightly({ clock, source, runs, alerts, webhookUrl? }): Promise<{ date, runId, status }>
+evaluateAlerts(now, signals, openRules): AlertTransition[]
+yesterdayEt(now): string
+```
+
+`RefreshSource.run(date)` returns `{ rows }`. The nightly command passes a writer that skips `recordRun`, so the nightly row is the only new `ingest_runs` row. `AlertSink.apply` inserts a firing row or resolves the open one. `postAlerts` runs only when `webhookUrl` is set. A starter is a pitcher with `isStarter` on a counted appearance. A starter is listed only on short rest. The live board counts any start on or before the as-of date, including an unknown or equal same-day start. The scorecard passes `sameDayOrder: "strict"`, so membership uses `countsBefore`: a same-day start counts only when its start time is known and strictly earlier. A start after the as-of date does not change who is listed.
 
 ```typescript
 traceAppearances(pitcher: BoardPitcher, ids: readonly number[]): TraceHit[]

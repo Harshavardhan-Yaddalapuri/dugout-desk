@@ -42,7 +42,7 @@ test("fixed date lists pitchers in order with reasons and no zero for an empty r
   const ace = page.locator("tbody tr[data-person='1']");
   await expect(ace).toContainText("no appearances in 7 days");
   await expect(ace).not.toContainText("0");
-  await expect(page.getByRole("status")).toContainText("Affected: schedule, roster.");
+  await expect(page.getByRole("status")).toContainText("data may be stale");
   await expect(page.getByText("p2-board")).toBeVisible();
   if (process.env.SCREENSHOT === "1") {
     await page.screenshot({

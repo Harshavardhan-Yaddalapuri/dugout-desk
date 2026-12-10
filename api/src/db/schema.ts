@@ -95,8 +95,22 @@ export const ingestRuns = pgTable("ingest_runs", {
   kind: text("kind").notNull(),
   fromDate: date("from_date", { mode: "string" }),
   toDate: date("to_date", { mode: "string" }),
-  finishedAt: timestamp("finished_at", { withTimezone: true, mode: "string" }).notNull(),
+  finishedAt: timestamp("finished_at", { withTimezone: true, mode: "string" }),
   ok: boolean("ok").notNull(),
+  source: text("source"),
+  startedAt: timestamp("started_at", { withTimezone: true, mode: "string" }),
+  status: text("status").notNull().default("ok"),
+  rows: integer("rows"),
+  errorClass: text("error_class"),
+});
+
+export const alerts = pgTable("alerts", {
+  id: uuid("id").primaryKey(),
+  rule: text("rule").notNull(),
+  state: text("state").notNull(),
+  firedAt: timestamp("fired_at", { withTimezone: true, mode: "string" }).notNull(),
+  resolvedAt: timestamp("resolved_at", { withTimezone: true, mode: "string" }),
+  detail: text("detail").notNull(),
 });
 
 export const rosterSnapshots = pgTable(

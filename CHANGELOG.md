@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-10 D21
+
+- `pnpm refresh:nightly` refreshes yesterday in Eastern Time and records an `ingest_runs` row. A failed run shows `data last refreshed <timestamp ET>, refresh failing` on `/board` and fires `refresh_failed`. A later success resolves that alert. Past 36 hours with a successful run, the banner says `data may be stale`.
+
 ## 2026-12-10 p6
 
 - Overlapping live reads of one game share one fetch. The 15 second gate starts when the request starts. One server process holds that gate. A failed fetch can be retried.

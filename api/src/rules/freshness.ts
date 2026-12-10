@@ -32,6 +32,49 @@ export function freshness(input: {
   };
 }
 
+export const STALE_HOURS = 36;
+
+export function refreshBanner(input: {
+  now: string;
+  lastOkAt: string | null;
+  latestFailed: boolean;
+  staleHours?: number;
+}): string | null {
+  if (input.lastOkAt === null && !input.latestFailed) {
+    return null;
+  }
+  const ageMs =
+    input.lastOkAt === null
+      ? Number.POSITIVE_INFINITY
+      : Date.parse(input.now) - Date.parse(input.lastOkAt);
+  const stale = ageMs > (input.staleHours ?? STALE_HOURS) * 3_600_000;
+  if (!stale) {
+    return null;
+  }
+  if (input.latestFailed) {
+    return `data last refreshed ${formatEt(input.lastOkAt)}, refresh failing`;
+  }
+  return "data may be stale";
+}
+
+export function formatEt(iso: string | null): string {
+  if (!iso) {
+    return "never";
+  }
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/New_York",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(new Date(iso));
+  const read = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((part) => part.type === type)?.value ?? "";
+  return `${read("year")}-${read("month")}-${read("day")} ${read("hour")}:${read("minute")} ET`;
+}
+
 export function formatAge(minutes: number): string {
   const hours = Math.floor(minutes / 60);
   const rest = minutes % 60;

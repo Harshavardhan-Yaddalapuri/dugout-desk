@@ -1,10 +1,9 @@
-import { and, asc, desc, eq, gte, inArray, isNull, lt, lte, max, or } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, isNull, lt, lte, max, or } from "drizzle-orm";
 import type pg from "pg";
 import { createDatabase, mapDatabaseError, ping } from "../db/client.js";
 import {
   appearances,
   games,
-  ingestRuns,
   people,
   pitches,
   plateAppearances,
@@ -37,16 +36,34 @@ export class PostgresRepository implements StatsRepository {
 
   async latestIngest(): Promise<IngestStamp | null> {
     return this.run(async () => {
-      const rows = await this.db
-        .select({ label: ingestRuns.kind, finishedAt: ingestRuns.finishedAt })
-        .from(ingestRuns)
-        .orderBy(desc(ingestRuns.finishedAt))
-        .limit(1);
-      const row = rows[0];
+      const latest = await this.pool.query<{
+        kind: string;
+        finished_at: Date | null;
+        started_at: Date | null;
+        status: "ok" | "failed" | "running";
+      }>(
+        `SELECT kind, finished_at, started_at, status
+         FROM ingest_runs
+         ORDER BY COALESCE(finished_at, started_at) DESC
+         LIMIT 1`,
+      );
+      const row = latest.rows[0];
       if (!row) {
         return null;
       }
-      return { label: row.label, finishedAt: new Date(row.finishedAt).toISOString() };
+      const ok = await this.pool.query<{ finished_at: Date }>(
+        `SELECT finished_at FROM ingest_runs
+         WHERE status = 'ok' AND finished_at IS NOT NULL
+         ORDER BY finished_at DESC
+         LIMIT 1`,
+      );
+      const when = row.finished_at ?? row.started_at;
+      return {
+        label: row.kind,
+        finishedAt: when ? when.toISOString() : new Date(0).toISOString(),
+        status: row.status,
+        lastOkAt: ok.rows[0] ? ok.rows[0].finished_at.toISOString() : null,
+      };
     });
   }
 

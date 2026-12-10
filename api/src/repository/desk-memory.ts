@@ -25,7 +25,12 @@ export class DeskMemoryRepository implements StatsRepository {
   }
 
   async latestIngest(): Promise<IngestStamp | null> {
-    return { label: this.card.dataVersion, finishedAt: this.card.generatedAt };
+    return {
+      label: this.card.dataVersion,
+      finishedAt: this.card.generatedAt,
+      status: "ok",
+      lastOkAt: this.card.generatedAt,
+    };
   }
 
   async listTeams(): Promise<Team[]> {

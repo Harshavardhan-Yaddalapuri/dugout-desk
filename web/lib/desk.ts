@@ -1,5 +1,5 @@
 import { CLUB_TEAM_ID, SEASON_MIN } from "@dugout-desk/api/config";
-import { createRepository } from "@dugout-desk/api/repository";
+import { createRepository, type IngestStamp } from "@dugout-desk/api/repository";
 import {
   activeRosterDelta,
   type BoardPitcher,
@@ -50,7 +50,7 @@ export async function loadHeaderGames(date: string): Promise<HeaderGame[]> {
 
 export async function loadBoardPitchers(asOf: string): Promise<{
   pitchers: BoardPitcher[];
-  stamp: { label: string; finishedAt: string } | null;
+  stamp: IngestStamp | null;
 }> {
   const repo = createRepository();
   const pitchers = await loadClubPitchers(repo, CLUB_TEAM_ID, asOf);

@@ -38,7 +38,7 @@ export {
   withConstraints,
 } from "./constraint.js";
 export { defaultRules, parseRules, type Rules, RulesError } from "./defaults.js";
-export { type Freshness, freshness } from "./freshness.js";
+export { type Freshness, formatEt, freshness, refreshBanner, STALE_HOURS } from "./freshness.js";
 export {
   firstPitchLabel,
   gameDayHeader,

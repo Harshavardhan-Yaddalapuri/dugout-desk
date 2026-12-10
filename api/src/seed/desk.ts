@@ -234,7 +234,7 @@ export async function seedDesk(pool: pg.Pool): Promise<void> {
     await client.query("BEGIN");
     await client.query("SET LOCAL lock_timeout = '1500ms'");
     await client.query(
-      "TRUNCATE pitches, roster_stints, roster_snapshots, appearances, games, ingest_runs, people, teams RESTART IDENTITY CASCADE",
+      "TRUNCATE pitches, roster_stints, roster_snapshots, appearances, games, ingest_runs, alerts, people, teams RESTART IDENTITY CASCADE",
     );
     for (const team of card.teams) {
       await client.query(

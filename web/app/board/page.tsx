@@ -4,7 +4,7 @@ import {
   boardRows,
   type ChangeRow,
   defaultRules,
-  freshness,
+  refreshBanner,
   resolveAsOf,
   traceAppearances,
 } from "@dugout-desk/api/rules";
@@ -63,7 +63,11 @@ export default async function BoardPage() {
   }
   const changed = await loadWhatChanged(DESK_BOARD_DATE, rows);
   const generatedAt = loaded.stamp?.finishedAt ?? new Date().toISOString();
-  const stamp = freshness({ generatedAt, now: new Date().toISOString() });
+  const banner = refreshBanner({
+    now: new Date().toISOString(),
+    lastOkAt: loaded.stamp?.lastOkAt ?? null,
+    latestFailed: loaded.stamp?.status === "failed",
+  });
   const label = loaded.stamp?.label ?? "fixtures";
   return (
     <main>
@@ -74,9 +78,9 @@ export default async function BoardPage() {
       <p className={styles.stamp}>
         {label}, generated {generatedAt}
       </p>
-      {stamp.banner ? (
+      {banner ? (
         <p className={styles.banner} role="status">
-          {stamp.banner}
+          {banner}
         </p>
       ) : null}
       <section aria-label="What changed">

@@ -25,6 +25,7 @@ jobs:
     env:
       TEST_DATABASE_URL: postgresql://dugout:dugout@localhost:5432/dugout
       DATABASE_URL: postgresql://dugout:dugout@localhost:5432/dugout
+      RELEASE: ${{ github.sha }}
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4

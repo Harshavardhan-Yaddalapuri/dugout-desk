@@ -15,6 +15,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <body>
         {children}
         <Footer lines={assumptionLines(defaultRules)} notice={readNotice()} />
+        <script src="/client-error.js" />
       </body>
     </html>
   );

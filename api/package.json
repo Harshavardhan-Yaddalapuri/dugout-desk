@@ -16,7 +16,9 @@
     "./matchup": "./src/matchup/grid.ts",
     "./scorecard": "./src/scorecard/score.ts",
     "./reports": "./src/reports/open.ts",
-    "./ops": "./src/ops.ts"
+    "./ops": "./src/ops.ts",
+    "./observe": "./src/observe/index.ts",
+    "./request-id": "./src/observe/text.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json --noEmit",

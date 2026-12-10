@@ -306,7 +306,19 @@ evaluateAlerts(now, signals, openRules): AlertTransition[]
 yesterdayEt(now): string
 ```
 
-`RefreshSource.run(date)` returns `{ rows }`. The nightly command passes a writer that skips `recordRun`, so the nightly row is the only new `ingest_runs` row. `AlertSink.apply` inserts a firing row or resolves the open one. `postAlerts` runs only when `webhookUrl` is set. A starter is a pitcher with `isStarter` on a counted appearance. A starter is listed only on short rest. The live board counts any start on or before the as-of date, including an unknown or equal same-day start. The scorecard passes `sameDayOrder: "strict"`, so membership uses `countsBefore`: a same-day start counts only when its start time is known and strictly earlier. A start after the as-of date does not change who is listed.
+`RefreshSource.run(date)` returns `{ rows }`. The nightly command passes a writer that skips `recordRun`, so the nightly row is the only new `ingest_runs` row. `AlertSink.apply` inserts a firing row or resolves the open one. `postAlerts` runs only when `webhookUrl` is set.
+
+```ts
+nearestRank(samples, percentile): number
+scrubMessage(message): string
+acceptRequestId(inbound): string
+routeTemplate(pathname): string
+evaluateOps({ clock, errors, metrics, runs, alerts }): Promise<AlertSignal[]>
+renderOps({ errors, metrics, ingest, signals, alerts }): string
+prefixSql(text): string
+```
+
+`nearestRank` sorts, then takes the 1-based index `ceil(percentile / 100 * n)`. `evaluateOps` flushes the in-memory samples, prunes, and passes the signals through `evaluateAlerts`. `POST /api/client-error` uses the report body cap, origin check, and its own rate limit. 204 on success. `GET /ops` is 404 without the admin token. `GET /api/boom` is 404 unless `NODE_ENV` is `test`, where it throws. A starter is a pitcher with `isStarter` on a counted appearance. A starter is listed only on short rest. The live board counts any start on or before the as-of date, including an unknown or equal same-day start. The scorecard passes `sameDayOrder: "strict"`, so membership uses `countsBefore`: a same-day start counts only when its start time is known and strictly earlier. A start after the as-of date does not change who is listed.
 
 ```typescript
 traceAppearances(pitcher: BoardPitcher, ids: readonly number[]): TraceHit[]

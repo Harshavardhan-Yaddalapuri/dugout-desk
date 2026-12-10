@@ -11,6 +11,21 @@ import { evaluateOps } from "./tick.js";
 
 const TICK = Symbol.for("dugout.ops.ticker");
 let hooked = false;
+let tickBusy = false;
+
+export function resetTickGate(): void {
+  tickBusy = false;
+}
+
+export function scheduleTick(run: () => Promise<void>): void {
+  if (tickBusy) {
+    return;
+  }
+  tickBusy = true;
+  void run().finally(() => {
+    tickBusy = false;
+  });
+}
 
 export function hookRequests(): void {
   if (hooked) {
@@ -66,7 +81,7 @@ export function startOpsTicker(intervalMs: number): void {
   }
   host[TICK] = true;
   const timer = setInterval(() => {
-    void tickOps().catch(() => undefined);
+    scheduleTick(() => tickOps().catch(() => undefined));
   }, intervalMs);
   timer.unref();
 }

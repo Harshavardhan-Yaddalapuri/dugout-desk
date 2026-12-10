@@ -27,8 +27,8 @@ describe("window latency histogram", () => {
     const now = START + 90_000;
     await flushMetrics(store, { now: () => new Date(now) });
     const rows = await store.since("2024-06-18T00:00:00.000Z");
-    const slow = rows.find((row) => row.p95 === 500);
-    expect(slow?.count).toBe(20);
+    const slow = rows.find((row) => row.count === 20);
+    expect(slow?.p95).toBe(bucketUpper(500));
     expect(latencySignal(rows, now).firing).toBe(false);
   });
 

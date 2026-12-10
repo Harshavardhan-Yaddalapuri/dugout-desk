@@ -437,7 +437,7 @@ sequenceDiagram
 
 ```typescript
 clientKey(headers: Headers): string
-siteOrigin({ url, headers }, env?): string
+originAllowed(origin, { url, headers }, env?): boolean
 readReportBody(request): Promise<{ ok: true, body } | { ok: false, status, error }>
 submitReport({ body, clientKey, now, store, lookup, limiter }): Promise<{ status, report?, error? }>
 lookupCell(repo, cellPath): Promise<string | null>
@@ -445,13 +445,13 @@ tokenMatches(expected: string | undefined, presented: string | null): boolean
 escapeText(value: string): string
 ```
 
-`clientKey` uses the first `x-vercel-forwarded-for` entry, then `x-real-ip`, then `"anon"`. It never reads `x-forwarded-for`. `siteOrigin` is `SITE_ORIGIN` when that env is set. Otherwise it is the protocol on the request URL plus the `Host` header. It does not read `x-forwarded-host` or `x-forwarded-proto`. `readReportBody` enforces the content type, origin, and 4096-byte cap before `submitReport`. `lookupCell` rebuilds the board for the date in the path and returns the rendered label, or null. A failed lookup does not call the limiter.
+`clientKey` uses the first `x-vercel-forwarded-for` entry, then `x-real-ip`, then `"anon"`. It never reads `x-forwarded-for`. `originAllowed` is an exact compare with `SITE_ORIGIN` when that env is set. When `SITE_ORIGIN` is unset, the origin host must equal the `Host` header and its scheme is http or https. It does not read `x-forwarded-host` or `x-forwarded-proto`. `readReportBody` enforces the content type, origin, and 4096-byte cap before `submitReport`. `lookupCell` rebuilds the board for the date in the path and returns the rendered label, or null. A failed lookup does not call the limiter.
 
 | Status | When |
 | --- | --- |
 | 201 | The cell is on the board. The body is `{ cellPath, createdAt }`. |
 | 400 | The path is unknown, the note is not text, the note is longer than 500 characters, or `content-length` does not match the bytes read. These do not count toward the cap. |
-| 403 | `Origin` is present and is not `siteOrigin`. |
+| 403 | `Origin` is present and `originAllowed` is false. |
 | 413 | `content-length` is over 4096, or the stream exceeds 4096. |
 | 415 | The media type, before `;`, is not exactly `application/json`. `application/json; charset=utf-8` is accepted. |
 | 429 | This client key already stored 10 reports in the past hour, or the process already stored 100. |

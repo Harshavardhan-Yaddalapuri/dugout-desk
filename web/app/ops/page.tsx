@@ -6,6 +6,7 @@ import {
   latencySignal,
   openErrorStore,
   openMetricsStore,
+  sloStateLabel,
   stalledSignal,
   summarizeIngest,
 } from "@dugout-desk/api/observe";
@@ -41,7 +42,11 @@ export default async function OpsPage() {
       nowMs: now.getTime(),
       runningStartedAt: records.oldestRunning?.startedAt ?? null,
     }),
-    errorSignal(errors.filter((row) => Date.parse(row.at) >= now.getTime() - 60_000).length),
+    errorSignal(
+      errors.filter(
+        (row) => row.source !== "client" && Date.parse(row.at) >= now.getTime() - 60_000,
+      ).length,
+    ),
   ];
   const view = funnel(await openEventStore().list(), 7, now.toISOString().slice(0, 10));
   const ingest = summarizeIngest(records.ingest);
@@ -129,7 +134,7 @@ export default async function OpsPage() {
           {signals.map((row) => (
             <tr key={row.rule}>
               <td>{row.rule}</td>
-              <td>{row.firing ? "firing" : "ok"}</td>
+              <td>{sloStateLabel(row)}</td>
               <td>{row.detail}</td>
             </tr>
           ))}

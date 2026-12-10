@@ -76,6 +76,16 @@ export function latencySignal(rows: readonly MetricRow[], nowMs: number): AlertS
   };
 }
 
+export function sloStateLabel(signal: AlertSignal): "firing" | "ok" | "no-data" {
+  if (signal.firing) {
+    return "firing";
+  }
+  if (signal.detail === "no-data") {
+    return "no-data";
+  }
+  return "ok";
+}
+
 export function errorSignal(recentErrors: number): AlertSignal {
   return {
     rule: SLO_ERROR,

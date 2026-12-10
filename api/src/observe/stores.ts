@@ -1,5 +1,7 @@
 import type pg from "pg";
-import { routeTemplate, scrubMessage } from "./text.js";
+import { routeTemplate, sanitizeErrorClass, scrubMessage } from "./text.js";
+
+export type ErrorSource = "server" | "client";
 
 export type ErrorRow = {
   id: string;
@@ -9,6 +11,7 @@ export type ErrorRow = {
   errorClass: string;
   message: string;
   requestId: string;
+  source: ErrorSource;
 };
 
 export interface ErrorStore {
@@ -80,9 +83,18 @@ export class PostgresErrorStore implements ErrorStore {
 
   async insert(row: ErrorRow): Promise<void> {
     await this.pool.query(
-      `INSERT INTO errors (id, at, release, route, error_class, message, request_id)
-       VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-      [row.id, row.at, row.release, row.route, row.errorClass, row.message, row.requestId],
+      `INSERT INTO errors (id, at, release, route, error_class, message, request_id, source)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+      [
+        row.id,
+        row.at,
+        row.release,
+        row.route,
+        row.errorClass,
+        row.message,
+        row.requestId,
+        row.source,
+      ],
     );
   }
 
@@ -95,8 +107,9 @@ export class PostgresErrorStore implements ErrorStore {
       error_class: string;
       message: string;
       request_id: string;
+      source: ErrorSource;
     }>(
-      `SELECT id, at, release, route, error_class, message, request_id
+      `SELECT id, at, release, route, error_class, message, request_id, source
        FROM errors WHERE at >= $1 ORDER BY at`,
       [at],
     );
@@ -108,6 +121,7 @@ export class PostgresErrorStore implements ErrorStore {
       errorClass: row.error_class,
       message: row.message,
       requestId: row.request_id,
+      source: row.source === "client" ? "client" : "server",
     }));
   }
 
@@ -198,22 +212,21 @@ export async function captureError(
     requestId: string;
     at: string;
     release: string;
+    source?: ErrorSource;
   },
 ): Promise<ErrorRow> {
   const code = pgCode(input.error);
   const raw = input.error instanceof Error ? input.error.message : "error";
+  const named = input.error instanceof Error && input.error.name ? input.error.name : "Error";
   const row: ErrorRow = {
     id: crypto.randomUUID(),
     at: input.at,
     release: input.release,
     route: routeTemplate(input.route),
-    errorClass: code
-      ? `pg ${code}`
-      : input.error instanceof Error && input.error.name
-        ? input.error.name
-        : "Error",
+    errorClass: sanitizeErrorClass(code ? `pg_${code}` : named),
     message: code ? "" : scrubMessage(raw),
     requestId: input.requestId,
+    source: input.source ?? "server",
   };
   await store.insert(row);
   return row;

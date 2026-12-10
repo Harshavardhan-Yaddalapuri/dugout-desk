@@ -35,6 +35,7 @@ export async function POST(request: Request) {
     requestId,
     at: new Date().toISOString(),
     release: releaseId(),
+    source: "client",
   });
   return new Response(null, { status: 204, headers: { "x-request-id": requestId } });
 }

@@ -170,10 +170,29 @@ Added in `0013_alerts`. One row per time a rule starts firing. Resolving updates
 | fired_at | timestamptz | not null |
 | resolved_at | timestamptz | null while firing |
 | detail | text | not null. No request body and no payload |
-| webhook_attempts | integer | not null, default 0. Added in `0016_observe_fix`. Failed posts stop after 3 |
-| delivered_at | timestamptz | null until that transition's post succeeds |
+| webhook_attempts | integer | not null, default 0. Added in `0016_observe_fix`. Unused after `0018_alert_deliveries` |
+| delivered_at | timestamptz | unused after `0018_alert_deliveries` |
 
 `alerts_one_firing_idx` is unique on `rule` where `state` is `firing`, so two open rows for one rule cannot exist. `alerts_open_fired_idx` on `fired_at` descending where `state` is `firing` serves the open-alert list.
+
+## alert_deliveries
+
+Added in `0018_alert_deliveries`. One row per firing or resolve transition. `commitAlerts` claims a row before posting it. A resolve does not clear the firing row's delivery. Deleting the alert deletes its deliveries.
+
+| Column | Type | Key |
+| --- | --- | --- |
+| id | uuid | primary key |
+| alert_id | uuid | not null. References `alerts.id` on delete cascade |
+| rule | text | not null |
+| state | text | not null. `firing` or `resolved` |
+| at | timestamptz | not null. The transition time |
+| detail | text | not null |
+| attempts | integer | not null, default 0. Stops at 3 |
+| delivered_at | timestamptz | null until the post succeeds |
+| claim_token | text | null when nobody holds the row |
+| claimed_at | timestamptz | a claim older than 15 seconds can be taken again |
+
+`alert_deliveries_pending_idx` is on `at` where `delivered_at` is null.
 
 ## errors
 
@@ -185,15 +204,16 @@ Added in `0014_observe`. One row per captured server or client error. The messag
 | at | timestamptz | not null |
 | release | text | not null. `RELEASE` env, or `dev` |
 | route | text | not null. Route template, not the raw query |
-| error_class | text | not null. A Postgres error is `pg` plus the SQLSTATE, with no message |
-| message | text | not null. Empty when the class is a Postgres code |
+| error_class | text | not null. A Postgres error is `pg_` plus the SQLSTATE, with no message. Any other class is 1 to 64 letters, digits, or underscores, or else `Error` |
+| message | text | not null. Empty when the class is a Postgres code. Emails removed, digits replaced, at most 200 characters |
 | request_id | text | not null |
+| source | text | not null, default `server`. Added in `0017_error_source`. `server` or `client`. Only `server` feeds `server_error` |
 
 `errors_at_idx` on `at` descending serves the last-24-hour panel and the 14-day prune.
 
 ## request_metrics
 
-Added in `0014_observe`. One row per route per minute. Percentiles are nearest-rank over that minute's samples. Rows older than 7 days are deleted in code.
+Added in `0014_observe`. One row per route per minute. Percentiles are the histogram bucket's upper edge. The process does not keep the raw samples. Rows older than 7 days are deleted in code.
 
 | Column | Type | Key |
 | --- | --- | --- |

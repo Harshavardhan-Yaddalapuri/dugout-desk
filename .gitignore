@@ -16,5 +16,6 @@ web/AGENTS.md
 *.tsbuildinfo
 test-results/
 playwright-report/
+web/demo-results/
 .vercel/
 .deploy/

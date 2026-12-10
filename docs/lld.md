@@ -433,6 +433,10 @@ sequenceDiagram
   cli->>cli: write results/scorecard-p3.json
 ```
 
+## Board read
+
+`/board` calls `loadClubPitchers` with source `board`, which reads `listBoardAppearances` from the `board_appearances` materialized view. People and pitches for that page are `listPeople` and `listPitchesFor`. The page keeps the computed model until `latestIngest` changes. Middleware calls `visitorAllowed` before the page. The default cap is 10000 requests per visitor per minute.
+
 ## Reports
 
 ```typescript

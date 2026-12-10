@@ -16,4 +16,9 @@ const nextConfig: NextConfig = {
   },
 };
 
+if (process.env.DUGOUT_STANDALONE === "1") {
+  nextConfig.output = "standalone";
+  nextConfig.distDir = ".next-standalone";
+}
+
 export default nextConfig;

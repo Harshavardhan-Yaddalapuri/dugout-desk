@@ -1,0 +1,42 @@
+const hits = new Map<string, number[]>();
+
+export function visitorKey(headers: Headers): string {
+  const vercel = headers.get("x-vercel-forwarded-for");
+  if (vercel) {
+    const first = vercel.split(",")[0]?.trim();
+    if (first) {
+      return first;
+    }
+  }
+  const real = headers.get("x-real-ip")?.trim();
+  if (real) {
+    return real;
+  }
+  return "anon";
+}
+
+export function rateLimit(env: NodeJS.ProcessEnv = process.env): number {
+  const raw = Number(env.DUGOUT_RATE_LIMIT ?? "10000");
+  return Number.isFinite(raw) && raw > 0 ? raw : 10000;
+}
+
+export function visitorAllowed(
+  key: string,
+  nowMs: number,
+  limit = rateLimit(),
+  windowMs = 60_000,
+): boolean {
+  const start = nowMs - windowMs;
+  const recent = (hits.get(key) ?? []).filter((stamp) => stamp > start);
+  if (recent.length >= limit) {
+    hits.set(key, recent);
+    return false;
+  }
+  recent.push(nowMs);
+  hits.set(key, recent);
+  return true;
+}
+
+export function resetVisitors(): void {
+  hits.clear();
+}

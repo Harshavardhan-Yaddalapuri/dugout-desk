@@ -1,9 +1,16 @@
 import { acceptRequestId } from "@dugout-desk/api/request-id";
 import { isCalendarDate } from "@dugout-desk/api/window";
 import { type NextRequest, NextResponse } from "next/server";
+import { rateLimit, visitorAllowed, visitorKey } from "./lib/rate";
 
 export function middleware(request: NextRequest): NextResponse {
   const requestId = acceptRequestId(request.headers.get("x-request-id"));
+  if (!visitorAllowed(visitorKey(request.headers), Date.now(), rateLimit())) {
+    return new NextResponse(JSON.stringify({ error: "too many requests", requestId }), {
+      status: 429,
+      headers: { "content-type": "application/json", "x-request-id": requestId },
+    });
+  }
   if (!request.nextUrl.searchParams.has("date")) {
     return nextWithId(request, requestId);
   }

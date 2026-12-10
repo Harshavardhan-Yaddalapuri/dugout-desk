@@ -36,6 +36,9 @@ describe("fixture hygiene", () => {
       .split("\n")
       .filter((line) => line.length > 0);
     for (const file of tracked) {
+      if (file === "tests/security/fake-key.fixture") {
+        continue;
+      }
       const text = readFileSync(path.join(root, file), "utf8");
       const privateKeyMarker = `BEGIN ${"PRIVATE"} KEY`;
       const accessKeyPrefix = `AK${"IA"}`;

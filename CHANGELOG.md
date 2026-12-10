@@ -2,6 +2,7 @@
 
 ## 2026-12-10 p7
 
+- Public routes are limited to 10000 requests per visitor per minute in each process. List queries stop at 1000 rows. A canceled statement is JSON 503 with the request id. CI runs gitleaks and `pnpm audit --prod --audit-level high`.
 - `/board` reads the `board_appearances` materialized view. Person and pitch lookups for that page are batched. The computed model is reused until the ingest stamp changes. A 2000-request load at concurrency 20 recorded p95 119.094 ms.
 - Vercel Hobby and Neon free are the deploy target. `scripts/deploy/up.sh` and `down.sh` take `VERCEL_TOKEN` and `NEON_API_KEY`. `pnpm deploy:local-rehearsal` drops and recreates a local database without those tokens. `LIVE_POLL` stays unset. Nightly refresh and the 5 minute alert check wait for `DUGOUT_DEPLOYED=true`. The Postgres pool max is 3. The demo seed is 8.8 MB.
 - A failed alert post stays queued when the rule resolves. Each transition is its own delivery, claimed before it is posted, so two overlapping checks send a firing once. The ops ticker skips a tick while the previous one is running.

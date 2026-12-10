@@ -1,5 +1,6 @@
 import { and, asc, eq, gte, inArray, isNull, lt, lte, max, or } from "drizzle-orm";
 import type pg from "pg";
+import { LIST_ROW_CAP } from "../config.js";
 import { createDatabase, mapDatabaseError, ping } from "../db/client.js";
 import {
   appearances,
@@ -141,7 +142,8 @@ export class PostgresRepository implements StatsRepository {
             or(eq(games.homeTeamId, teamId), eq(games.awayTeamId, teamId)),
           ),
         )
-        .orderBy(asc(games.officialDate), asc(games.startTimeUtc), asc(games.gamePk));
+        .orderBy(asc(games.officialDate), asc(games.startTimeUtc), asc(games.gamePk))
+        .limit(LIST_ROW_CAP);
       return rows.map((row) => mapGame(row));
     });
   }
@@ -155,7 +157,8 @@ export class PostgresRepository implements StatsRepository {
         .select()
         .from(games)
         .where(eq(games.officialDate, officialDate))
-        .orderBy(asc(games.gamePk));
+        .orderBy(asc(games.gamePk))
+        .limit(LIST_ROW_CAP);
       return rows.map((row) => mapGame(row));
     });
   }
@@ -166,7 +169,8 @@ export class PostgresRepository implements StatsRepository {
         .select()
         .from(appearances)
         .where(eq(appearances.gamePk, gamePk))
-        .orderBy(asc(appearances.sequence));
+        .orderBy(asc(appearances.sequence))
+        .limit(LIST_ROW_CAP);
       return rows.map((row) => ({
         id: row.id,
         gamePk: row.gamePk,
@@ -215,7 +219,8 @@ export class PostgresRepository implements StatsRepository {
             inArray(appearances.personId, personIds),
             throughDate === undefined ? undefined : lte(games.officialDate, throughDate),
           ),
-        );
+        )
+        .limit(LIST_ROW_CAP);
       return rows;
     });
   }
@@ -249,7 +254,8 @@ export class PostgresRepository implements StatsRepository {
                 official_date::text AS official_date, start_time_utc::text AS start_time_utc, season
          FROM board_appearances
          WHERE person_id = ANY($1::int[])
-           AND ($2::date IS NULL OR official_date <= $2::date)`,
+           AND ($2::date IS NULL OR official_date <= $2::date)
+         LIMIT ${LIST_ROW_CAP}`,
         [personIds, throughDate ?? null],
       );
       return result.rows.map((row) => ({
@@ -286,7 +292,8 @@ export class PostgresRepository implements StatsRepository {
             or(isNull(rosterStints.toDate), gte(rosterStints.toDate, onDate)),
           ),
         )
-        .orderBy(asc(rosterStints.personId));
+        .orderBy(asc(rosterStints.personId))
+        .limit(LIST_ROW_CAP);
       return rows.map((row) => ({
         id: row.id,
         personId: row.personId,
@@ -427,7 +434,8 @@ export class PostgresRepository implements StatsRepository {
         .select()
         .from(pitches)
         .where(inArray(pitches.appearanceId, appearanceIds))
-        .orderBy(asc(pitches.appearanceId), asc(pitches.pitchNumber));
+        .orderBy(asc(pitches.appearanceId), asc(pitches.pitchNumber))
+        .limit(LIST_ROW_CAP);
       return rows.map((row) => ({
         appearanceId: row.appearanceId,
         pitchNumber: row.pitchNumber,

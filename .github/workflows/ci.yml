@@ -41,3 +41,34 @@ jobs:
       - run: pnpm deploy:local-rehearsal
       - run: pnpm deploy:local-rehearsal
       - run: pnpm load:board
+      - run: pnpm audit --prod --audit-level high
+
+  gitleaks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: install gitleaks
+        run: |
+          curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/v8.24.2/gitleaks_8.24.2_linux_x64.tar.gz" | tar -xz -C /usr/local/bin gitleaks
+      - name: scan history
+        run: gitleaks detect --source . --config .gitleaks.toml --redact --exit-code 1
+      - name: prove a fake key fails the scan
+        run: |
+          set -euo pipefail
+          git config user.email "ci@example.com"
+          git config user.name "ci"
+          git checkout -b gitleaks-proof
+          prefix="$(printf 'AK%s' 'IA')"
+          printf 'aws_access_key_id=%s1234567890ABCDEF\n' "$prefix" > proof-leak.txt
+          git add proof-leak.txt
+          git commit -m "proof leak"
+          set +e
+          gitleaks detect --source . --config .gitleaks.toml --redact --log-opts="HEAD~1..HEAD" --exit-code 1
+          code=$?
+          set -e
+          git checkout -
+          git branch -D gitleaks-proof
+          test "$code" -ne 0
+          echo "gitleaks rejected the fake key"

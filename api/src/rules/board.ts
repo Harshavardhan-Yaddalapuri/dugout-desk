@@ -9,6 +9,7 @@ import {
   type SameDayOrder,
   sampleConfidence,
 } from "./availability.js";
+import { type PitcherConstraint, withConstraints } from "./constraint.js";
 import type { Rules } from "./defaults.js";
 
 export const BOARD_FIELDS = [
@@ -89,14 +90,20 @@ export function boardRows(
   pitchers: readonly BoardPitcher[],
   asOf: AsOf,
   rules: Rules,
-  options?: { sameDayOrder?: SameDayOrder },
+  options?: { sameDayOrder?: SameDayOrder; constraints?: readonly PitcherConstraint[] },
 ): BoardRow[] {
   const sameDayOrder = options?.sameDayOrder ?? "conservative";
+  const constraints = options?.constraints ?? [];
   const rows = pitchers
     .filter((pitcher) => listed(pitcher, asOf, rules, sameDayOrder))
     .map((pitcher) => {
       const appearances = appearancesFor(pitcher.appearances, asOf, sameDayOrder);
-      const availability = evaluateAvailability(appearances, asOf, rules, { sameDayOrder });
+      const availability = withConstraints(
+        evaluateAvailability(appearances, asOf, rules, { sameDayOrder }),
+        constraints.filter((row) => row.personId === pitcher.personId),
+        appearances,
+        asOf,
+      );
       return {
         personId: pitcher.personId,
         name: pitcher.name,

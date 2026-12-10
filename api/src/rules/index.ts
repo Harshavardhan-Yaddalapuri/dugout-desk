@@ -29,6 +29,14 @@ export {
   previousClubDate,
   type RosterChange,
 } from "./changed.js";
+export {
+  type ConstraintKind,
+  constraintLabel,
+  isActive,
+  type PitcherConstraint,
+  parseConstraints,
+  withConstraints,
+} from "./constraint.js";
 export { defaultRules, parseRules, type Rules, RulesError } from "./defaults.js";
 export { type Freshness, freshness } from "./freshness.js";
 export {

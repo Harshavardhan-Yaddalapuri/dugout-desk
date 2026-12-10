@@ -6,6 +6,7 @@ import {
 } from "../domain/plate.js";
 import type { Appearance, Game, Person, Pitch, RosterStint, Team } from "../domain/types.js";
 import { readDataset } from "../fixtures/dataset.js";
+import type { PitcherConstraint } from "../rules/constraint.js";
 import type { AppearanceLog, IngestStamp, StatsRepository } from "./stats.js";
 
 export class FixtureRepository implements StatsRepository {
@@ -150,6 +151,11 @@ export class FixtureRepository implements StatsRepository {
       ];
     });
     return listSplitLines(rows, query);
+  }
+
+  async listConstraints(onDate: string): Promise<PitcherConstraint[]> {
+    void onDate;
+    return [];
   }
 
   async listPitches(appearanceId: number): Promise<Pitch[]> {

@@ -12,6 +12,7 @@
     "seed:fixtures": "pnpm --filter @dugout-desk/api exec tsx src/cli/seed-fixtures.ts",
     "scorecard": "pnpm --filter @dugout-desk/api exec tsx src/cli/scorecard.ts",
     "backtest": "pnpm --filter @dugout-desk/api exec tsx src/cli/backtest.ts",
+    "constraints:load": "pnpm --filter @dugout-desk/api exec tsx src/cli/constraints-load.ts",
     "verify": "pnpm typecheck && pnpm lint && pnpm test && pnpm fixtures:check && pnpm prove:broken-type && pnpm codegen:check && pnpm integrity && pnpm seed:fixtures && pnpm --filter @dugout-desk/web build && pnpm --filter @dugout-desk/web e2e && pnpm --filter @dugout-desk/web lighthouse",
     "integrity": "pnpm --filter @dugout-desk/api integrity",
     "backfill": "pnpm --filter @dugout-desk/api exec tsx src/cli/backfill.ts",

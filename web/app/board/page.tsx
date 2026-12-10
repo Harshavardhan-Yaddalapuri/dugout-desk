@@ -10,6 +10,7 @@ import {
 } from "@dugout-desk/api/rules";
 import {
   loadBoardPitchers,
+  loadConstraints,
   loadHeaderGames,
   loadStuffLines,
   loadWhatChanged,
@@ -43,7 +44,8 @@ export default async function BoardPage() {
     loadHeaderGames(DESK_BOARD_DATE),
   ]);
   const asOf = resolveAsOf(DESK_BOARD_DATE, CLUB_TEAM_ID, games);
-  const rows = boardRows(loaded.pitchers, asOf, defaultRules);
+  const constraints = await loadConstraints(DESK_BOARD_DATE);
+  const rows = boardRows(loaded.pitchers, asOf, defaultRules, { constraints });
   const stuff = await loadStuffLines(DESK_BOARD_DATE, loaded.pitchers);
   const traces: Record<string, TraceHit[]> = {};
   for (const row of rows) {

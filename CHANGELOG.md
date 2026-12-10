@@ -7,6 +7,7 @@
 - A Postgres statement timeout (`57014`) is HTTP 503 JSON with the request id for GraphQL and page routes. List queries are capped at 1000 rows.
 - Address redaction normalizes to NFKC before matching, so a fullwidth `@` is redacted.
 - The visitor rate-limit key is the platform forwarding headers on Vercel and the socket address elsewhere. The cap is per process. The demo seed size is about 9 MB (varies by run; last measured 9239575 bytes). Neon free storage includes a 20 GB account total.
+- The board load at this tree is p50 99.060 ms, p95 125.549 ms, p99 175.820 ms (`results/load-board.json`, sha `b848c349cc355b36afa361f2ad9d42c00f42abfd`).
 
 ## 2026-12-10 p7
 

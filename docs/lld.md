@@ -113,11 +113,15 @@ sequenceDiagram
 ```
 
 ```ts
+rosterFact(stint: RosterStintView): RosterFact
+renderRoster(fact: RosterFact): string
 gameStateAt(feed: RecordedFeed, step: number): GameState
 rankLive(arms, burned): LiveArm[]
 cannotReturnTomorrow(state, personId, date, outingPitches): boolean
 readLiveFeed(client, gamePk, now, env): Promise<unknown | null>
 ```
+
+`RosterFact` uses `yes | no | unknown`. `renderRoster` prints unknown as "unknown" or "not confirmed". `GET /roster?date=` lists the club's pitchers. A date that is not `YYYY-MM-DD` is 400.
 
 `GET /live?gamePk=` with `LIVE_POLL` unset returns 200 and the pre-game board. `replay=1&step=n` returns that half-inning from the committed fixture. A missing replay is 404. A `gamePk` that is not an integer is 400.
 

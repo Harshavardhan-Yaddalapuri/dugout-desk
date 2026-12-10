@@ -5,6 +5,7 @@ const paths = [
   "/matchup?date=2024-06-18&gamePk=618",
   "/cost?date=2024-06-18&gamePk=618&pitcher=1&pitches=15",
   "/live?gamePk=77001&replay=1&step=0",
+  "/roster?date=2024-06-18",
   "/card?date=2024-06-18&gamePk=618",
 ];
 

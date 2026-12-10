@@ -1,5 +1,6 @@
+import { commitAlerts } from "../alerts/commit.js";
 import { evaluateAlerts } from "../alerts/evaluate.js";
-import { type AlertSink, postAlerts } from "../alerts/sink.js";
+import type { AlertSink } from "../alerts/sink.js";
 import type { Clock } from "../clock.js";
 import { dayBefore } from "../ingest/date.js";
 import { venueLocalDate } from "../rules/availability.js";
@@ -22,8 +23,6 @@ export async function runNightly(input: {
   source: RefreshSource;
   runs: IngestRunStore;
   alerts: AlertSink;
-  webhookUrl?: string | null;
-  fetchImpl?: typeof fetch;
 }): Promise<{ date: string; runId: number; status: "ok" | "failed" }> {
   const now = input.clock.now();
   const date = yesterdayEt(now);
@@ -63,9 +62,6 @@ export async function runNightly(input: {
     ],
     open,
   );
-  await input.alerts.apply(transitions);
-  if (input.webhookUrl && transitions.length > 0) {
-    await postAlerts(input.webhookUrl, transitions, input.fetchImpl);
-  }
+  await commitAlerts(input.alerts, transitions);
   return { date, runId, status };
 }

@@ -20,6 +20,7 @@ export function openReportStore(env: NodeJS.ProcessEnv = process.env): ReportSto
 
 export { lookupCell } from "./lookup.js";
 export {
+  clientHash,
   clientKey,
   escapeText,
   ReportLimiter,

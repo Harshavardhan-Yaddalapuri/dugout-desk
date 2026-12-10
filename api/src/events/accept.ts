@@ -1,6 +1,6 @@
 import type { Clock } from "../clock.js";
 import { systemClock } from "../clock.js";
-import { clientKey, type ReportLimiter, readReportBody } from "../reports/report.js";
+import { clientHash, clientKey, type ReportLimiter, readReportBody } from "../reports/report.js";
 import { parseEvent } from "./parse.js";
 import type { EventStore } from "./store.js";
 
@@ -25,7 +25,7 @@ export async function acceptEvent(input: {
   }
   if (
     !input.limiter.allow(
-      clientKey(input.request.headers),
+      clientHash(clientKey(input.request.headers)),
       (input.clock ?? systemClock).now().getTime(),
     )
   ) {

@@ -15,7 +15,8 @@ test("a cell report shows up on the admin list and html stays text", async ({ pa
   const bea = page.locator("tr[data-person='2']");
   const pitch = bea.locator("td", { has: page.locator("button[data-metric='pitches3d']") });
   await pitch.getByRole("button", { name: "Report" }).click();
-  await pitch.getByLabel("Note").fill("<b>wrong</b>");
+  const note = `<b>wrong-${Date.now()}</b>`;
+  await pitch.getByLabel("Note").fill(note);
   await pitch.getByRole("button", { name: "Send report" }).click();
   await expect(pitch.getByText("saved")).toBeVisible();
   await context.addCookies([
@@ -27,10 +28,10 @@ test("a cell report shows up on the admin list and html stays text", async ({ pa
   ]);
   await page.goto("/admin/reports");
   await expect(page.getByRole("heading", { name: "Reports" })).toBeVisible();
-  await expect(page.getByText("2024-06-18/2/pitches3d")).toBeVisible();
+  await expect(page.getByText(note)).toBeVisible();
   const html = await page.content();
-  expect(html).toContain("&lt;b&gt;wrong&lt;/b&gt;");
-  expect(html).not.toContain("<b>wrong</b>");
+  expect(html).toContain(note.replaceAll("<", "&lt;").replaceAll(">", "&gt;"));
+  expect(html).not.toContain(note);
 });
 
 test("a short content-length does not accept the extra bytes", async () => {

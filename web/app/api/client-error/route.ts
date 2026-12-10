@@ -5,7 +5,7 @@ import {
   releaseId,
   routeTemplate,
 } from "@dugout-desk/api/observe";
-import { ReportLimiter, readReportBody } from "@dugout-desk/api/reports";
+import { clientHash, clientKey, ReportLimiter, readReportBody } from "@dugout-desk/api/reports";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +16,7 @@ export async function POST(request: Request) {
   if (!read.ok) {
     return Response.json({ error: read.error }, { status: read.status });
   }
-  if (!limiter.allow("client-error", Date.now())) {
+  if (!limiter.allow(clientHash(clientKey(request.headers)), Date.now())) {
     return Response.json({ error: "too many reports" }, { status: 429 });
   }
   const body = read.body;

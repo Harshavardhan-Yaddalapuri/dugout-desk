@@ -80,7 +80,6 @@ async function assertStores(runs: IngestRunStore, alerts: AlertSink): Promise<vo
     clock,
     runs,
     alerts,
-    webhookUrl: null,
     source: {
       async run() {
         throw new Error("forced");
@@ -94,7 +93,6 @@ async function assertStores(runs: IngestRunStore, alerts: AlertSink): Promise<vo
     clock,
     runs,
     alerts,
-    webhookUrl: null,
     source: {
       async run() {
         throw new Error("forced");
@@ -106,7 +104,6 @@ async function assertStores(runs: IngestRunStore, alerts: AlertSink): Promise<vo
     clock,
     runs,
     alerts,
-    webhookUrl: null,
     source: {
       async run() {
         return { rows: 4 };

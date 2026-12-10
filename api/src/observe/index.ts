@@ -1,3 +1,4 @@
+export { bootOps, startOpsTicker } from "./boot.js";
 export { logRequest, prefixSql, requestContext } from "./context.js";
 export { renderOps, summarizeIngest } from "./dashboard.js";
 export { flushMetrics, recordSample, resetSamples, samplesSince } from "./histogram.js";

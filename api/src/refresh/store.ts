@@ -23,6 +23,7 @@ export interface IngestRunStore {
   }): Promise<void>;
   latest(): Promise<IngestRunRow | null>;
   lastOk(): Promise<IngestRunRow | null>;
+  oldestRunning(): Promise<IngestRunRow | null>;
   since(at: string): Promise<IngestRunRow[]>;
 }
 
@@ -68,6 +69,14 @@ export class MemoryIngestRunStore implements IngestRunStore {
 
   async lastOk(): Promise<IngestRunRow | null> {
     return newest(this.rows.filter((row) => row.status === "ok" && row.finishedAt !== null));
+  }
+
+  async oldestRunning(): Promise<IngestRunRow | null> {
+    const running = this.rows
+      .filter((row) => row.status === "running" && row.startedAt)
+      .sort((left, right) => left.startedAt.localeCompare(right.startedAt));
+    const row = running[0];
+    return row ? { ...row } : null;
   }
 
   async since(at: string): Promise<IngestRunRow[]> {
@@ -151,6 +160,17 @@ export class PostgresIngestRunStore implements IngestRunStore {
        FROM ingest_runs
        WHERE status = 'ok' AND finished_at IS NOT NULL
        ORDER BY finished_at DESC
+       LIMIT 1`,
+    );
+    return mapRun(result.rows[0]);
+  }
+
+  async oldestRunning(): Promise<IngestRunRow | null> {
+    const result = await this.pool.query<RunSql>(
+      `SELECT id, source, started_at, finished_at, status, rows, error_class
+       FROM ingest_runs
+       WHERE status = 'running' AND started_at IS NOT NULL
+       ORDER BY started_at ASC
        LIMIT 1`,
     );
     return mapRun(result.rows[0]);

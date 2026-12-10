@@ -23,7 +23,6 @@ try {
     clock: systemClock,
     runs: new PostgresIngestRunStore(pool),
     alerts: new PostgresAlertSink(pool),
-    webhookUrl: process.env.ALERT_WEBHOOK_URL?.trim() || null,
     source: {
       async run(date) {
         const loaded = await refresh({

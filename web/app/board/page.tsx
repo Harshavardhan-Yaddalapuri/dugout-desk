@@ -1,5 +1,5 @@
 import { CLUB_TEAM_ID, DESK_BOARD_DATE } from "@dugout-desk/api/config";
-import { logRequest, recordSample, requestContext } from "@dugout-desk/api/observe";
+import { requestContext } from "@dugout-desk/api/observe";
 import type { TraceHit } from "@dugout-desk/api/rules";
 import {
   boardRows,
@@ -44,14 +44,7 @@ function ChangeList({ rows, bucket }: { rows: readonly ChangeRow[]; bucket: Chan
 export default async function BoardPage() {
   const headerList = await headers();
   const requestId = headerList.get("x-request-id") ?? "missing";
-  const started = Date.now();
-  return requestContext.run({ requestId }, async () => {
-    const view = await boardView();
-    const ms = Date.now() - started;
-    logRequest({ msg: "request", requestId, route: "/board", ms, status: 200 });
-    recordSample({ route: "/board", ms, error: false, at: Date.now() });
-    return view;
-  });
+  return requestContext.run({ requestId }, () => boardView());
 }
 
 async function boardView() {

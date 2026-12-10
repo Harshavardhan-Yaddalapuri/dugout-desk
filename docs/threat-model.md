@@ -30,7 +30,7 @@ The public site computes a bullpen card from stored MLB stats. It has no account
 | `POST /api/event` | An allowlisted name and props | `DNT` and `Sec-GPC` store nothing | Counts are per process, not global |
 | `GET /ops` | The admin token | Constant-time compare, 404 otherwise | A stolen token reads the ops page |
 
-A canceled query is JSON `503` `{"error":"statement timeout","requestId":"..."}`. The request id is the same id returned on the response. It is not an IP.
+A canceled query is JSON `503` `{"error":"statement timeout","requestId":"..."}` on every page and route handler. The mark is on that response, so a client abort cannot make the next request with the same id return 503. The request id is the same id returned on the response. It is not an IP.
 
 ## Scanning
 

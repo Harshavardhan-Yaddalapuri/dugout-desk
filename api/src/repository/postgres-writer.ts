@@ -337,7 +337,7 @@ async function replacePitches(
   pitches: PitchWrite[],
 ): Promise<void> {
   const found = await client.query<{ id: number }>(
-    "SELECT id FROM appearances WHERE game_pk = $1 AND person_id = $2",
+    "SELECT id FROM appearances WHERE game_pk = $1 AND person_id = $2 LIMIT 1",
     [gamePk, personId],
   );
   const appearanceId = found.rows[0]?.id;

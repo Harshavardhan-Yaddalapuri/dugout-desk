@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { repoRoot } from "../src/paths.js";
 import { clientKey } from "../src/reports/report.js";
@@ -58,32 +58,63 @@ describe("load measurement sha", () => {
 });
 
 describe("list select limits", () => {
-  it("puts LIMIT on every multi-row select in the stores", () => {
-    const files = [
-      "api/src/reports/postgres.ts",
-      "api/src/events/store.ts",
-      "api/src/observe/stores.ts",
-      "api/src/alerts/sink.ts",
-      "api/src/refresh/store.ts",
-    ];
-    const missing: string[] = [];
-    for (const file of files) {
-      const text = readFileSync(`${repoRoot()}/${file}`, "utf8");
-      const parts = text.split("`");
-      for (let index = 1; index < parts.length; index += 2) {
-        const part = parts[index] ?? "";
-        if (!/\bSELECT\b/i.test(part) || !/\bFROM\b/i.test(part)) {
-          continue;
-        }
-        if (/\bLIMIT\b/i.test(part) || /\bcount\s*\(/i.test(part)) {
-          continue;
-        }
-        if (/pg_advisory|EXISTS \(|information_schema|schema_migrations/i.test(part)) {
-          continue;
-        }
-        missing.push(`${file}: ${part.replace(/\s+/g, " ").slice(0, 80)}`);
-      }
-    }
-    expect(missing).toEqual([]);
+  it("caps every list select under api/src", () => {
+    expect(uncappedSelects(repoRoot())).toEqual([]);
   });
 });
+
+// Single-row reads carry LIMIT. Aggregates (count, max, min, sum) are not lists.
+// A ping, an advisory lock, a catalog read, and an existence check are not lists.
+// Integrity reports every defect. Rebuilding stints reads every roster snapshot.
+const LIST_ALLOW =
+  /\bLIMIT\b|\bcount\s*\(|\bmax\s*\(|\bmin\s*\(|\bsum\s*\(|\bcoalesce\s*\(|pg_advisory|\bEXISTS\s*\(|information_schema|schema_migrations|SELECT\s+1\b|pg_terminate_backend|pg_total_relation_size|pg_database_size|FROM roster_snapshots/i;
+
+function uncappedSelects(root: string): string[] {
+  const missing: string[] = [];
+  for (const file of sourceFiles(`${root}/api/src`)) {
+    if (file.endsWith("api/src/integrity/check.ts")) {
+      continue;
+    }
+    const text = readFileSync(file, "utf8");
+    const relative = file.slice(root.length + 1);
+    for (const body of quotedStrings(text)) {
+      if (!/\bSELECT\b/i.test(body) || !/\bFROM\b/i.test(body) || LIST_ALLOW.test(body)) {
+        continue;
+      }
+      missing.push(`${relative}: ${body.replace(/\s+/g, " ").slice(0, 80)}`);
+    }
+    const select = /\.select\s*\(/g;
+    for (const match of text.matchAll(select)) {
+      const chunk = text.slice(match.index ?? 0, (match.index ?? 0) + 1500);
+      const semi = chunk.indexOf(";");
+      const part = semi === -1 ? chunk : chunk.slice(0, semi);
+      if (/\.limit\s*\(/.test(part) || /\b(count|max|min|sum)\s*\(/.test(part)) {
+        continue;
+      }
+      missing.push(`${relative}: ${part.replace(/\s+/g, " ").slice(0, 80)}`);
+    }
+  }
+  return missing;
+}
+
+function sourceFiles(dir: string): string[] {
+  const found: string[] = [];
+  for (const name of readdirSync(dir)) {
+    const full = `${dir}/${name}`;
+    if (statSync(full).isDirectory()) {
+      found.push(...sourceFiles(full));
+    } else if (name.endsWith(".ts")) {
+      found.push(full);
+    }
+  }
+  return found;
+}
+
+function quotedStrings(source: string): string[] {
+  const found: string[] = [];
+  const pattern = /`(?:\\.|[^`\\])*`|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/gs;
+  for (const match of source.matchAll(pattern)) {
+    found.push((match[0] ?? "").slice(1, -1));
+  }
+  return found;
+}

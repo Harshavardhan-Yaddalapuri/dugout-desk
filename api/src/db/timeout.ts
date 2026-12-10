@@ -1,4 +1,8 @@
+import type { ServerResponse } from "node:http";
+import { createRequire } from "node:module";
 import { requestContext } from "../observe/context.js";
+
+const require = createRequire(import.meta.url);
 
 export function isStatementTimeout(error: unknown, depth = 0): boolean {
   if (depth > 5 || typeof error !== "object" || error === null) {
@@ -19,46 +23,69 @@ export function isStatementTimeout(error: unknown, depth = 0): boolean {
   return false;
 }
 
-const TIMEOUTS = Symbol.for("dugout.statement-timeout");
+const MARK = Symbol.for("dugout.statement-timeout");
+const RESP = Symbol.for("dugout.response");
 
-function timedOut(): Set<string> {
-  const host = globalThis as typeof globalThis & { [TIMEOUTS]?: Set<string> };
-  if (!host[TIMEOUTS]) {
-    host[TIMEOUTS] = new Set();
+type Marked = ServerResponse & { [MARK]?: true };
+type Stamped = { [RESP]?: ServerResponse };
+
+type NextWorkUnit = {
+  workUnitAsyncStorageInstance: {
+    getStore: () => Stamped | undefined;
+    run: (this: unknown, ...args: unknown[]) => unknown;
+  };
+};
+
+const nextWorkUnit = loadNextWorkUnit();
+
+function loadNextWorkUnit(): NextWorkUnit | null {
+  try {
+    return require("next/dist/server/app-render/work-unit-async-storage-instance.js") as NextWorkUnit;
+  } catch {
+    return null;
   }
-  return host[TIMEOUTS];
 }
 
-export function markStatementTimeout(requestId: string): void {
-  if (requestId.length > 0) {
-    timedOut().add(requestId);
+function responseInScope(): ServerResponse | undefined {
+  const bound = requestContext.getStore()?.response;
+  if (bound) {
+    return bound;
   }
+  return nextWorkUnit?.workUnitAsyncStorageInstance.getStore()?.[RESP];
 }
 
-export function statementTimeoutMarked(requestId: string): boolean {
-  return timedOut().has(requestId);
+export function currentResponse(): ServerResponse | undefined {
+  return responseInScope();
 }
 
-export function clearStatementTimeout(requestId: string): void {
-  timedOut().delete(requestId);
+export function markResponse(res: ServerResponse | undefined): void {
+  if (res) {
+    (res as Marked)[MARK] = true;
+  }
 }
 
 export function noteStatementTimeout(): void {
-  const requestId = requestContext.getStore()?.requestId;
-  if (requestId) {
-    markStatementTimeout(requestId);
-  }
+  markResponse(responseInScope());
 }
 
-export function isTimeoutFailure(error: unknown): boolean {
-  if (isStatementTimeout(error)) {
-    return true;
+export function responseTimedOut(res: ServerResponse): boolean {
+  return (res as Marked)[MARK] === true;
+}
+
+export function installNextResponseStamp(): void {
+  const instance = nextWorkUnit?.workUnitAsyncStorageInstance;
+  if (!instance || instance.run.name === "stampResponse") {
+    return;
   }
-  if (typeof error === "object" && error !== null && "extensions" in error) {
-    const code = (error as { extensions?: { code?: unknown } }).extensions?.code;
-    return code === "STATEMENT_TIMEOUT";
-  }
-  return false;
+  const original = instance.run;
+  instance.run = function stampResponse(this: unknown, ...args: unknown[]) {
+    const store = args[0];
+    const response = requestContext.getStore()?.response;
+    if (response && store && typeof store === "object") {
+      (store as Stamped)[RESP] = response;
+    }
+    return original.apply(this, args);
+  };
 }
 
 export function statementTimeoutResponse(requestId: string): {

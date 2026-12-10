@@ -3,8 +3,8 @@ import { PostgresAlertSink } from "../alerts/sink.js";
 import { systemClock } from "../clock.js";
 import { sharedPool } from "../db/pool.js";
 import {
-  clearStatementTimeout,
-  statementTimeoutMarked,
+  installNextResponseStamp,
+  responseTimedOut,
   statementTimeoutResponse,
 } from "../db/timeout.js";
 import { PostgresIngestRunStore } from "../refresh/store.js";
@@ -32,13 +32,10 @@ export function scheduleTick(run: () => Promise<void>): void {
   });
 }
 
-function requestIdOf(res: http.ServerResponse): string | null {
+function requestIdOf(res: http.ServerResponse): string {
   const header = res.req?.headers["x-request-id"];
   const inbound = Array.isArray(header) ? header[0] : header;
-  if (!inbound) {
-    return null;
-  }
-  return acceptRequestId(inbound);
+  return acceptRequestId(inbound ?? null);
 }
 
 function timeoutHeaders(requestId: string): Record<string, string> {
@@ -64,24 +61,21 @@ function installTimeoutResponse(): void {
     status: number,
     ...args: unknown[]
   ) {
-    const requestId = requestIdOf(this);
-    if (requestId && statementTimeoutMarked(requestId)) {
+    if (responseTimedOut(this)) {
       clearEncodedBody(this);
-      return originalWriteHead.call(this, 503, timeoutHeaders(requestId));
+      return originalWriteHead.call(this, 503, timeoutHeaders(requestIdOf(this)));
     }
     return originalWriteHead.apply(this, [status, ...args] as never);
   } as typeof proto.writeHead;
   proto.write = function write(this: http.ServerResponse, chunk?: unknown, ...args: unknown[]) {
-    const requestId = requestIdOf(this);
-    if (requestId && statementTimeoutMarked(requestId)) {
+    if (responseTimedOut(this)) {
       return true;
     }
     return originalWrite.apply(this, [chunk, ...args] as never);
   } as typeof proto.write;
   proto.end = function end(this: http.ServerResponse, chunk?: unknown, ...args: unknown[]) {
-    const requestId = requestIdOf(this);
-    if (requestId && statementTimeoutMarked(requestId)) {
-      clearStatementTimeout(requestId);
+    if (responseTimedOut(this)) {
+      const requestId = requestIdOf(this);
       const payload = statementTimeoutResponse(requestId);
       if (!this.headersSent) {
         clearEncodedBody(this);
@@ -99,6 +93,7 @@ export function hookRequests(): void {
   }
   hooked = true;
   installTimeoutResponse();
+  installNextResponseStamp();
   const server = http.Server.prototype as unknown as {
     emit: (event: string, ...args: unknown[]) => boolean;
   };
@@ -142,7 +137,9 @@ export function hookRequests(): void {
         status,
       });
     });
-    return requestContext.run({ requestId }, () => original.call(this, event, ...args));
+    return requestContext.run({ requestId, response: res }, () =>
+      original.call(this, event, ...args),
+    );
   };
 }
 

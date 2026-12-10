@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-10 p7c
+
+- A statement timeout is marked on the response object. A client abort cannot make the next request with that id return 503.
+- Every page and route handler uses that mark. A canceled query is HTTP 503 JSON with the request id.
+- The list-limit check scans `api/src` for SQL in any quote style and for Drizzle selects without a limit.
+
 ## 2026-12-10 p7.2
 
 - A page whose query is canceled (`57014`) is HTTP 503 JSON with the request id. The mark is the request id, read when Node writes the response.

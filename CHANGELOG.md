@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-10 D37
+
+- `/cost` projects the next three days if one reliever pitches tonight. A 35-pitch outing is Down tomorrow and Available the two days after.
+- Pitches outside 1 to 120, an unknown arm, and a Down arm are 400. Nothing is stored.
+
 ## 2026-12-10 D36
 
 - A stored pitcher constraint can make one arm stricter. It cannot make anyone more available.

@@ -124,6 +124,10 @@ The primary type is the most-thrown of FF, SI, and FC among pitches dated before
 
 A row is active when `starts_on` is on or before the date and `ends_on` is null or on or after the date. A pitch cap keeps the arm Limited, and Down when the known pitches in its window already reach the cap. A null pitch count is not treated as 0. No back-to-back is Down only when the arm appeared yesterday. Max appearances in a window is Down only when that count is already met. The bound text is the first reason, for example `pitch cap 25 (rehab, from 2024-06-01)`, and the trace drawer shows the same reasons.
 
+## Usage cost
+
+`projectUsage` appends one hypothetical appearance on the proposal date and runs `evaluateAvailability` for the next three dates. Those dates have no other game. The hypothetical row stores the proposed pitch count and 0 batters faced, because a null batter count would mark the window incomplete. Pitches must be a whole number from 1 to 120. An unknown arm, a Down arm, or an unknown game is a 400 page. Nothing is stored. A 35-pitch outing with no other appearance is Down the next day, because 35 is at least 30 yesterday, and Available on the two days after that, because 35 is under the 50-pitch line for three days.
+
 ## What changed
 
 `/board` compares the card with the club's previous game date. Off days and postponed or cancelled games are skipped, so 2024-06-18 compares with 2024-06-17. Three buckets. More available means the state improved, and the reason is the rule that no longer applies. Less available means the state worsened, and the reason is the new rule. Roster changes are arms added to or removed from the active roster between those dates, with the status description. A rest that expires and makes the arm more available is the first bucket. A starter who falls off the board because the last start is no longer short rest, and who is still on the active roster, is not a roster change.

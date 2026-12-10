@@ -48,3 +48,4 @@ export {
 } from "./header.js";
 export { howText } from "./how.js";
 export { type TraceHit, traceAppearances } from "./trace.js";
+export { parseCostQuery, projectUsage, rejectProposal, type UsageDay } from "./usage.js";

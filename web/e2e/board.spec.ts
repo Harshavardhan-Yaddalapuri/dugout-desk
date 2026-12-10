@@ -107,7 +107,7 @@ test("every numeric cell opens at least one appearance and a gameday link", asyn
 });
 
 test("three hundred board reads stay within the pool", async ({ request }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(180_000);
   const { createRequire } = await import("node:module");
   const { Client } = createRequire(
     new URL("../../api/package.json", import.meta.url),
@@ -134,6 +134,10 @@ test("three hundred board reads stay within the pool", async ({ request }) => {
   };
   for (let index = 0; index < 300; index += 1) {
     const response = await request.get("/board");
+    const cost = await request.get("/cost?date=2024-06-18&gamePk=618&pitcher=1&pitches=15");
+    if (cost.status() !== 200) {
+      non200 += 1;
+    }
     if (response.status() !== 200) {
       non200 += 1;
     }

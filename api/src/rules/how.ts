@@ -20,6 +20,7 @@ export function howText(rules: Rules): string {
     "Not enough outings means fewer than two velocity outings, or no season baseline. A missing speed stays out of the mean.",
     "A pitch cap is an override stored as data. It keeps the arm Limited, or Down when the pitches in its window already reach the cap.",
     "A constraint can only make a verdict stricter. It never clears an arm the generic rules hold.",
+    "Usage cost projects the next three days after a hypothetical outing tonight. No other game is assumed on those days.",
     "Shrinkage pulls a platoon on-base rate toward the league mean. Prior weight is the plate appearances in that pull.",
     "Log loss scores a predicted on-base probability. Calibration compares the average prediction in a bin with the share that reached base.",
     "The matchup grid lists each reliever with an availability chip and each hitter. A cell shows the shrunk estimate, the PA count, and PA confidence.",

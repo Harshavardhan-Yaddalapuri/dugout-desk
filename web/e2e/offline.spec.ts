@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 const paths = [
   "/board",
   "/matchup?date=2024-06-18&gamePk=618",
+  "/cost?date=2024-06-18&gamePk=618&pitcher=1&pitches=15",
   "/card?date=2024-06-18&gamePk=618",
 ];
 

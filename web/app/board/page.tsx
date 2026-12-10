@@ -91,7 +91,13 @@ export default async function BoardPage() {
         <h3>Roster changes</h3>
         <ChangeList rows={changed.rows} bucket="roster" />
       </section>
-      <BoardTable rows={rows} traces={traces} date={DESK_BOARD_DATE} stuff={stuff} />
+      <BoardTable
+        rows={rows}
+        traces={traces}
+        date={DESK_BOARD_DATE}
+        stuff={stuff}
+        gamePk={asOf.gamePk ?? null}
+      />
       <nav className={styles.mobileNav} aria-label="Dugout">
         <a href="/board">Board</a>
         <a href="/matchup?date=2024-06-18&gamePk=618">Matchup</a>

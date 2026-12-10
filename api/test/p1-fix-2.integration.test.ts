@@ -108,11 +108,11 @@ describe("p1.2 postgres", () => {
     const cache = loadIngest();
     const writer = new PostgresWriter(pool);
     await ingestDate("2024-06-30", clientFor(cache), writer);
-    expect(await pitchCount()).toBe(2);
+    expect(await pitchCount()).toBe(4);
     cache.delete("https://statsapi.mlb.com/api/v1.1/game/1001/feed/live");
     cache.delete("https://statsapi.mlb.com/api/v1.1/game/1002/feed/live");
     await ingestDate("2024-06-30", clientFor(cache), writer);
-    expect(await pitchCount()).toBe(2);
+    expect(await pitchCount()).toBe(4);
   });
 
   it("keeps stints when two roster syncs interleave", async () => {

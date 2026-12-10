@@ -13,6 +13,8 @@ describe("how this is computed", () => {
     for (const field of [...BOARD_FIELDS, ...GRID_FIELDS]) {
       expect(text, field).toContain(field.toLowerCase());
     }
+    expect(text).toContain("not enough outings");
+    expect(text).toContain("primary fastball");
     expect(text).toContain("low under 20");
     expect(text).toContain("medium from 20 to 99");
     expect(text).toContain("high at 100");

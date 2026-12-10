@@ -8,7 +8,12 @@ import {
   resolveAsOf,
   traceAppearances,
 } from "@dugout-desk/api/rules";
-import { loadBoardPitchers, loadHeaderGames, loadWhatChanged } from "../../lib/desk";
+import {
+  loadBoardPitchers,
+  loadHeaderGames,
+  loadStuffLines,
+  loadWhatChanged,
+} from "../../lib/desk";
 import styles from "../board.module.css";
 import { BoardTable } from "../board-table";
 
@@ -39,6 +44,7 @@ export default async function BoardPage() {
   ]);
   const asOf = resolveAsOf(DESK_BOARD_DATE, CLUB_TEAM_ID, games);
   const rows = boardRows(loaded.pitchers, asOf, defaultRules);
+  const stuff = await loadStuffLines(DESK_BOARD_DATE, loaded.pitchers);
   const traces: Record<string, TraceHit[]> = {};
   for (const row of rows) {
     const pitcher = loaded.pitchers.find((item) => item.personId === row.personId);
@@ -83,7 +89,7 @@ export default async function BoardPage() {
         <h3>Roster changes</h3>
         <ChangeList rows={changed.rows} bucket="roster" />
       </section>
-      <BoardTable rows={rows} traces={traces} date={DESK_BOARD_DATE} />
+      <BoardTable rows={rows} traces={traces} date={DESK_BOARD_DATE} stuff={stuff} />
       <nav className={styles.mobileNav} aria-label="Dugout">
         <a href="/board">Board</a>
         <a href="/matchup?date=2024-06-18&gamePk=618">Matchup</a>

@@ -149,6 +149,30 @@ describe("live feed parse", () => {
         balls: 0,
         strikes: 1,
       },
+      {
+        personId: 10,
+        pitchNumber: 2,
+        isPitch: true,
+        pitchType: "FF",
+        velocity: "96.2",
+        spinRate: 2410,
+        zone: 4,
+        result: "Foul",
+        balls: 0,
+        strikes: 2,
+      },
+      {
+        personId: 10,
+        pitchNumber: 3,
+        isPitch: true,
+        pitchType: "SL",
+        velocity: null,
+        spinRate: null,
+        zone: 7,
+        result: "Ball",
+        balls: 1,
+        strikes: 2,
+      },
     ]);
   });
 });

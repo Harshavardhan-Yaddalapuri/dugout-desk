@@ -81,6 +81,15 @@ paConfidence(pa: number): "low" | "medium" | "high"
 
 `/matchup` reads the game, the club's active relievers who have not started, and the opponent's active hitters. `matchupGrid` keeps the nine hitters with the most plate appearances before the game date.
 
+```ts
+primaryPitchType(pitches): string | null
+outingVelocity(pitches, primary: string): number | null
+stuffTrend(outings: readonly number[], baseline: number | null): StuffTrend
+stuffLine(outings: readonly StuffOuting[], asOf: { date: string; season: number }): string
+```
+
+`StuffTrend` is `{ velocities, delta, read }`. `stuffTrend` uses the last five velocities. `delta` is null and `read` is `not enough outings` when fewer than two velocities were passed or `baseline` is null. `stuffLine` drops an outing on or after `asOf.date`, picks the primary type from the pitches that remain, and passes that season's mean outing velocity as the baseline.
+
 ```mermaid
 sequenceDiagram
   participant page as /matchup

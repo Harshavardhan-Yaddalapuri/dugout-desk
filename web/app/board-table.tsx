@@ -9,10 +9,12 @@ export function BoardTable({
   rows,
   traces,
   date,
+  stuff,
 }: {
   rows: BoardRow[];
   traces: Record<string, TraceHit[]>;
   date: string;
+  stuff: Record<number, string>;
 }) {
   const [openKey, setOpenKey] = useState<string | null>(null);
   const openHits = openKey ? (traces[openKey] ?? []) : [];
@@ -29,6 +31,7 @@ export function BoardTable({
             <p>Pitches 3d {windowText(row.pitches3d, row.appearanceIds.pitches3d.length, 3)}</p>
             <p>Pitches 7d {windowText(row.pitches7d, row.appearanceIds.pitches7d.length, 7)}</p>
             <p>Rest {row.daysRest === null ? "none" : String(row.daysRest)}</p>
+            <p>Stuff {stuff[row.personId] ?? "not enough outings"}</p>
             <div className={styles.cardActions}>
               <CardActions row={row} date={date} onOpen={setOpenKey} />
             </div>
@@ -93,6 +96,7 @@ export function BoardTable({
               <td>
                 <span className={styles.chip}>{row.confidence}</span>
               </td>
+              <td>{stuff[row.personId] ?? "not enough outings"}</td>
             </tr>
           ))}
         </tbody>
@@ -100,6 +104,10 @@ export function BoardTable({
       {openKey ? (
         <dialog className={styles.drawer} open aria-label="Appearances">
           <h2>Appearances</h2>
+          <p>
+            Stuff{" "}
+            {openRow ? (stuff[openRow.personId] ?? "not enough outings") : "not enough outings"}
+          </p>
           <ul>
             {openHits.map((hit) => (
               <li key={hit.id}>

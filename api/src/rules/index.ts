@@ -1,3 +1,4 @@
+export { type StuffOuting, type StuffTrend, stuffLine, stuffTrend } from "../domain/stuff.js";
 export { assumptionLines } from "./assumptions.js";
 export {
   type AsOf,

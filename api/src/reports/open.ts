@@ -22,6 +22,7 @@ export { lookupCell } from "./lookup.js";
 export {
   clientKey,
   escapeText,
+  ReportLimiter,
   readReportBody,
   submitReport,
   tokenMatches,

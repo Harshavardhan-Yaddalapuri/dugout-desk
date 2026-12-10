@@ -123,7 +123,7 @@ test("three hundred board reads stay within the pool", async ({ request }) => {
     const result = await client.query<{ n: number }>(
       `SELECT count(*)::int AS n FROM pg_stat_activity
        WHERE usename = 'dugout'
-         AND application_name IN ('dugout-desk', 'dugout-desk-soak')`,
+         AND application_name = 'dugout-desk'`,
     );
     return result.rows[0]?.n ?? 0;
   };
@@ -133,6 +133,15 @@ test("three hundred board reads stay within the pool", async ({ request }) => {
   const note = async () => {
     maxSeen = Math.max(maxSeen, await connections());
   };
+  const ops = await request.get("/ops", { headers: { "x-admin-token": "desk-admin-test" } });
+  const clientError = await request.post("/api/client-error", {
+    data: { message: "soak", route: "/board" },
+    headers: { "content-type": "application/json" },
+  });
+  sent += 2;
+  if (ops.status() !== 200 || clientError.status() !== 204) {
+    non200 += 1;
+  }
   for (let index = 0; index < 300; index += 1) {
     const response = await request.get("/board");
     const cost = await request.get("/cost?date=2024-06-18&gamePk=618&pitcher=1&pitches=15");
@@ -157,8 +166,8 @@ test("three hundred board reads stay within the pool", async ({ request }) => {
     }
   }
   expect(non200).toBe(0);
-  expect(maxSeen).toBeLessThanOrEqual(5);
-  expect(sent).toBe(950);
+  expect(maxSeen).toBeLessThanOrEqual(4);
+  expect(sent).toBe(952);
   console.log(`soak requests=${sent} non200=${non200} maxConnections=${maxSeen}`);
   await client.end();
 });

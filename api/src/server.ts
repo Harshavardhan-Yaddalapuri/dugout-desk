@@ -4,6 +4,8 @@ import { createYoga } from "graphql-yoga";
 import { DEFAULT_PORT } from "./config.js";
 import { ErrorCode, type ErrorCodeName, rejectOversizedQuery } from "./graphql/guards.js";
 import { schema } from "./graphql/schema.js";
+import { openErrorStore } from "./observe/open.js";
+import { captureError } from "./observe/stores.js";
 import { createRepository } from "./repository/create.js";
 import type { StatsRepository } from "./repository/stats.js";
 
@@ -39,6 +41,13 @@ export function buildYoga(repo: StatsRepository) {
           const text = error instanceof Error ? error.message : message;
           return new GraphQLError(text, { extensions: { code } });
         }
+        void captureError(openErrorStore(), {
+          error,
+          route: "/graphql",
+          requestId: "graphql",
+          at: new Date().toISOString(),
+          release: process.env.RELEASE?.trim() || "dev",
+        }).catch(() => undefined);
         return new GraphQLError(message, {
           extensions: { code: "INTERNAL_SERVER_ERROR" },
         });

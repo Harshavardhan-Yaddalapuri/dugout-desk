@@ -2,6 +2,7 @@ import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
 import pg from "pg";
 import { STATEMENT_TIMEOUT_MS } from "../config.js";
 import { ErrorCode, graphqlError } from "../graphql/guards.js";
+import { prefixSql } from "../observe/context.js";
 import * as schema from "./schema.js";
 
 export type Database = NodePgDatabase<typeof schema>;
@@ -18,6 +19,21 @@ export function createPool(
     max: 4,
   });
   pool.on("error", () => undefined);
+  const raw = pool.query.bind(pool);
+  pool.query = ((config: unknown, values?: unknown) => {
+    if (typeof config === "string") {
+      return raw(prefixSql(config), values as never);
+    }
+    if (
+      config &&
+      typeof config === "object" &&
+      "text" in config &&
+      typeof (config as { text?: unknown }).text === "string"
+    ) {
+      (config as { text: string }).text = prefixSql((config as { text: string }).text);
+    }
+    return raw(config as never, values as never);
+  }) as pg.Pool["query"];
   return pool;
 }
 

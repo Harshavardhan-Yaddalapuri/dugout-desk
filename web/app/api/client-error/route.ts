@@ -1,0 +1,40 @@
+import {
+  acceptRequestId,
+  captureError,
+  openErrorStore,
+  releaseId,
+  routeTemplate,
+} from "@dugout-desk/api/observe";
+import { ReportLimiter, readReportBody } from "@dugout-desk/api/reports";
+
+export const dynamic = "force-dynamic";
+
+const limiter = new ReportLimiter();
+
+export async function POST(request: Request) {
+  const read = await readReportBody(request);
+  if (!read.ok) {
+    return Response.json({ error: read.error }, { status: read.status });
+  }
+  if (!limiter.allow("client-error", Date.now())) {
+    return Response.json({ error: "too many reports" }, { status: 429 });
+  }
+  const body = read.body;
+  const message =
+    body && typeof body === "object" && "message" in body && typeof body.message === "string"
+      ? body.message
+      : "error";
+  const route =
+    body && typeof body === "object" && "route" in body && typeof body.route === "string"
+      ? routeTemplate(body.route)
+      : "client";
+  const requestId = acceptRequestId(request.headers.get("x-request-id"));
+  await captureError(openErrorStore(), {
+    error: new Error(message),
+    route,
+    requestId,
+    at: new Date().toISOString(),
+    release: releaseId(),
+  });
+  return new Response(null, { status: 204, headers: { "x-request-id": requestId } });
+}

@@ -23,6 +23,7 @@ export interface IngestRunStore {
   }): Promise<void>;
   latest(): Promise<IngestRunRow | null>;
   lastOk(): Promise<IngestRunRow | null>;
+  since(at: string): Promise<IngestRunRow[]>;
 }
 
 export class MemoryIngestRunStore implements IngestRunStore {
@@ -67,6 +68,10 @@ export class MemoryIngestRunStore implements IngestRunStore {
 
   async lastOk(): Promise<IngestRunRow | null> {
     return newest(this.rows.filter((row) => row.status === "ok" && row.finishedAt !== null));
+  }
+
+  async since(at: string): Promise<IngestRunRow[]> {
+    return this.rows.filter((row) => stamp(row) >= at).map((row) => ({ ...row }));
   }
 }
 
@@ -149,6 +154,20 @@ export class PostgresIngestRunStore implements IngestRunStore {
        LIMIT 1`,
     );
     return mapRun(result.rows[0]);
+  }
+
+  async since(at: string): Promise<IngestRunRow[]> {
+    const result = await this.pool.query<RunSql>(
+      `SELECT id, source, started_at, finished_at, status, rows, error_class
+       FROM ingest_runs
+       WHERE COALESCE(finished_at, started_at) >= $1
+       ORDER BY COALESCE(finished_at, started_at)`,
+      [at],
+    );
+    return result.rows.flatMap((row) => {
+      const mapped = mapRun(row);
+      return mapped ? [mapped] : [];
+    });
   }
 }
 

@@ -1,7 +1,7 @@
-import { PostgresAlertSink } from "./alerts/sink.js";
+import { type AlertRow, PostgresAlertSink } from "./alerts/sink.js";
 import { createPool } from "./db/client.js";
 import { REFRESH_FAILED, runNightly } from "./refresh/nightly.js";
-import { PostgresIngestRunStore } from "./refresh/store.js";
+import { type IngestRunRow, PostgresIngestRunStore } from "./refresh/store.js";
 
 export { REFRESH_FAILED, runNightly } from "./refresh/nightly.js";
 
@@ -24,6 +24,29 @@ export async function forceFailedNightly(databaseUrl: string): Promise<{
       },
     });
     return { runId: result.runId, openRules: await alerts.openRules() };
+  } finally {
+    await pool.end();
+  }
+}
+
+export async function opsRecords(
+  databaseUrl: string,
+  since: string,
+): Promise<{
+  ingest: IngestRunRow[];
+  alerts: AlertRow[];
+  latest: IngestRunRow | null;
+  lastOk: IngestRunRow | null;
+}> {
+  const pool = createPool(databaseUrl);
+  try {
+    const runs = new PostgresIngestRunStore(pool);
+    return {
+      ingest: await runs.since(since),
+      alerts: await new PostgresAlertSink(pool).list(),
+      latest: await runs.latest(),
+      lastOk: await runs.lastOk(),
+    };
   } finally {
     await pool.end();
   }

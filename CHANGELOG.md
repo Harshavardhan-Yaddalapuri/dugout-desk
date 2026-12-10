@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-10 D40
+
+- Server and client errors are stored with a release, a route template, and a scrubbed message. `/ops` shows errors, latency, ingest, and SLO status, and it is hidden without `ADMIN_TOKEN`.
+- Request metrics keep 7 days. Three SLOs and a stalled ingest fire alerts. A request id is returned, logged, and prefixed on SQL from that request.
+
 ## 2026-12-10 D21
 
 - `pnpm refresh:nightly` refreshes yesterday in Eastern Time and records an `ingest_runs` row. A failed run shows `data last refreshed <timestamp ET>, refresh failing` on `/board` and fires `refresh_failed`. A later success resolves that alert. Past 36 hours with a successful run, the banner says `data may be stale`.

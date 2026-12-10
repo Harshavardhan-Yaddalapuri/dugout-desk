@@ -1,6 +1,6 @@
 # Schema
 
-Describes `db/migrations/0001_init.up.sql` through `0013_alerts.up.sql`. `0004_integrity.up.sql` is unchanged. Nothing generates this file. Those SQL files are the source of truth for CHECK constraints and foreign keys. `api/src/db/schema.ts` maps the columns the query code uses, including `ingest_runs` and `roster_snapshots`. The writer still inserts `ingest_runs` with SQL. Each `down.sql` reverses its own `up.sql`. `0001`, `0002`, and `0003` were not edited for the p1.1 checks. `0002` added roster status columns. `0004` adds non-negative checks, the roster overlap exclusion, and `roster_snapshots`. `schema_migrations` is the runner's bookkeeping table and is not part of the model.
+Describes `db/migrations/0001_init.up.sql` through `0014_observe.up.sql`. `0004_integrity.up.sql` is unchanged. Nothing generates this file. Those SQL files are the source of truth for CHECK constraints and foreign keys. `api/src/db/schema.ts` maps the columns the query code uses, including `ingest_runs` and `roster_snapshots`. The writer still inserts `ingest_runs` with SQL. Each `down.sql` reverses its own `up.sql`. `0001`, `0002`, and `0003` were not edited for the p1.1 checks. `0002` added roster status columns. `0004` adds non-negative checks, the roster overlap exclusion, and `roster_snapshots`. `schema_migrations` is the runner's bookkeeping table and is not part of the model.
 
 `games.season` is checked to 2023 through 2025. That is the product window. Person ids and team ids are the feed's ids. An appearance is unique per `(game_pk, person_id)`.
 
@@ -172,6 +172,38 @@ Added in `0013_alerts`. One row per time a rule starts firing. Resolving updates
 | detail | text | not null. No request body and no payload |
 
 `alerts_one_firing_idx` is unique on `rule` where `state` is `firing`, so two open rows for one rule cannot exist. `alerts_open_fired_idx` on `fired_at` descending where `state` is `firing` serves the open-alert list.
+
+## errors
+
+Added in `0014_observe`. One row per captured server or client error. The message is at most 200 characters, with emails and digits removed. There is no stack and no request body.
+
+| Column | Type | Key |
+| --- | --- | --- |
+| id | uuid | primary key |
+| at | timestamptz | not null |
+| release | text | not null. `RELEASE` env, or `dev` |
+| route | text | not null. Route template, not the raw query |
+| error_class | text | not null |
+| message | text | not null |
+| request_id | text | not null |
+
+`errors_at_idx` on `at` descending serves the last-24-hour panel and the 14-day prune.
+
+## request_metrics
+
+Added in `0014_observe`. One row per route per minute. Percentiles are nearest-rank over that minute's samples. Rows older than 7 days are deleted in code.
+
+| Column | Type | Key |
+| --- | --- | --- |
+| bucket | timestamptz | primary key with route. The start of the minute |
+| route | text | primary key with bucket |
+| count | integer | not null |
+| error_count | integer | not null. 5xx responses |
+| p50 | integer | not null. Milliseconds |
+| p95 | integer | not null. Milliseconds |
+| p99 | integer | not null. Milliseconds |
+
+`request_metrics_bucket_idx` on `bucket` descending serves the last-60-minute panel and the 7-day prune. The primary key serves the upsert for one route in one minute.
 
 `roster_stints` also has `roster_stints_no_overlap`, a `gist` exclusion on `person_id`, `roster_type`, and `daterange(from_date, COALESCE(to_date, 'infinity'::date), '[]')`, from `0004_integrity`. `appearances.pitches`, `batters_faced`, `runs`, and `earned_runs` must be null or at least 0. The same is true of `pitches.spin_rate`, `zone`, `balls`, and `strikes`.
 

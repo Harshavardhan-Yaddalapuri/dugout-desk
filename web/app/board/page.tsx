@@ -14,6 +14,7 @@ import {
   loadBoardPitchers,
   loadConstraints,
   loadHeaderGames,
+  loadIngestStamp,
   loadStuffLines,
   loadWhatChanged,
 } from "../../lib/desk";
@@ -47,15 +48,56 @@ export default async function BoardPage() {
   return requestContext.run({ requestId }, () => boardView());
 }
 
-async function boardView() {
-  const [loaded, games] = await Promise.all([
-    loadBoardPitchers(DESK_BOARD_DATE),
-    loadHeaderGames(DESK_BOARD_DATE),
-  ]);
+type BoardModel = {
+  key: string;
+  rows: ReturnType<typeof boardRows>;
+  traces: Record<string, TraceHit[]>;
+  stuff: Record<number, string>;
+  changed: Awaited<ReturnType<typeof loadWhatChanged>>;
+  asOfGamePk: number | null;
+  generatedAt: string;
+  lastOkAt: string | null;
+  latestFailed: boolean;
+  label: string;
+};
+
+let cachedModel: BoardModel | null = null;
+let modelFlight: Promise<BoardModel> | null = null;
+
+async function boardModel(): Promise<BoardModel> {
+  const stamp = await loadIngestStamp();
+  const key = `${stamp?.finishedAt ?? ""}|${stamp?.status ?? ""}|${stamp?.lastOkAt ?? ""}`;
+  if (cachedModel?.key === key) {
+    return cachedModel;
+  }
+  if (modelFlight) {
+    return modelFlight;
+  }
+  modelFlight = (async () => {
+    const [loaded, games, constraints] = await Promise.all([
+      loadBoardPitchers(DESK_BOARD_DATE),
+      loadHeaderGames(DESK_BOARD_DATE),
+      loadConstraints(DESK_BOARD_DATE),
+    ]);
+    return buildBoardModel(loaded, games, constraints, key);
+  })().finally(() => {
+    modelFlight = null;
+  });
+  return modelFlight;
+}
+
+async function buildBoardModel(
+  loaded: Awaited<ReturnType<typeof loadBoardPitchers>>,
+  games: Awaited<ReturnType<typeof loadHeaderGames>>,
+  constraints: Awaited<ReturnType<typeof loadConstraints>>,
+  key: string,
+): Promise<BoardModel> {
   const asOf = resolveAsOf(DESK_BOARD_DATE, CLUB_TEAM_ID, games);
-  const constraints = await loadConstraints(DESK_BOARD_DATE);
   const rows = boardRows(loaded.pitchers, asOf, defaultRules, { constraints });
-  const stuff = await loadStuffLines(DESK_BOARD_DATE, loaded.pitchers);
+  const [stuff, changed] = await Promise.all([
+    loadStuffLines(DESK_BOARD_DATE, loaded.pitchers),
+    loadWhatChanged(DESK_BOARD_DATE, rows),
+  ]);
   const traces: Record<string, TraceHit[]> = {};
   for (const row of rows) {
     const pitcher = loaded.pitchers.find((item) => item.personId === row.personId);
@@ -70,14 +112,35 @@ async function boardView() {
       traces[`${row.personId}:${metric}`] = traceAppearances(pitcher, ids);
     }
   }
-  const changed = await loadWhatChanged(DESK_BOARD_DATE, rows);
-  const generatedAt = loaded.stamp?.finishedAt ?? new Date().toISOString();
-  const banner = refreshBanner({
-    now: new Date().toISOString(),
+  const model: BoardModel = {
+    key,
+    rows,
+    traces,
+    stuff,
+    changed,
+    asOfGamePk: asOf.gamePk ?? null,
+    generatedAt: loaded.stamp?.finishedAt ?? new Date().toISOString(),
     lastOkAt: loaded.stamp?.lastOkAt ?? null,
     latestFailed: loaded.stamp?.status === "failed",
+    label: loaded.stamp?.label ?? "fixtures",
+  };
+  cachedModel = model;
+  return model;
+}
+
+async function boardView() {
+  const model = await boardModel();
+  const banner = refreshBanner({
+    now: new Date().toISOString(),
+    lastOkAt: model.lastOkAt,
+    latestFailed: model.latestFailed,
   });
-  const label = loaded.stamp?.label ?? "fixtures";
+  const label = model.label;
+  const generatedAt = model.generatedAt;
+  const rows = model.rows;
+  const traces = model.traces;
+  const stuff = model.stuff;
+  const changed = model.changed;
   return (
     <main>
       <BeaconOnMount name="board_viewed" />
@@ -110,7 +173,7 @@ async function boardView() {
         traces={traces}
         date={DESK_BOARD_DATE}
         stuff={stuff}
-        gamePk={asOf.gamePk ?? null}
+        gamePk={model.asOfGamePk}
       />
       <nav className={styles.mobileNav} aria-label="Dugout">
         <a href="/board">Board</a>

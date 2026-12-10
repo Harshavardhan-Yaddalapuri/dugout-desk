@@ -41,6 +41,11 @@ export class DeskMemoryRepository implements StatsRepository {
     return this.card.people.find((person) => person.id === id) ?? null;
   }
 
+  async listPeople(ids: number[]): Promise<Person[]> {
+    const wanted = new Set(ids);
+    return this.card.people.filter((person) => wanted.has(person.id));
+  }
+
   async getGame(gamePk: number): Promise<Game | null> {
     return this.card.games.find((game) => game.gamePk === gamePk) ?? null;
   }
@@ -72,6 +77,10 @@ export class DeskMemoryRepository implements StatsRepository {
     return this.card.appearances
       .filter((row) => row.gamePk === gamePk)
       .sort((left, right) => left.sequence - right.sequence);
+  }
+
+  async listBoardAppearances(personIds: number[], throughDate?: string): Promise<AppearanceLog[]> {
+    return this.listPersonAppearances(personIds, throughDate);
   }
 
   async listPersonAppearances(personIds: number[], throughDate?: string): Promise<AppearanceLog[]> {
@@ -177,7 +186,12 @@ export class DeskMemoryRepository implements StatsRepository {
   }
 
   async listPitches(appearanceId: number): Promise<Pitch[]> {
-    return this.card.pitches.filter((pitch) => pitch.appearanceId === appearanceId);
+    return this.listPitchesFor([appearanceId]);
+  }
+
+  async listPitchesFor(appearanceIds: number[]): Promise<Pitch[]> {
+    const wanted = new Set(appearanceIds);
+    return this.card.pitches.filter((pitch) => wanted.has(pitch.appearanceId));
   }
 }
 

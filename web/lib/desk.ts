@@ -19,18 +19,16 @@ export async function loadHeaderGames(date: string): Promise<HeaderGame[]> {
   const repo = createRepository();
   const [games, teams] = await Promise.all([repo.listGamesByDate(date), repo.listTeams()]);
   const abbrev = new Map(teams.map((team) => [team.id, team.abbreviation]));
-  const names = new Map<number, string>();
-  for (const game of games) {
-    for (const id of [game.homeProbableId, game.awayProbableId]) {
-      if (id === null || names.has(id)) {
-        continue;
-      }
-      const person = await repo.getPerson(id);
-      if (person) {
-        names.set(id, person.fullName);
-      }
-    }
-  }
+  const probableIds = [
+    ...new Set(
+      games.flatMap((game) =>
+        [game.homeProbableId, game.awayProbableId].filter((id): id is number => id !== null),
+      ),
+    ),
+  ];
+  const names = new Map(
+    (await repo.listPeople(probableIds)).map((person) => [person.id, person.fullName]),
+  );
   return games
     .filter((game) => game.homeTeamId === CLUB_TEAM_ID || game.awayTeamId === CLUB_TEAM_ID)
     .map((game) => ({
@@ -48,12 +46,16 @@ export async function loadHeaderGames(date: string): Promise<HeaderGame[]> {
     }));
 }
 
+export async function loadIngestStamp(): Promise<IngestStamp | null> {
+  return createRepository().latestIngest();
+}
+
 export async function loadBoardPitchers(asOf: string): Promise<{
   pitchers: BoardPitcher[];
   stamp: IngestStamp | null;
 }> {
   const repo = createRepository();
-  const pitchers = await loadClubPitchers(repo, CLUB_TEAM_ID, asOf);
+  const pitchers = await loadClubPitchers(repo, CLUB_TEAM_ID, asOf, "board");
   return { pitchers, stamp: await repo.latestIngest() };
 }
 
@@ -68,6 +70,18 @@ export async function loadStuffLines(
 ): Promise<Record<number, string>> {
   const repo = createRepository();
   const season = Number(date.slice(0, 4));
+  const wanted = pitchers.flatMap((pitcher) =>
+    pitcher.appearances
+      .filter((appearance) => appearance.date < date)
+      .map((appearance) => appearance.id),
+  );
+  const pitches = await repo.listPitchesFor(wanted);
+  const byAppearance = new Map<number, typeof pitches>();
+  for (const pitch of pitches) {
+    const group = byAppearance.get(pitch.appearanceId) ?? [];
+    group.push(pitch);
+    byAppearance.set(pitch.appearanceId, group);
+  }
   const lines: Record<number, string> = {};
   for (const pitcher of pitchers) {
     const outings = [];
@@ -75,11 +89,11 @@ export async function loadStuffLines(
       if (appearance.date >= date) {
         continue;
       }
-      const pitches = await repo.listPitches(appearance.id);
+      const rows = byAppearance.get(appearance.id) ?? [];
       outings.push({
         date: appearance.date,
         season: Number(appearance.date.slice(0, 4)),
-        pitches: pitches
+        pitches: rows
           .filter((pitch) => pitch.isPitch)
           .map((pitch) => ({
             pitchType: pitch.pitchType,
@@ -104,7 +118,7 @@ export async function loadWhatChanged(
     return { previousDate: null, rows: [] };
   }
   const [pitchers, header, todayStints, previousStints] = await Promise.all([
-    loadClubPitchers(repo, CLUB_TEAM_ID, previousDate),
+    loadClubPitchers(repo, CLUB_TEAM_ID, previousDate, "board"),
     loadHeaderGames(previousDate),
     repo.listRosterStints(CLUB_TEAM_ID, today),
     repo.listRosterStints(CLUB_TEAM_ID, previousDate),
@@ -116,13 +130,14 @@ export async function loadWhatChanged(
     defaultRules,
     { constraints },
   );
-  const names = new Map<number, string>();
-  for (const stint of [...todayStints, ...previousStints]) {
-    if (names.has(stint.personId)) {
-      continue;
+  const nameIds = [...new Set([...todayStints, ...previousStints].map((stint) => stint.personId))];
+  const names = new Map(
+    (await repo.listPeople(nameIds)).map((person) => [person.id, person.fullName]),
+  );
+  for (const id of nameIds) {
+    if (!names.has(id)) {
+      names.set(id, `Person ${id}`);
     }
-    const person = await repo.getPerson(stint.personId);
-    names.set(stint.personId, person?.fullName ?? `Person ${stint.personId}`);
   }
   const delta = activeRosterDelta(previousStints, todayStints, names);
   return {

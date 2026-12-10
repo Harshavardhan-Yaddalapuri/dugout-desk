@@ -21,13 +21,16 @@ export interface StatsRepository {
   latestIngest(): Promise<IngestStamp | null>;
   listTeams(): Promise<Team[]>;
   getPerson(id: number): Promise<Person | null>;
+  listPeople(ids: number[]): Promise<Person[]>;
   getGame(gamePk: number): Promise<Game | null>;
   listGamesByDate(officialDate: string): Promise<Game[]>;
   listTeamGames(teamId: number, from: string, to: string): Promise<Game[]>;
   listAppearances(gamePk: number): Promise<Appearance[]>;
   listPersonAppearances(personIds: number[], throughDate?: string): Promise<AppearanceLog[]>;
+  listBoardAppearances(personIds: number[], throughDate?: string): Promise<AppearanceLog[]>;
   listRosterStints(teamId: number, onDate: string): Promise<RosterStint[]>;
   listPitches(appearanceId: number): Promise<Pitch[]>;
+  listPitchesFor(appearanceIds: number[]): Promise<Pitch[]>;
   listSplits(query: SplitQuery): Promise<SplitLine[]>;
   listPlateAppearances(beforeDate?: string): Promise<DatedSplitInput[]>;
   listConstraints(onDate: string): Promise<PitcherConstraint[]>;

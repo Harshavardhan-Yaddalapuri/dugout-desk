@@ -1,5 +1,6 @@
 import { PostgresAlertSink } from "../alerts/sink.js";
 import { systemClock } from "../clock.js";
+import { refreshBoardView } from "../db/board-view.js";
 import { createPool } from "../db/client.js";
 import { openIngestClient } from "../ingest/cache.js";
 import { refresh } from "../ingest/jobs.js";
@@ -37,6 +38,7 @@ try {
       },
     },
   });
+  await refreshBoardView(pool);
   console.log(JSON.stringify(result));
 } finally {
   await pool.end();

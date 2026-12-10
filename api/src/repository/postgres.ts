@@ -41,8 +41,11 @@ export class PostgresRepository implements StatsRepository {
         finished_at: Date | null;
         started_at: Date | null;
         status: "ok" | "failed" | "running";
+        last_ok_at: Date | null;
       }>(
-        `SELECT kind, finished_at, started_at, status
+        `SELECT kind, finished_at, started_at, status,
+                (SELECT max(finished_at) FROM ingest_runs
+                 WHERE status = 'ok' AND finished_at IS NOT NULL) AS last_ok_at
          FROM ingest_runs
          ORDER BY COALESCE(finished_at, started_at) DESC
          LIMIT 1`,
@@ -51,18 +54,12 @@ export class PostgresRepository implements StatsRepository {
       if (!row) {
         return null;
       }
-      const ok = await this.pool.query<{ finished_at: Date }>(
-        `SELECT finished_at FROM ingest_runs
-         WHERE status = 'ok' AND finished_at IS NOT NULL
-         ORDER BY finished_at DESC
-         LIMIT 1`,
-      );
       const when = row.finished_at ?? row.started_at;
       return {
         label: row.kind,
         finishedAt: when ? when.toISOString() : new Date(0).toISOString(),
         status: row.status,
-        lastOkAt: ok.rows[0] ? ok.rows[0].finished_at.toISOString() : null,
+        lastOkAt: row.last_ok_at ? row.last_ok_at.toISOString() : null,
       };
     });
   }
@@ -82,6 +79,23 @@ export class PostgresRepository implements StatsRepository {
         abbreviation: row.abbreviation,
         league: row.league,
         division: row.division,
+      }));
+    });
+  }
+
+  async listPeople(ids: number[]): Promise<Person[]> {
+    if (ids.length === 0) {
+      return [];
+    }
+    return this.run(async () => {
+      const rows = await this.db.select().from(people).where(inArray(people.id, ids));
+      return rows.map((row) => ({
+        id: row.id,
+        fullName: row.fullName,
+        bats: asHand(row.bats),
+        throws: asHand(row.throws),
+        primaryPosition: row.primaryPosition,
+        debut: row.debut,
       }));
     });
   }
@@ -203,6 +217,57 @@ export class PostgresRepository implements StatsRepository {
           ),
         );
       return rows;
+    });
+  }
+
+  async listBoardAppearances(personIds: number[], throughDate?: string): Promise<AppearanceLog[]> {
+    if (personIds.length === 0) {
+      return [];
+    }
+    if (throughDate !== undefined && !isCalendarDate(throughDate)) {
+      return [];
+    }
+    return this.run(async () => {
+      const result = await this.pool.query<{
+        id: string;
+        game_pk: string;
+        person_id: number;
+        team_id: number;
+        sequence: number;
+        is_starter: boolean;
+        innings: string | null;
+        batters_faced: number | null;
+        pitches: number | null;
+        runs: number | null;
+        earned_runs: number | null;
+        official_date: string;
+        start_time_utc: string | null;
+        season: number;
+      }>(
+        `SELECT id, game_pk, person_id, team_id, sequence, is_starter,
+                innings::text AS innings, batters_faced, pitches, runs, earned_runs,
+                official_date::text AS official_date, start_time_utc::text AS start_time_utc, season
+         FROM board_appearances
+         WHERE person_id = ANY($1::int[])
+           AND ($2::date IS NULL OR official_date <= $2::date)`,
+        [personIds, throughDate ?? null],
+      );
+      return result.rows.map((row) => ({
+        id: Number(row.id),
+        gamePk: Number(row.game_pk),
+        personId: row.person_id,
+        teamId: row.team_id,
+        sequence: row.sequence,
+        isStarter: row.is_starter,
+        innings: row.innings,
+        battersFaced: row.batters_faced,
+        pitches: row.pitches,
+        runs: row.runs,
+        earnedRuns: row.earned_runs,
+        officialDate: row.official_date,
+        startTimeUtc: row.start_time_utc,
+        season: row.season,
+      }));
     });
   }
 
@@ -350,12 +415,19 @@ export class PostgresRepository implements StatsRepository {
   }
 
   async listPitches(appearanceId: number): Promise<Pitch[]> {
+    return this.listPitchesFor([appearanceId]);
+  }
+
+  async listPitchesFor(appearanceIds: number[]): Promise<Pitch[]> {
+    if (appearanceIds.length === 0) {
+      return [];
+    }
     return this.run(async () => {
       const rows = await this.db
         .select()
         .from(pitches)
-        .where(eq(pitches.appearanceId, appearanceId))
-        .orderBy(asc(pitches.pitchNumber));
+        .where(inArray(pitches.appearanceId, appearanceIds))
+        .orderBy(asc(pitches.appearanceId), asc(pitches.pitchNumber));
       return rows.map((row) => ({
         appearanceId: row.appearanceId,
         pitchNumber: row.pitchNumber,

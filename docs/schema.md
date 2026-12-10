@@ -211,6 +211,10 @@ Added in `0014_observe`. One row per captured server or client error. The messag
 
 `errors_at_idx` on `at` descending serves the last-24-hour panel and the 14-day prune.
 
+## board_appearances
+
+Added in `0019_board_view`. A materialized view of `appearances` joined to `games`. `/board` reads it. `pnpm seed:fixtures` and `pnpm refresh:nightly` run `REFRESH MATERIALIZED VIEW CONCURRENTLY` after they write. `board_appearances_id_idx` is unique on `id`, which concurrent refresh requires. `board_appearances_person_date_idx` is on `(person_id, official_date)`. `appearances_person_idx` on the base table is the person lookup for traces that still read `appearances`.
+
 ## request_metrics
 
 Added in `0014_observe`. One row per route per minute. Percentiles are the histogram bucket's upper edge. The process does not keep the raw samples. Rows older than 7 days are deleted in code.

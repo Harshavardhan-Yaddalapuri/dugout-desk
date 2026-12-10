@@ -12,14 +12,28 @@ export async function commitAlerts(
   if (!url) {
     return;
   }
-  const jobs = await alerts.claimWebhooks(crypto.randomUUID());
-  for (const job of jobs) {
-    try {
-      await postAlerts(url, [{ rule: job.rule, state: job.state, at: job.at, detail: job.detail }]);
-      await alerts.recordWebhook(job.id, true);
-    } catch {
-      logWebhookFailure(job.rule, job.state);
-      await alerts.recordWebhook(job.id, false);
+  for (;;) {
+    const jobs = await alerts.claimWebhooks(crypto.randomUUID());
+    if (jobs.length === 0) {
+      return;
+    }
+    let retryableFailure = false;
+    for (const job of jobs) {
+      try {
+        await postAlerts(url, [
+          { rule: job.rule, state: job.state, at: job.at, detail: job.detail },
+        ]);
+        await alerts.recordWebhook(job.id, true);
+      } catch {
+        logWebhookFailure(job.rule, job.state);
+        await alerts.recordWebhook(job.id, false);
+        if (job.attempts + 1 < 3) {
+          retryableFailure = true;
+        }
+      }
+    }
+    if (retryableFailure) {
+      return;
     }
   }
 }

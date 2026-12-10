@@ -33,6 +33,10 @@ export class DeskMemoryRepository implements StatsRepository {
     };
   }
 
+  async boardViewStamp(): Promise<string | null> {
+    return null;
+  }
+
   async listTeams(): Promise<Team[]> {
     return [...this.card.teams].sort((left, right) => left.id - right.id);
   }

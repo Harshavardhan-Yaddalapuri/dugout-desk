@@ -50,13 +50,22 @@ export async function loadIngestStamp(): Promise<IngestStamp | null> {
   return createRepository().latestIngest();
 }
 
+export async function loadBoardViewStamp(): Promise<string | null> {
+  return createRepository().boardViewStamp();
+}
+
 export async function loadBoardPitchers(asOf: string): Promise<{
   pitchers: BoardPitcher[];
   stamp: IngestStamp | null;
+  boardRefreshedAt: string | null;
 }> {
   const repo = createRepository();
   const pitchers = await loadClubPitchers(repo, CLUB_TEAM_ID, asOf, "board");
-  return { pitchers, stamp: await repo.latestIngest() };
+  return {
+    pitchers,
+    stamp: await repo.latestIngest(),
+    boardRefreshedAt: pitchers.boardRefreshedAt,
+  };
 }
 
 export async function loadConstraints(date: string) {

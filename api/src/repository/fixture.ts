@@ -29,6 +29,10 @@ export class FixtureRepository implements StatsRepository {
     return null;
   }
 
+  async boardViewStamp(): Promise<string | null> {
+    return null;
+  }
+
   async listTeams(): Promise<Team[]> {
     return [...this.data.teams].sort((a, b) => a.id - b.id);
   }

@@ -20,10 +20,20 @@ export type PendingWebhook = {
   attempts: number;
 };
 
+export type AbandonedDelivery = {
+  id: string;
+  rule: string;
+  state: "firing" | "resolved";
+  at: string;
+  detail: string;
+  attempts: number;
+};
+
 export interface AlertSink {
   openRules(): Promise<string[]>;
   apply(transitions: readonly AlertTransition[]): Promise<void>;
   list(): Promise<AlertRow[]>;
+  listAbandoned(): Promise<AbandonedDelivery[]>;
   claimWebhooks(token: string): Promise<PendingWebhook[]>;
   recordWebhook(id: string, delivered: boolean): Promise<void>;
 }
@@ -39,9 +49,23 @@ type Delivery = {
   detail: string;
   attempts: number;
   deliveredAt: string | null;
+  abandonedAt: string | null;
   claim: string | null;
   claimedAt: number | null;
 };
+
+function earlierPending(deliveries: readonly Delivery[], delivery: Delivery): boolean {
+  return deliveries.some(
+    (earlier) =>
+      earlier.rule === delivery.rule &&
+      earlier.id !== delivery.id &&
+      earlier.deliveredAt === null &&
+      earlier.abandonedAt === null &&
+      earlier.attempts < 3 &&
+      (earlier.at < delivery.at ||
+        (earlier.at === delivery.at && earlier.state === "firing" && delivery.state !== "firing")),
+  );
+}
 
 function byTransition(left: PendingWebhook, right: PendingWebhook): number {
   const at = left.at.localeCompare(right.at);
@@ -108,7 +132,14 @@ export class MemoryAlertSink implements AlertSink {
     const now = Date.now();
     const claimed: PendingWebhook[] = [];
     for (const delivery of this.deliveries) {
-      if (delivery.deliveredAt !== null || delivery.attempts >= 3) {
+      if (
+        delivery.deliveredAt !== null ||
+        delivery.abandonedAt !== null ||
+        delivery.attempts >= 3
+      ) {
+        continue;
+      }
+      if (earlierPending(this.deliveries, delivery)) {
         continue;
       }
       const held =
@@ -136,11 +167,28 @@ export class MemoryAlertSink implements AlertSink {
     delivery.claimedAt = null;
     if (delivered) {
       delivery.deliveredAt = new Date().toISOString();
+      return;
+    }
+    if (delivery.attempts >= 3) {
+      delivery.abandonedAt = new Date().toISOString();
     }
   }
 
   async list(): Promise<AlertRow[]> {
     return this.rows.map((row) => ({ ...row }));
+  }
+
+  async listAbandoned(): Promise<AbandonedDelivery[]> {
+    return this.deliveries
+      .filter((delivery) => delivery.abandonedAt !== null)
+      .map((delivery) => ({
+        id: delivery.id,
+        rule: delivery.rule,
+        state: delivery.state,
+        at: delivery.at,
+        detail: delivery.detail,
+        attempts: delivery.attempts,
+      }));
   }
 }
 
@@ -154,6 +202,7 @@ function newDelivery(alertId: string, transition: AlertTransition): Delivery {
     detail: transition.detail,
     attempts: 0,
     deliveredAt: null,
+    abandonedAt: null,
     claim: null,
     claimedAt: null,
   };
@@ -222,11 +271,29 @@ export class PostgresAlertSink implements AlertSink {
     }>(
       `WITH picked AS (
          SELECT id
-         FROM alert_deliveries
-         WHERE delivered_at IS NULL
-           AND attempts < 3
-           AND (claim_token IS NULL OR claimed_at < now() - interval '15 seconds')
-         ORDER BY at ASC, CASE WHEN state = 'firing' THEN 0 ELSE 1 END
+         FROM alert_deliveries AS candidate
+         WHERE candidate.delivered_at IS NULL
+           AND candidate.abandoned_at IS NULL
+           AND candidate.attempts < 3
+           AND (candidate.claim_token IS NULL OR candidate.claimed_at < now() - interval '15 seconds')
+           AND NOT EXISTS (
+             SELECT 1
+             FROM alert_deliveries AS earlier
+             WHERE earlier.rule = candidate.rule
+               AND earlier.id <> candidate.id
+               AND earlier.delivered_at IS NULL
+               AND earlier.abandoned_at IS NULL
+               AND earlier.attempts < 3
+               AND (
+                 earlier.at < candidate.at
+                 OR (
+                   earlier.at = candidate.at
+                   AND earlier.state = 'firing'
+                   AND candidate.state <> 'firing'
+                 )
+               )
+           )
+         ORDER BY candidate.at ASC, CASE WHEN candidate.state = 'firing' THEN 0 ELSE 1 END
          FOR UPDATE SKIP LOCKED
        )
        UPDATE alert_deliveries AS delivery
@@ -253,11 +320,40 @@ export class PostgresAlertSink implements AlertSink {
       `UPDATE alert_deliveries
        SET attempts = attempts + 1,
            delivered_at = CASE WHEN $2 THEN now() ELSE delivered_at END,
+           abandoned_at = CASE
+             WHEN $2 THEN abandoned_at
+             WHEN attempts + 1 >= 3 THEN now()
+             ELSE abandoned_at
+           END,
            claim_token = NULL,
            claimed_at = NULL
        WHERE id = $1`,
       [id, delivered],
     );
+  }
+
+  async listAbandoned(): Promise<AbandonedDelivery[]> {
+    const result = await this.pool.query<{
+      id: string;
+      rule: string;
+      state: "firing" | "resolved";
+      at: Date;
+      detail: string;
+      attempts: number;
+    }>(
+      `SELECT id, rule, state, at, detail, attempts
+       FROM alert_deliveries
+       WHERE abandoned_at IS NOT NULL
+       ORDER BY at`,
+    );
+    return result.rows.map((row) => ({
+      id: row.id,
+      rule: row.rule,
+      state: row.state,
+      at: row.at.toISOString(),
+      detail: row.detail,
+      attempts: row.attempts,
+    }));
   }
 
   async list(): Promise<AlertRow[]> {

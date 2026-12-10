@@ -6,6 +6,7 @@ export type AppearanceLog = Appearance & {
   officialDate: string;
   startTimeUtc: string | null;
   season: number;
+  boardRefreshedAt?: string | null;
 };
 
 export type IngestStamp = {
@@ -19,6 +20,7 @@ export interface StatsRepository {
   ping(): Promise<"ok" | "down">;
   dataVersion(): Promise<string | null>;
   latestIngest(): Promise<IngestStamp | null>;
+  boardViewStamp(): Promise<string | null>;
   listTeams(): Promise<Team[]>;
   getPerson(id: number): Promise<Person | null>;
   listPeople(ids: number[]): Promise<Person[]>;

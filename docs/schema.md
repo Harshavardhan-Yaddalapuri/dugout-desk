@@ -1,6 +1,6 @@
 # Schema
 
-Describes `db/migrations/0001_init.up.sql` through `0016_observe_fix.up.sql`. `0004_integrity.up.sql` is unchanged. Nothing generates this file. Those SQL files are the source of truth for CHECK constraints and foreign keys. `api/src/db/schema.ts` maps the columns the query code uses, including `ingest_runs` and `roster_snapshots`. The writer still inserts `ingest_runs` with SQL. Each `down.sql` reverses its own `up.sql`. `0001`, `0002`, and `0003` were not edited for the p1.1 checks. `0002` added roster status columns. `0004` adds non-negative checks, the roster overlap exclusion, and `roster_snapshots`. `schema_migrations` is the runner's bookkeeping table and is not part of the model.
+Describes `db/migrations/0001_init.up.sql` through `0020_order_and_stamp.up.sql`. `0004_integrity.up.sql` is unchanged. Nothing generates this file. Those SQL files are the source of truth for CHECK constraints and foreign keys. `api/src/db/schema.ts` maps the columns the query code uses, including `ingest_runs` and `roster_snapshots`. The writer still inserts `ingest_runs` with SQL. Each `down.sql` reverses its own `up.sql`. `0001`, `0002`, and `0003` were not edited for the p1.1 checks. `0002` added roster status columns. `0004` adds non-negative checks, the roster overlap exclusion, and `roster_snapshots`. `schema_migrations` is the runner's bookkeeping table and is not part of the model.
 
 `games.season` is checked to 2023 through 2025. That is the product window. Person ids and team ids are the feed's ids. An appearance is unique per `(game_pk, person_id)`.
 
@@ -191,8 +191,9 @@ Added in `0018_alert_deliveries`. One row per firing or resolve transition. `com
 | delivered_at | timestamptz | null until the post succeeds |
 | claim_token | text | null when nobody holds the row |
 | claimed_at | timestamptz | a claim older than 15 seconds can be taken again |
+| abandoned_at | timestamptz | null until 3 failed attempts. Added in `0020_order_and_stamp`. The row is then skipped and the next transition for that rule can be claimed |
 
-`alert_deliveries_pending_idx` is on `at` where `delivered_at` is null.
+`alert_deliveries_pending_idx` is on `at` where `delivered_at` is null. A later row for the same rule is not claimed while an earlier undelivered row still has attempts left.
 
 ## errors
 
@@ -213,7 +214,11 @@ Added in `0014_observe`. One row per captured server or client error. The messag
 
 ## board_appearances
 
-Added in `0019_board_view`. A materialized view of `appearances` joined to `games`. `/board` reads it. `pnpm seed:fixtures` and `pnpm refresh:nightly` run `REFRESH MATERIALIZED VIEW CONCURRENTLY` after they write. `board_appearances_id_idx` is unique on `id`, which concurrent refresh requires. `board_appearances_person_date_idx` is on `(person_id, official_date)`. `appearances_person_idx` on the base table is the person lookup for traces that still read `appearances`.
+Added in `0019_board_view` and rebuilt in `0020_order_and_stamp`. A materialized view of `appearances` joined to `games`, plus `refreshed_at` from the one-row `board_refresh` table. `/board` reads it. The cache key is that `refreshed_at`, which is written into the view when it is refreshed. `pnpm seed:fixtures` and `pnpm refresh:nightly` bump `board_refresh.refreshed_at` and then run `REFRESH MATERIALIZED VIEW CONCURRENTLY`. Nightly does that before the ingest run is marked ok. `board_appearances_id_idx` is unique on `id`, which concurrent refresh requires. `board_appearances_person_date_idx` is on `(person_id, official_date)`. `appearances_person_idx` on the base table is the person lookup for traces that still read `appearances`.
+
+## board_refresh
+
+Added in `0020_order_and_stamp`. One row (`id` is `true`). `refreshed_at` is set immediately before the view refresh, and the view copies it, so a reader of `board_appearances` sees the stamp from the same refresh as the rows.
 
 ## request_metrics
 

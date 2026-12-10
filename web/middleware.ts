@@ -5,7 +5,9 @@ import { rateLimit, visitorAllowed, visitorKey } from "./lib/rate";
 
 export function middleware(request: NextRequest): NextResponse {
   const requestId = acceptRequestId(request.headers.get("x-request-id"));
-  if (!visitorAllowed(visitorKey(request.headers), Date.now(), rateLimit())) {
+  const onVercel = process.env.VERCEL === "1";
+  const socket = onVercel ? null : request.headers.get("x-dugout-socket");
+  if (!visitorAllowed(visitorKey(request.headers, process.env, socket), Date.now(), rateLimit())) {
     return new NextResponse(JSON.stringify({ error: "too many requests", requestId }), {
       status: 429,
       headers: { "content-type": "application/json", "x-request-id": requestId },

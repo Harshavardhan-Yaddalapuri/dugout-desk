@@ -33,7 +33,14 @@ export default async function OpsPage() {
   const records =
     process.env.DATA_MODE === "postgres" && databaseUrl
       ? await opsRecords(databaseUrl, new Date(now.getTime() - 7 * 86_400_000).toISOString())
-      : { ingest: [], alerts: [], latest: null, lastOk: null, oldestRunning: null };
+      : {
+          ingest: [],
+          alerts: [],
+          abandoned: [],
+          latest: null,
+          lastOk: null,
+          oldestRunning: null,
+        };
   const signals = [
     availabilitySignal(metrics, now.getTime()),
     freshnessSignal({ nowMs: now.getTime(), lastOkAt: records.lastOk?.finishedAt ?? null }),
@@ -142,6 +149,13 @@ export default async function OpsPage() {
             <tr key={row.id}>
               <td>{row.rule}</td>
               <td>{row.state}</td>
+              <td>{row.detail}</td>
+            </tr>
+          ))}
+          {records.abandoned.map((row) => (
+            <tr key={row.id}>
+              <td>{row.rule}</td>
+              <td>abandoned</td>
               <td>{row.detail}</td>
             </tr>
           ))}

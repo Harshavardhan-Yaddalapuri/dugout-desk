@@ -133,12 +133,14 @@ export function scoreGame(input: {
   });
 }
 
+export type ClubPitchers = BoardPitcher[] & { boardRefreshedAt: string | null };
+
 export async function loadClubPitchers(
   repo: StatsRepository,
   clubId: number,
   asOf: string,
   source: "table" | "board" = "table",
-): Promise<BoardPitcher[]> {
+): Promise<ClubPitchers> {
   const stints = await repo.listRosterStints(clubId, asOf);
   const personIds = [
     ...new Set(
@@ -151,7 +153,9 @@ export async function loadClubPitchers(
       : await repo.listPersonAppearances(personIds, asOf);
   const people = new Map((await repo.listPeople(personIds)).map((person) => [person.id, person]));
   const year = Number(asOf.slice(0, 4));
-  const pitchers: BoardPitcher[] = [];
+  const pitchers: ClubPitchers = Object.assign([] as BoardPitcher[], {
+    boardRefreshedAt: logs.find((row) => row.boardRefreshedAt)?.boardRefreshedAt ?? null,
+  });
   for (const personId of personIds) {
     const person = people.get(personId);
     const appearances = logs.filter((row) => row.personId === personId);

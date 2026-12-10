@@ -50,6 +50,7 @@ export function renderOps(input: {
   ingest: readonly IngestSummary[];
   signals: readonly AlertSignal[];
   alerts: readonly AlertRow[];
+  abandoned?: readonly { rule: string; detail?: string }[];
 }): string {
   const errors = input.errors
     .map(
@@ -76,10 +77,13 @@ export function renderOps(input: {
     .filter((row) => row.state === "firing")
     .map((row) => `<tr>${cell(row.rule)}${cell(row.state)}${cell(row.detail)}</tr>`)
     .join("");
+  const abandoned = (input.abandoned ?? [])
+    .map((row) => `<tr>${cell(row.rule)}${cell("abandoned")}${cell(row.detail ?? "")}</tr>`)
+    .join("");
   return `<main><h1>Ops</h1>
 <h2>Errors</h2><table><thead><tr><th>Route</th><th>Release</th><th>Class</th><th>Message</th><th>Request</th></tr></thead><tbody>${errors}</tbody></table>
 <h2>Latency</h2><table><thead><tr><th>Route</th><th>p50</th><th>p95</th><th>p99</th><th>Count</th></tr></thead><tbody>${metrics}</tbody></table>
 <h2>Ingest</h2><table><thead><tr><th>Source</th><th>Rows</th><th>Duration ms</th><th>Failures</th></tr></thead><tbody>${ingest}</tbody></table>
-<h2>SLOs</h2><table><thead><tr><th>Rule</th><th>State</th><th>Detail</th></tr></thead><tbody>${slos}${alerts}</tbody></table>
+<h2>SLOs</h2><table><thead><tr><th>Rule</th><th>State</th><th>Detail</th></tr></thead><tbody>${slos}${alerts}${abandoned}</tbody></table>
 </main>`;
 }

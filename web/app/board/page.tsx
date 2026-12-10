@@ -1,3 +1,4 @@
+import { boardCacheKey, loadCached } from "@dugout-desk/api/board-cache";
 import { CLUB_TEAM_ID, DESK_BOARD_DATE } from "@dugout-desk/api/config";
 import { requestContext } from "@dugout-desk/api/observe";
 import type { TraceHit } from "@dugout-desk/api/rules";
@@ -12,6 +13,7 @@ import {
 import { headers } from "next/headers";
 import {
   loadBoardPitchers,
+  loadBoardViewStamp,
   loadConstraints,
   loadHeaderGames,
   loadIngestStamp,
@@ -61,29 +63,17 @@ type BoardModel = {
   label: string;
 };
 
-let cachedModel: BoardModel | null = null;
-let modelFlight: Promise<BoardModel> | null = null;
-
 async function boardModel(): Promise<BoardModel> {
-  const stamp = await loadIngestStamp();
-  const key = `${stamp?.finishedAt ?? ""}|${stamp?.status ?? ""}|${stamp?.lastOkAt ?? ""}`;
-  if (cachedModel?.key === key) {
-    return cachedModel;
-  }
-  if (modelFlight) {
-    return modelFlight;
-  }
-  modelFlight = (async () => {
+  const key = boardCacheKey(await loadBoardViewStamp());
+  return loadCached(key, async () => {
     const [loaded, games, constraints] = await Promise.all([
       loadBoardPitchers(DESK_BOARD_DATE),
       loadHeaderGames(DESK_BOARD_DATE),
       loadConstraints(DESK_BOARD_DATE),
     ]);
-    return buildBoardModel(loaded, games, constraints, key);
-  })().finally(() => {
-    modelFlight = null;
+    const dataKey = boardCacheKey(loaded.boardRefreshedAt ?? key);
+    return buildBoardModel(loaded, games, constraints, dataKey);
   });
-  return modelFlight;
 }
 
 async function buildBoardModel(
@@ -124,19 +114,18 @@ async function buildBoardModel(
     latestFailed: loaded.stamp?.status === "failed",
     label: loaded.stamp?.label ?? "fixtures",
   };
-  cachedModel = model;
   return model;
 }
 
 async function boardView() {
-  const model = await boardModel();
+  const [model, stamp] = await Promise.all([boardModel(), loadIngestStamp()]);
   const banner = refreshBanner({
     now: new Date().toISOString(),
-    lastOkAt: model.lastOkAt,
-    latestFailed: model.latestFailed,
+    lastOkAt: stamp?.lastOkAt ?? model.lastOkAt,
+    latestFailed: stamp ? stamp.status === "failed" : model.latestFailed,
   });
-  const label = model.label;
-  const generatedAt = model.generatedAt;
+  const label = stamp?.label ?? model.label;
+  const generatedAt = stamp?.finishedAt ?? model.generatedAt;
   const rows = model.rows;
   const traces = model.traces;
   const stuff = model.stuff;

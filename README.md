@@ -31,7 +31,7 @@ The May fixture replay, `pnpm scorecard -- --from 2024-05-01 --to 2024-05-02` af
 
 ## Known limits
 
-- The committed desk is a small fixture, not the full 2023-2025 season. The demo database after `pnpm seed:fixtures` is 8.8 MB (9,239,575 bytes).
+- The committed desk is a small fixture, not the full 2023-2025 season. The demo database after `pnpm seed:fixtures` is about 9 MB (varies by run; last measured 9239575 bytes).
 - `LIVE_POLL` is unset. Tests, CI, and the deploy config do not turn it on.
 - The visitor rate limit and the report caps are per process. On Vercel each isolate has its own counters.
 - The 30 second ops ticker does not stay up on Vercel. `.github/workflows/alerts.yml` runs `pnpm alerts:check` every 5 minutes once `DUGOUT_DEPLOYED` is `true`.

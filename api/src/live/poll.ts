@@ -13,7 +13,7 @@ export function livePollEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
 }
 
 export async function readLiveFeed(
-  client: { get(url: string): Promise<unknown> },
+  client: { get(url: string, options?: { fresh?: boolean }): Promise<unknown> },
   gamePk: number,
   now: number,
   env: NodeJS.ProcessEnv = process.env,
@@ -25,7 +25,7 @@ export async function readLiveFeed(
   if (previous !== undefined && now - previous < 15_000) {
     return lastBody.get(gamePk) ?? null;
   }
-  const body = await client.get(liveFeedUrl(gamePk));
+  const body = await client.get(liveFeedUrl(gamePk), { fresh: true });
   lastFetch.set(gamePk, now);
   lastBody.set(gamePk, body);
   return body;

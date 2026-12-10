@@ -30,6 +30,20 @@ export function rankLive(arms: readonly LiveArm[], burned: readonly number[]): L
     });
 }
 
+export function realOutingPitches(
+  rows: readonly { pitches: number | null; confidencePadding?: boolean }[],
+): number[] {
+  return rows.flatMap((row) => {
+    if (row.confidencePadding) {
+      return [];
+    }
+    if (row.pitches === null || !Number.isInteger(row.pitches) || row.pitches <= 0) {
+      return [];
+    }
+    return [row.pitches];
+  });
+}
+
 export function medianPitches(counts: readonly number[]): number | null {
   if (counts.length === 0) {
     return null;

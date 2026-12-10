@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-10 p5.2
+
+- Down tomorrow uses the arm's stored appearances plus tonight's outing, the same inputs as `/cost`. The median ignores confidence-padding rows and 0 or null pitch counts.
+- `LIVE_POLL=1` reads the live feed with `{ fresh: true }`. That read skips the disk cache and does not write it back. Other reads still never re-pull a cached URL.
+- A pitch cap is the first reason only when it raised the verdict. A `content-length` that does not match a small body is 400. Impossible dates never reach Postgres.
+
 ## 2026-12-10 p5.1
 
 - `/live` with `LIVE_POLL=1` fetches through one shared rate-limited client and reads `liveData.linescore`. The page refreshes every 20 seconds. A failed fetch shows the not-live board.

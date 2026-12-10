@@ -7,6 +7,7 @@ import {
   type SplitQuery,
 } from "../domain/plate.js";
 import type { Appearance, Game, Person, Pitch, RosterStint, Team } from "../domain/types.js";
+import { isCalendarDate } from "../mlb/window.js";
 import { repoRoot } from "../paths.js";
 import { isActive, type PitcherConstraint, parseConstraints } from "../rules/constraint.js";
 import type { DeskCard } from "../seed/desk.js";
@@ -40,6 +41,9 @@ export class DeskMemoryRepository implements StatsRepository {
   }
 
   async listTeamGames(teamId: number, from: string, to: string): Promise<Game[]> {
+    if (!isCalendarDate(from) || !isCalendarDate(to)) {
+      return [];
+    }
     return this.card.games
       .filter(
         (game) =>
@@ -51,6 +55,9 @@ export class DeskMemoryRepository implements StatsRepository {
   }
 
   async listGamesByDate(officialDate: string): Promise<Game[]> {
+    if (!isCalendarDate(officialDate)) {
+      return [];
+    }
     return this.card.games
       .filter((game) => game.officialDate === officialDate)
       .sort((left, right) => left.gamePk - right.gamePk);
@@ -63,6 +70,9 @@ export class DeskMemoryRepository implements StatsRepository {
   }
 
   async listPersonAppearances(personIds: number[], throughDate?: string): Promise<AppearanceLog[]> {
+    if (throughDate !== undefined && !isCalendarDate(throughDate)) {
+      return [];
+    }
     const wanted = new Set(personIds);
     return this.card.appearances.flatMap((row) => {
       if (!wanted.has(row.personId)) {
@@ -87,6 +97,9 @@ export class DeskMemoryRepository implements StatsRepository {
   }
 
   async listRosterStints(teamId: number, onDate: string): Promise<RosterStint[]> {
+    if (!isCalendarDate(onDate)) {
+      return [];
+    }
     return this.card.rosterStints
       .filter(
         (row) =>
@@ -98,6 +111,9 @@ export class DeskMemoryRepository implements StatsRepository {
   }
 
   async listPlateAppearances(beforeDate?: string): Promise<DatedSplitInput[]> {
+    if (beforeDate !== undefined && !isCalendarDate(beforeDate)) {
+      return [];
+    }
     return this.card.plateAppearances.flatMap((row) => {
       const game = this.card.games.find((item) => item.gamePk === row.gamePk);
       if (!game) {
@@ -122,6 +138,9 @@ export class DeskMemoryRepository implements StatsRepository {
   }
 
   async listSplits(query: SplitQuery): Promise<SplitLine[]> {
+    if (query.beforeDate !== undefined && !isCalendarDate(query.beforeDate)) {
+      return [];
+    }
     const rows = this.card.plateAppearances.flatMap((row) => {
       const game = this.card.games.find((item) => item.gamePk === row.gamePk);
       if (!game) {
@@ -144,6 +163,9 @@ export class DeskMemoryRepository implements StatsRepository {
   }
 
   async listConstraints(onDate: string): Promise<PitcherConstraint[]> {
+    if (!isCalendarDate(onDate)) {
+      return [];
+    }
     const file = path.join(repoRoot(), "fixtures/constraints.json");
     const rows = parseConstraints(JSON.parse(readFileSync(file, "utf8")));
     return rows.filter((row) => isActive(row, onDate));

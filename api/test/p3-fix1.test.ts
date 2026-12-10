@@ -149,6 +149,21 @@ describe("M2 body cap", () => {
     }
   });
 
+  it("returns a json 400 when content-length does not match a small body", async () => {
+    const text = JSON.stringify({ cellPath: cell });
+    const result = await readReportBody({
+      url: "http://127.0.0.1:3000/api/report",
+      headers: new Headers({ "content-type": "application/json", "content-length": "2" }),
+      body: new ReadableStream({
+        start(controller) {
+          controller.enqueue(new TextEncoder().encode(text));
+          controller.close();
+        },
+      }),
+    });
+    expect(result).toEqual({ ok: false, status: 400, error: "content length" });
+  });
+
   it("accepts a 4096-byte json body", async () => {
     const payload = JSON.stringify({ cellPath: cell });
     const text = payload + " ".repeat(4096 - Buffer.byteLength(payload));

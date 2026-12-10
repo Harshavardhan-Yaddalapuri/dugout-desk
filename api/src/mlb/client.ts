@@ -86,20 +86,26 @@ export class MlbClient {
     },
   ) {}
 
-  async get(url: string): Promise<CachedBody & { fromCache: boolean }> {
+  async get(
+    url: string,
+    options?: { fresh?: boolean },
+  ): Promise<CachedBody & { fromCache: boolean }> {
     assertStatsUrl(url);
+    const fresh = options?.fresh === true;
     const run = this.turn.then(async () => {
-      try {
-        const cached = await this.deps.cache.get(url);
-        if (cached) {
-          return { ...cached, fromCache: true as const };
-        }
-      } catch (error) {
-        if (!(error instanceof CacheCorruptError) || error.scope !== "entry") {
-          throw error;
+      if (!fresh) {
+        try {
+          const cached = await this.deps.cache.get(url);
+          if (cached) {
+            return { ...cached, fromCache: true as const };
+          }
+        } catch (error) {
+          if (!(error instanceof CacheCorruptError) || error.scope !== "entry") {
+            throw error;
+          }
         }
       }
-      return this.fetchLive(url);
+      return this.fetchLive(url, !fresh);
     });
     this.turn = run.then(
       () => undefined,
@@ -120,7 +126,10 @@ export class MlbClient {
     }
   }
 
-  private async fetchLive(url: string): Promise<CachedBody & { fromCache: boolean }> {
+  private async fetchLive(
+    url: string,
+    store: boolean,
+  ): Promise<CachedBody & { fromCache: boolean }> {
     let attempt = 0;
     while (true) {
       const startedAtMs = await this.waitTurn();
@@ -138,7 +147,7 @@ export class MlbClient {
           attempt += 1;
           continue;
         }
-        if (response.status >= 200 && response.status < 300 && shouldCache(response)) {
+        if (store && response.status >= 200 && response.status < 300 && shouldCache(response)) {
           await this.deps.cache.put(url, response, new Date(this.deps.clock.now()).toISOString());
         }
         return { ...response, fromCache: false };

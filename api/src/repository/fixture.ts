@@ -6,6 +6,7 @@ import {
 } from "../domain/plate.js";
 import type { Appearance, Game, Person, Pitch, RosterStint, Team } from "../domain/types.js";
 import { readDataset } from "../fixtures/dataset.js";
+import { isCalendarDate } from "../mlb/window.js";
 import type { PitcherConstraint } from "../rules/constraint.js";
 import type { AppearanceLog, IngestStamp, StatsRepository } from "./stats.js";
 
@@ -41,6 +42,9 @@ export class FixtureRepository implements StatsRepository {
   }
 
   async listTeamGames(teamId: number, from: string, to: string): Promise<Game[]> {
+    if (!isCalendarDate(from) || !isCalendarDate(to)) {
+      return [];
+    }
     return this.data.games
       .filter(
         (game) =>
@@ -62,6 +66,9 @@ export class FixtureRepository implements StatsRepository {
   }
 
   async listGamesByDate(officialDate: string): Promise<Game[]> {
+    if (!isCalendarDate(officialDate)) {
+      return [];
+    }
     return this.data.games
       .filter((game) => game.officialDate === officialDate)
       .sort((a, b) => a.gamePk - b.gamePk);
@@ -74,6 +81,9 @@ export class FixtureRepository implements StatsRepository {
   }
 
   async listPersonAppearances(personIds: number[], throughDate?: string): Promise<AppearanceLog[]> {
+    if (throughDate !== undefined && !isCalendarDate(throughDate)) {
+      return [];
+    }
     const wanted = new Set(personIds);
     return this.data.appearances
       .filter((row) => wanted.has(row.personId))
@@ -97,6 +107,9 @@ export class FixtureRepository implements StatsRepository {
   }
 
   async listRosterStints(teamId: number, onDate: string): Promise<RosterStint[]> {
+    if (!isCalendarDate(onDate)) {
+      return [];
+    }
     return this.data.rosterStints
       .filter(
         (row) =>
@@ -108,6 +121,9 @@ export class FixtureRepository implements StatsRepository {
   }
 
   async listPlateAppearances(beforeDate?: string): Promise<DatedSplitInput[]> {
+    if (beforeDate !== undefined && !isCalendarDate(beforeDate)) {
+      return [];
+    }
     return this.data.plateAppearances.flatMap((row) => {
       const game = this.data.games.find((item) => item.gamePk === row.gamePk);
       if (!game) {
@@ -132,6 +148,9 @@ export class FixtureRepository implements StatsRepository {
   }
 
   async listSplits(query: SplitQuery): Promise<SplitLine[]> {
+    if (query.beforeDate !== undefined && !isCalendarDate(query.beforeDate)) {
+      return [];
+    }
     const rows = this.data.plateAppearances.flatMap((row) => {
       const game = this.data.games.find((item) => item.gamePk === row.gamePk);
       if (!game) {
@@ -154,7 +173,9 @@ export class FixtureRepository implements StatsRepository {
   }
 
   async listConstraints(onDate: string): Promise<PitcherConstraint[]> {
-    void onDate;
+    if (!isCalendarDate(onDate)) {
+      return [];
+    }
     return [];
   }
 

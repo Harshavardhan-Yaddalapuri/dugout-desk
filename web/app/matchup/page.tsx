@@ -1,3 +1,4 @@
+import { isCalendarDate } from "@dugout-desk/api/window";
 import { notFound } from "next/navigation";
 import { loadMatchup } from "../../lib/matchup";
 import { MatchupCell } from "./cell";
@@ -13,7 +14,7 @@ export default async function MatchupPage({
   const params = await searchParams;
   const date = params.date ?? "";
   const gamePk = Number(params.gamePk);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isInteger(gamePk)) {
+  if (!isCalendarDate(date) || !Number.isInteger(gamePk)) {
     notFound();
   }
   const grid = await loadMatchup(date, gamePk);

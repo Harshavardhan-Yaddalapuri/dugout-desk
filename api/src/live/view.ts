@@ -1,9 +1,23 @@
+import type { PitcherConstraint } from "../rules/constraint.js";
 import { defaultRules } from "../rules/defaults.js";
 import { readLiveFeed } from "./poll.js";
-import { cannotReturnTomorrow, type LiveArm, rankLive } from "./rank.js";
+import { cannotReturnTomorrow, type LiveArm, rankLive, realOutingPitches } from "./rank.js";
 import { feedState, type GameState, WARMUP_STATUS } from "./state.js";
 
-export type LiveBullpenArm = LiveArm & { outings: number[] };
+export type LiveAppearance = {
+  id: number;
+  gamePk: number;
+  date: string;
+  pitches: number | null;
+  battersFaced: number | null;
+  isStarter: boolean;
+  confidencePadding?: boolean;
+};
+
+export type LiveBullpenArm = LiveArm & {
+  outings?: number[];
+  appearances?: readonly LiveAppearance[];
+};
 
 export type LivePanels = {
   ranked: (LiveArm & { tomorrow: boolean })[];
@@ -14,9 +28,22 @@ export function livePanels(
   arms: readonly LiveBullpenArm[],
   burnedIds: readonly number[],
   date: string,
+  constraints: readonly PitcherConstraint[] = [],
 ): LivePanels {
   const ranked = rankLive(arms, burnedIds).map((arm) => {
     const source = arms.find((item) => item.personId === arm.personId);
+    const stored = source?.appearances;
+    const counts = stored ? realOutingPitches(stored) : (source?.outings ?? []);
+    const appearances = (stored ?? [])
+      .filter((row) => row.confidencePadding !== true)
+      .map((row) => ({
+        id: row.id,
+        gamePk: row.gamePk,
+        date: row.date,
+        pitches: row.pitches,
+        battersFaced: row.battersFaced,
+        isStarter: row.isStarter,
+      }));
     const tomorrow = cannotReturnTomorrow(
       {
         pitchers: [
@@ -24,15 +51,16 @@ export function livePanels(
             personId: arm.personId,
             name: arm.name,
             onActiveRoster: true,
-            seasonAppearances: 0,
-            appearances: [],
+            seasonAppearances: appearances.length,
+            appearances,
           },
         ],
         rules: defaultRules,
+        constraints,
       },
       arm.personId,
       date,
-      source?.outings ?? [],
+      counts,
     );
     return { ...arm, tomorrow };
   });

@@ -1,12 +1,14 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import type pg from "pg";
+import { upsertConstraints } from "../constraints/load.js";
 import { migrate } from "../db/migrate.js";
 import { optionState } from "../domain/option.js";
 import type { BattedSide, StoredPlateAppearance } from "../domain/plate.js";
 import type { Appearance, Game, Person, Pitch, RosterStint, Team } from "../domain/types.js";
 import { isRecord } from "../json.js";
 import { migrationsDir, repoRoot } from "../paths.js";
+import { parseConstraints } from "../rules/constraint.js";
 
 const HOME_PROBABLE_ID = 10;
 const AWAY_PROBABLE_ID = 11;
@@ -202,7 +204,7 @@ export function buildDeskCard(): DeskCard {
     ],
     games: [...games.values(), matchupGame(), priorGame()],
     appearances,
-    rosterStints: [...rosterStints, ...hitterStints()],
+    rosterStints: [...rosterStints, ...hitterStints(), ...realityStints()],
     plateAppearances: matchupPlates(),
     pitches: [],
     people: [
@@ -211,6 +213,7 @@ export function buildDeskCard(): DeskCard {
       ...board.pitchers.map((pitcher) => namedPerson(pitcher.personId, pitcher.name)),
       ...scorecard.people.map((person) => namedPerson(person.personId, person.name)),
       ...hitterPeople(),
+      ...realityPeople(),
     ].map((person) => (person.id === 3 ? { ...person, throws: "L" as const } : person)),
   };
 }
@@ -220,7 +223,16 @@ export async function seedDesk(pool: pg.Pool): Promise<void> {
   const card = buildDeskCard();
   const client = await pool.connect();
   try {
+    await client.query(
+      `SELECT pg_terminate_backend(pid)
+       FROM pg_stat_activity
+       WHERE datname = current_database()
+         AND pid <> pg_backend_pid()
+         AND state = 'idle in transaction'
+         AND application_name = 'dugout-desk'`,
+    );
     await client.query("BEGIN");
+    await client.query("SET LOCAL lock_timeout = '1500ms'");
     await client.query(
       "TRUNCATE pitches, roster_stints, roster_snapshots, appearances, games, ingest_runs, people, teams RESTART IDENTITY CASCADE",
     );
@@ -320,6 +332,10 @@ export async function seedDesk(pool: pg.Pool): Promise<void> {
        VALUES ($1, $2, $2, $3, true)`,
       [card.dataVersion, card.asOf, card.generatedAt],
     );
+    const constraintRows = parseConstraints(
+      JSON.parse(readFileSync(path.join(repoRoot(), "fixtures/constraints.json"), "utf8")),
+    );
+    await upsertConstraints(client, constraintRows);
     await client.query("COMMIT");
   } catch (error) {
     await client.query("ROLLBACK");
@@ -335,6 +351,41 @@ const HITTERS = [
   { id: 203, name: "Kit" },
   { id: 204, name: "Len" },
 ] as const;
+
+function realityPeople(): Person[] {
+  return [
+    namedPerson(42, "Rehab Arm"),
+    namedPerson(80, "Ira"),
+    namedPerson(81, "Omar"),
+    namedPerson(82, "Ned"),
+  ];
+}
+
+function realityStints(): RosterStint[] {
+  const row = (
+    id: number,
+    personId: number,
+    rosterType: string,
+    statusCode: string | null,
+    statusDescription: string | null,
+  ): RosterStint => ({
+    id,
+    personId,
+    teamId: 1,
+    fromDate: "2024-06-01",
+    toDate: null,
+    rosterType,
+    position: "P",
+    statusCode,
+    statusDescription,
+    optionState: optionState(statusCode),
+  });
+  return [
+    row(800, 80, "40Man", "D10", "Injured 10-Day"),
+    row(801, 81, "minors", "RM", "Reassigned to Minors"),
+    row(802, 82, "40Man", null, null),
+  ];
+}
 
 function hitterPeople(): Person[] {
   return HITTERS.map((hitter) => ({

@@ -1,9 +1,17 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { readLiveFeed } from "../src/live/poll.js";
+import { readLiveFeed, resetLivePoll } from "../src/live/poll.js";
 import { cannotReturnTomorrow, rankLive } from "../src/live/rank.js";
-import { gameStateAt, type RecordedFeed, WARMUP_STATUS } from "../src/live/state.js";
+import {
+  feedState,
+  gameStateAt,
+  type RecordedFeed,
+  replayStep,
+  WARMUP_STATUS,
+} from "../src/live/state.js";
+import { liveDocument, loadPolledState } from "../src/live/view.js";
+import { estimateVsHand } from "../src/matchup/grid.js";
 import { repoRoot } from "../src/paths.js";
 import type { BoardPitcher } from "../src/rules/board.js";
 import { defaultRules } from "../src/rules/defaults.js";
@@ -88,6 +96,18 @@ describe("live ranking", () => {
     const state = { pitchers, rules: defaultRules };
     expect(cannotReturnTomorrow(state, 1, "2024-06-18", [35])).toBe(true);
     expect(cannotReturnTomorrow(state, 1, "2024-06-18", [])).toBe(false);
+    expect(cannotReturnTomorrow(state, 1, "2024-06-18", [30, 31])).toBe(true);
+    expect(cannotReturnTomorrow(state, 1, "2024-06-18", [29, 30])).toBe(true);
+  });
+});
+
+describe("replay step", () => {
+  it("rejects a step past the end, a negative step, and a non-integer", () => {
+    expect(replayStep("6", 6).ok).toBe(false);
+    expect(replayStep("-1", 6).ok).toBe(false);
+    expect(replayStep("foo", 6).ok).toBe(false);
+    expect(replayStep("1.5", 6).ok).toBe(false);
+    expect(replayStep("0", 6)).toEqual({ ok: true, step: 0 });
   });
 });
 
@@ -118,12 +138,110 @@ describe("LIVE_POLL", () => {
       },
     };
     const env = { LIVE_POLL: "1" };
+    resetLivePoll();
     const first = await readLiveFeed(client, 88001, 1_000, env);
-    const second = await readLiveFeed(client, 88001, 2_000, env);
+    const second = await readLiveFeed(client, 88001, 6_000, env);
     const third = await readLiveFeed(client, 88001, 17_000, env);
     expect(first).toEqual({ url: "https://statsapi.mlb.com/api/v1.1/game/88001/feed/live" });
-    expect(second).toBeNull();
+    expect(second).toEqual(first);
     expect(third).toEqual({ url: "https://statsapi.mlb.com/api/v1.1/game/88001/feed/live" });
     expect(calls).toBe(2);
   });
+
+  it("degrades when the fetch throws", async () => {
+    resetLivePoll();
+    const loaded = await loadPolledState(
+      {
+        async get() {
+          throw new Error("down");
+        },
+      },
+      88002,
+      0,
+      { LIVE_POLL: "1" },
+    );
+    expect(loaded.failed).toBe(true);
+    expect(loaded.state).toBeNull();
+  });
+
+  it("renders a linescore feed instead of the not-live board", async () => {
+    resetLivePoll();
+    const body = {
+      liveData: {
+        linescore: {
+          currentInning: 7,
+          inningHalf: "Top",
+          outs: 1,
+          teams: { away: { runs: 2 }, home: { runs: 3 } },
+          offense: {
+            batter: { id: 502, fullName: "Bo Right" },
+            onDeck: { id: 504, fullName: "Dee Left" },
+            first: { id: 501 },
+          },
+        },
+        plays: { currentPlay: { matchup: { batSide: { code: "R" } } } },
+      },
+    };
+    const state = feedState(body);
+    expect(state?.inning).toBe(7);
+    expect(state?.half).toBe("top");
+    expect(state?.outs).toBe(1);
+    expect(state?.awayScore).toBe(2);
+    expect(state?.homeScore).toBe(3);
+    expect(state?.batter.name).toBe("Bo Right");
+    expect(state?.onDeck.name).toBe("Dee Left");
+    expect(state?.runners.first).toBe(501);
+    expect(state?.batterHand).toBe("R");
+    const loaded = await loadPolledState(
+      {
+        async get() {
+          return body;
+        },
+      },
+      88003,
+      50_000,
+      { LIVE_POLL: "1" },
+    );
+    expect(loaded.failed).toBe(false);
+    const html = liveDocument({
+      heading: "Live 88003",
+      banner: null,
+      state: loaded.state,
+      panels: null,
+      board: "",
+    });
+    expect(html).toContain("Inning 7 top");
+    expect(html).toContain("Bo Right");
+    expect(html).not.toContain("not live");
+  });
 });
+
+describe("platoon estimate", () => {
+  it("shrinks the pitcher against the due-up batter's hand", () => {
+    const plates = [
+      plate(1, "R", true, "2024-06-01"),
+      plate(1, "R", false, "2024-06-02"),
+      plate(2, "R", false, "2024-06-01"),
+      plate(1, "L", true, "2024-06-03"),
+    ];
+    const vsRight = estimateVsHand(plates, 1, "R", "2024-06-18");
+    expect(vsRight?.pa).toBe(2);
+    expect(vsRight?.confidence).toBe("low");
+    expect(vsRight?.estimate).toBeGreaterThan(0);
+    expect(vsRight?.estimate).toBeLessThan(1);
+    expect(estimateVsHand(plates, 9, "R", "2024-06-18")).toBeNull();
+  });
+});
+
+function plate(pitcherId: number, batSide: "L" | "R", onBase: boolean, officialDate: string) {
+  return {
+    batterId: 500 + pitcherId,
+    pitcherId,
+    batSide,
+    pitchHand: "R" as const,
+    season: 2024,
+    officialDate,
+    onBase,
+    countsInObp: true,
+  };
+}

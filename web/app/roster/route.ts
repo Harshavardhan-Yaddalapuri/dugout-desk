@@ -1,14 +1,15 @@
 import { CLUB_TEAM_ID } from "@dugout-desk/api/config";
 import { createRepository } from "@dugout-desk/api/repository";
 import { renderRoster, rosterFact } from "@dugout-desk/api/roster";
+import { isCalendarDate } from "@dugout-desk/api/window";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request): Promise<Response> {
   const url = new URL(request.url);
   const date = url.searchParams.get("date") ?? "2024-06-18";
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
-    return html("date must be YYYY-MM-DD", 400);
+  if (!isCalendarDate(date)) {
+    return html("date must be a real calendar day", 400);
   }
   const repo = createRepository();
   const stints = await repo.listRosterStints(CLUB_TEAM_ID, date);

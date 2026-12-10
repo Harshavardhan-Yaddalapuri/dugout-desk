@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { upsertConstraints } from "../constraints/load.js";
+import { resolveConstraintFile, upsertConstraints } from "../constraints/load.js";
 import { createPool } from "../db/client.js";
 import { migrate } from "../db/migrate.js";
 import { migrationsDir } from "../paths.js";
@@ -16,7 +16,7 @@ if (!databaseUrl) {
   process.exit(1);
 }
 
-const rows = parseConstraints(JSON.parse(readFileSync(file, "utf8")));
+const rows = parseConstraints(JSON.parse(readFileSync(resolveConstraintFile(file), "utf8")));
 const pool = createPool(databaseUrl);
 try {
   await migrate(pool, "up", migrationsDir());

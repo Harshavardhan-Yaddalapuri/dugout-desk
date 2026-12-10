@@ -121,21 +121,28 @@ cannotReturnTomorrow(state, personId, date, outingPitches): boolean
 readLiveFeed(client, gamePk, now, env): Promise<unknown | null>
 ```
 
-`RosterFact` uses `yes | no | unknown`. `renderRoster` prints unknown as "unknown" or "not confirmed". `GET /roster?date=` lists the club's pitchers. A date that is not `YYYY-MM-DD` is 400.
+`RosterFact` uses `yes | no | unknown`. `renderRoster` prints unknown as "unknown" or "not confirmed". `GET /roster?date=` lists the club's pitchers. A date that is not a real calendar day is 400.
 
-`GET /live?gamePk=` with `LIVE_POLL` unset returns 200 and the pre-game board. `replay=1&step=n` returns that half-inning from the committed fixture. A missing replay is 404. A `gamePk` that is not an integer is 400.
+`GET /live?gamePk=` with `LIVE_POLL` unset returns 200 and the pre-game board. `replay=1&step=n` returns that half-inning from the committed fixture. A missing replay is 404. A `gamePk` that is not an integer is 400. A step that is not a whole number inside the fixture is 400.
 
 ```mermaid
 sequenceDiagram
   participant page as /live
   participant file as replay fixture
   participant state as gameStateAt
+  participant feed as readLiveFeed
   alt replay=1
     page->>file: read replay-gamePk.json
     page->>state: feed, step
-    state-->>page: half-inning
+    state-->>page: half-inning, ranked arms, burned, tomorrow
+  else LIVE_POLL on
+    loop every 20s
+      page->>page: meta refresh
+      page->>feed: MlbClient, at most once per 15s
+      feed-->>page: feed state or not-live banner
+    end
   else LIVE_POLL off
-    page->>page: pre-game board, not live
+    page->>page: pre-game board, not live, zero fetches
   end
 ```
 

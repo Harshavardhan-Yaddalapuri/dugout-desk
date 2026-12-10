@@ -20,6 +20,7 @@ import {
   type SplitQuery,
 } from "../domain/plate.js";
 import type { Appearance, Game, Hand, Person, Pitch, RosterStint, Team } from "../domain/types.js";
+import { isCalendarDate } from "../mlb/window.js";
 import type { ConstraintKind, PitcherConstraint } from "../rules/constraint.js";
 import type { AppearanceLog, IngestStamp, StatsRepository } from "./stats.js";
 
@@ -112,6 +113,9 @@ export class PostgresRepository implements StatsRepository {
   }
 
   async listGamesByDate(officialDate: string): Promise<Game[]> {
+    if (!isCalendarDate(officialDate)) {
+      return [];
+    }
     return this.run(async () => {
       const rows = await this.db
         .select()
@@ -180,6 +184,9 @@ export class PostgresRepository implements StatsRepository {
   }
 
   async listRosterStints(teamId: number, onDate: string): Promise<RosterStint[]> {
+    if (!isCalendarDate(onDate)) {
+      return [];
+    }
     return this.run(async () => {
       const rows = await this.db
         .select()
@@ -208,6 +215,9 @@ export class PostgresRepository implements StatsRepository {
   }
 
   async listPlateAppearances(beforeDate?: string): Promise<DatedSplitInput[]> {
+    if (beforeDate !== undefined && !isCalendarDate(beforeDate)) {
+      return [];
+    }
     return this.run(async () => {
       const filters = beforeDate === undefined ? [] : [lt(games.officialDate, beforeDate)];
       const rows = await this.db
@@ -279,6 +289,9 @@ export class PostgresRepository implements StatsRepository {
   }
 
   async listConstraints(onDate: string): Promise<PitcherConstraint[]> {
+    if (!isCalendarDate(onDate)) {
+      return [];
+    }
     const result = await this.pool.query<{
       id: string;
       person_id: number;

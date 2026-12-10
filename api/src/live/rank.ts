@@ -53,7 +53,7 @@ export function cannotReturnTomorrow(
   outingPitches: readonly number[],
 ): boolean {
   const median = medianPitches(outingPitches);
-  const pitches = median ?? DEFAULT_LIVE_PITCHES;
+  const pitches = median === null ? DEFAULT_LIVE_PITCHES : Math.ceil(median);
   const days = projectUsage(state, { personId, pitches, date }, 1);
   return days[0]?.arm.after === "Down";
 }

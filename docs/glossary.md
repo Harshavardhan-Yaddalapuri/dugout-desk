@@ -36,7 +36,7 @@ These words are the product's, not MLB's. The cutoffs are in `api/src/rules/defa
 | Burned | A reliever who has already pitched in this game. He is left off the live ranking. |
 | Injured list | A D10, D15, or D60 status. The earliest return is computed from the placement date and is not confirmed. |
 | Options remaining | Shown only when a stored field states the number. Otherwise unknown. |
-| Recall | A pitcher whose stint is with the affiliate. Eligibility is not confirmed unless the feed states it. |
+| Recall | A pitcher whose stint is with the minors. The page says Triple-A only when the stored roster type says so. Otherwise the level is not confirmed. Eligibility is not confirmed unless the feed states it. |
 | Prior weight | The plate appearances of league-average performance mixed into a shrunk rate. It is fit per handedness pairing and kept between 20 and 100. |
 | Log loss | The average penalty for a predicted on-base probability. A lower number is closer to the outcome. |
 | Calibration | Ten bins of predicted probability. Each bin reports the average prediction, the share that reached base, and the count. |

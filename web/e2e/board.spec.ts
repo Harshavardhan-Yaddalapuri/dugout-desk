@@ -129,6 +129,7 @@ test("three hundred board reads stay within the pool", async ({ request }) => {
   };
   let maxSeen = 0;
   let non200 = 0;
+  let sent = 0;
   const note = async () => {
     maxSeen = Math.max(maxSeen, await connections());
   };
@@ -136,6 +137,7 @@ test("three hundred board reads stay within the pool", async ({ request }) => {
     const response = await request.get("/board");
     const cost = await request.get("/cost?date=2024-06-18&gamePk=618&pitcher=1&pitches=15");
     const live = await request.get("/live?gamePk=618");
+    sent += 3;
     if (cost.status() !== 200 || live.status() !== 200) {
       non200 += 1;
     }
@@ -145,6 +147,7 @@ test("three hundred board reads stay within the pool", async ({ request }) => {
     await note();
   }
   const concurrent = Array.from({ length: 50 }, () => request.get("/board"));
+  sent += concurrent.length;
   await note();
   const responses = await Promise.all(concurrent);
   await note();
@@ -155,7 +158,8 @@ test("three hundred board reads stay within the pool", async ({ request }) => {
   }
   expect(non200).toBe(0);
   expect(maxSeen).toBeLessThanOrEqual(5);
-  console.log(`soak requests=350 non200=${non200} maxConnections=${maxSeen}`);
+  expect(sent).toBe(950);
+  console.log(`soak requests=${sent} non200=${non200} maxConnections=${maxSeen}`);
   await client.end();
 });
 

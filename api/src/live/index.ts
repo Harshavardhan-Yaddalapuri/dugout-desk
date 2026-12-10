@@ -1,3 +1,19 @@
-export { livePollEnabled, readLiveFeed } from "./poll.js";
+export { livePollEnabled, readLiveFeed, resetLivePoll } from "./poll.js";
 export { cannotReturnTomorrow, DEFAULT_LIVE_PITCHES, medianPitches, rankLive } from "./rank.js";
-export { type GameState, gameStateAt, type RecordedFeed, WARMUP_STATUS } from "./state.js";
+export {
+  feedState,
+  type GameState,
+  gameStateAt,
+  type RecordedFeed,
+  replayStep,
+  WARMUP_STATUS,
+} from "./state.js";
+export {
+  burnedPitcherIds,
+  type LiveBullpenArm,
+  liveDocument,
+  livePanels,
+  loadPolledState,
+  recordedBullpen,
+  stateFromBody,
+} from "./view.js";

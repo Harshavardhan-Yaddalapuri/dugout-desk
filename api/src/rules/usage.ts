@@ -1,3 +1,4 @@
+import { isCalendarDate } from "../mlb/window.js";
 import type { AvailabilityState } from "./availability.js";
 import type { BoardPitcher, BoardRow } from "./board.js";
 import { boardRows } from "./board.js";
@@ -68,8 +69,8 @@ export function parseCostQuery(input: {
 }):
   | { ok: true; date: string; gamePk: number; pitcher: number; pitches: number }
   | { ok: false; message: string } {
-  if (!input.date || !/^\d{4}-\d{2}-\d{2}$/.test(input.date)) {
-    return { ok: false, message: "date must be YYYY-MM-DD" };
+  if (!input.date || !isCalendarDate(input.date)) {
+    return { ok: false, message: "date must be a real calendar day" };
   }
   const gamePk = Number(input.gamePk);
   const pitcher = Number(input.pitcher);

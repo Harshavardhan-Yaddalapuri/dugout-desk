@@ -9,7 +9,7 @@ describe("desk fixture mode", () => {
     const games = await repo.listGamesByDate("2024-07-02");
     expect(games.map((game) => game.gamePk)).toEqual([8101, 8102]);
     const stints = await repo.listRosterStints(1, "2024-06-18");
-    expect(stints.map((stint) => stint.personId)).toEqual([1, 2, 3, 4, 5, 6, 7]);
+    expect(stints.map((stint) => stint.personId)).toEqual([1, 2, 3, 4, 5, 6, 7, 80, 81, 82]);
     const early = await repo.listPersonAppearances([2], "2024-06-01");
     expect(early.some((row) => row.id === 21)).toBe(false);
     const later = await repo.listPersonAppearances([2], "2024-06-18");

@@ -25,7 +25,7 @@ test("a TBD club starter still names the opposing probable", async ({ page }) =>
 test("bad dates do not fall back to another card", async ({ page }) => {
   for (const date of ["nope", "2024-13-40"]) {
     const response = await page.goto(`/?date=${date}`);
-    expect(response?.status()).toBe(404);
+    expect(response?.status()).toBe(400);
   }
   const huge = await page.goto("/game/100000000000000000000");
   expect(huge?.status()).toBe(404);

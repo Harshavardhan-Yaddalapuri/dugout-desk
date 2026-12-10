@@ -34,6 +34,7 @@ describe("card recommendation", () => {
           (stint) =>
             stint.personId === person.id &&
             stint.teamId === 1 &&
+            stint.rosterType === "active" &&
             stint.fromDate <= date &&
             (stint.toDate === null || stint.toDate >= date),
         ),

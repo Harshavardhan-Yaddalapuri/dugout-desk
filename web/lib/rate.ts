@@ -1,22 +1,25 @@
 const hits = new Map<string, number[]>();
 
-export function visitorKey(headers: Headers): string {
-  const vercel = headers.get("x-vercel-forwarded-for");
-  if (vercel) {
-    const first = vercel.split(",")[0]?.trim();
-    if (first) {
-      return first;
-    }
+function envValue(env: NodeJS.ProcessEnv, name: string): string | undefined {
+  return (env as Record<string, string | undefined>)[name];
+}
+
+export function visitorKey(
+  headers: Headers,
+  env: NodeJS.ProcessEnv = process.env,
+  socketAddress?: string | null,
+): string {
+  if (envValue(env, "VERCEL") === "1") {
+    const forwarded = headers.get("x-vercel-forwarded-for") ?? headers.get("x-forwarded-for");
+    const first = forwarded?.split(",")[0]?.trim();
+    return first ? first : "anon";
   }
-  const real = headers.get("x-real-ip")?.trim();
-  if (real) {
-    return real;
-  }
-  return "anon";
+  const socket = socketAddress?.trim();
+  return socket ? socket : "anon";
 }
 
 export function rateLimit(env: NodeJS.ProcessEnv = process.env): number {
-  const raw = Number(env.DUGOUT_RATE_LIMIT ?? "10000");
+  const raw = Number(envValue(env, "DUGOUT_RATE_LIMIT") ?? "10000");
   return Number.isFinite(raw) && raw > 0 ? raw : 10000;
 }
 

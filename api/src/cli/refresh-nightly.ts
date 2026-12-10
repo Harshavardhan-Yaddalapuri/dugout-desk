@@ -37,8 +37,8 @@ try {
         return { rows: loaded.ingested.length };
       },
     },
+    beforeOk: () => refreshBoardView(pool),
   });
-  await refreshBoardView(pool);
   console.log(JSON.stringify(result));
 } finally {
   await pool.end();

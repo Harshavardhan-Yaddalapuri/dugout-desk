@@ -7,7 +7,7 @@ const ERROR_CLASS = /^[A-Za-z0-9_]{1,64}$/;
 export { ROUTE_TEMPLATES };
 
 export function redactAddresses(value: string): string {
-  return value.replace(ZERO_WIDTH, "").replace(LOCAL_HOST, "[redacted]");
+  return value.normalize("NFKC").replace(ZERO_WIDTH, "").replace(LOCAL_HOST, "[redacted]");
 }
 
 export function scrubMessage(message: string): string {

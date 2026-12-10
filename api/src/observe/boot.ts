@@ -2,6 +2,7 @@ import http from "node:http";
 import { PostgresAlertSink } from "../alerts/sink.js";
 import { systemClock } from "../clock.js";
 import { sharedPool } from "../db/pool.js";
+import { statementTimeoutResponse } from "../db/timeout.js";
 import { PostgresIngestRunStore } from "../refresh/store.js";
 import { logRequest, requestContext } from "./context.js";
 import { flushMetrics, recordSample } from "./histogram.js";
@@ -49,6 +50,37 @@ export function hookRequests(): void {
     const header = req.headers["x-request-id"];
     const inbound = Array.isArray(header) ? header[0] : header;
     const requestId = acceptRequestId(inbound ?? null);
+    if (process.env.VERCEL !== "1") {
+      const address = req.socket?.remoteAddress?.trim();
+      if (address) {
+        req.headers["x-dugout-socket"] = address;
+      } else {
+        delete req.headers["x-dugout-socket"];
+      }
+    }
+    const originalWriteHead = res.writeHead;
+    const originalEnd = res.end;
+    res.writeHead = ((status: number, ...args: unknown[]) => {
+      if (requestContext.getStore()?.statementTimeout) {
+        return originalWriteHead.call(res, 503, {
+          "content-type": "application/json; charset=utf-8",
+          "x-request-id": requestId,
+        });
+      }
+      return originalWriteHead.apply(res, [status, ...args] as never);
+    }) as typeof res.writeHead;
+    res.end = ((chunk?: unknown, ...args: unknown[]) => {
+      if (requestContext.getStore()?.statementTimeout) {
+        const payload = statementTimeoutResponse(requestId);
+        if (!res.headersSent) {
+          res.statusCode = payload.status;
+          res.setHeader("content-type", "application/json; charset=utf-8");
+          res.setHeader("x-request-id", requestId);
+        }
+        return originalEnd.apply(res, [JSON.stringify(payload.body)] as never);
+      }
+      return originalEnd.apply(res, [chunk, ...args] as never);
+    }) as typeof res.end;
     res.on("finish", () => {
       const path = (req.url ?? "/").split("?")[0] || "/";
       if (path.startsWith("/_next") || path === "/favicon.ico") {

@@ -16,7 +16,7 @@ The public site computes a bullpen card from stored MLB stats. It has no account
 
 ## Trust boundaries
 
-- The browser is untrusted. Middleware rate-limits each visitor in process memory. The key is the platform client IP (`x-vercel-forwarded-for`, then `x-real-ip`). It is not written to the database or to logs.
+- The browser is untrusted. Middleware rate-limits each visitor in process memory. The counters are per process, not global: each Vercel isolate and each Node process has its own map. On Vercel the key is the first address in `x-vercel-forwarded-for`, then `x-forwarded-for`. Vercel overwrites both headers before the app runs. Outside Vercel the key is the socket address copied from the connection. `x-real-ip` is not the visitor key. The key is not written to the database or to logs.
 - `/ops` and `/admin/reports` require `ADMIN_TOKEN`. Everyone else gets 404.
 - `LIVE_POLL` is unset, so the server does not poll MLB unless the owner sets it later.
 

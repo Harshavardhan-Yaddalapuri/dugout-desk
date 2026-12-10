@@ -435,7 +435,7 @@ sequenceDiagram
 
 ## Board read
 
-`/board` calls `loadClubPitchers` with source `board`, which reads `listBoardAppearances` from the `board_appearances` materialized view. People and pitches for that page are `listPeople` and `listPitchesFor`. The page keeps the computed model until `latestIngest` changes. Middleware calls `visitorAllowed` before the page. The default cap is 10000 requests per visitor per minute.
+`/board` calls `loadClubPitchers` with source `board`, which reads `listBoardAppearances` from the `board_appearances` materialized view. People and pitches for that page are `listPeople` and `listPitchesFor`. The page keeps the computed model until `board_appearances.refreshed_at` changes. That stamp is read with the rows. Middleware calls `visitorAllowed` before the page. The default cap is 10000 requests per visitor per minute, per process. On Vercel the visitor key is `x-vercel-forwarded-for` then `x-forwarded-for` (Vercel overwrites both). Outside Vercel it is the socket address.
 
 ## Reports
 

@@ -23,6 +23,7 @@ export async function runNightly(input: {
   source: RefreshSource;
   runs: IngestRunStore;
   alerts: AlertSink;
+  beforeOk?: () => Promise<void>;
 }): Promise<{ date: string; runId: number; status: "ok" | "failed" }> {
   const now = input.clock.now();
   const date = yesterdayEt(now);
@@ -38,6 +39,9 @@ export async function runNightly(input: {
   try {
     const result = await input.source.run(date);
     rows = result.rows;
+    if (input.beforeOk) {
+      await input.beforeOk();
+    }
   } catch (error) {
     status = "failed";
     errorClass = error instanceof Error && error.name ? error.name : "Error";

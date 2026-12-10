@@ -93,7 +93,7 @@ if [[ "$board" != "200" || "$how" != "200" || "$matchup" != "200" || "$ops_close
   echo "rehearsal smoke board=$board how=$how matchup=$matchup ops=$ops_closed ops_token=$ops_open" >&2
   exit 1
 fi
-grep -q "2024-06-18" /tmp/dugout-rehearse-board
+node "$root/scripts/deploy/board-smoke.mjs" /tmp/dugout-rehearse-board
 grep -q "How this is computed" /tmp/dugout-rehearse-how
 grep -q "Down" /tmp/dugout-rehearse-matchup
 grep -q "Ops" /tmp/dugout-rehearse-ops-open

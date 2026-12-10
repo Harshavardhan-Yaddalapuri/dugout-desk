@@ -1,6 +1,7 @@
 import { and, asc, eq, gte, inArray, isNull, lt, lte, max, or } from "drizzle-orm";
 import type pg from "pg";
 import { LIST_ROW_CAP } from "../config.js";
+import { readBoardViewStamp } from "../db/board-view.js";
 import { createDatabase, mapDatabaseError, ping } from "../db/client.js";
 import {
   appearances,
@@ -33,6 +34,10 @@ export class PostgresRepository implements StatsRepository {
 
   async ping(): Promise<"ok" | "down"> {
     return ping(this.pool);
+  }
+
+  async boardViewStamp(): Promise<string | null> {
+    return readBoardViewStamp(this.pool);
   }
 
   async latestIngest(): Promise<IngestStamp | null> {
@@ -74,7 +79,7 @@ export class PostgresRepository implements StatsRepository {
 
   async listTeams(): Promise<Team[]> {
     return this.run(async () => {
-      const rows = await this.db.select().from(teams).orderBy(asc(teams.id));
+      const rows = await this.db.select().from(teams).orderBy(asc(teams.id)).limit(LIST_ROW_CAP);
       return rows.map((row) => ({
         id: row.id,
         abbreviation: row.abbreviation,
@@ -89,7 +94,11 @@ export class PostgresRepository implements StatsRepository {
       return [];
     }
     return this.run(async () => {
-      const rows = await this.db.select().from(people).where(inArray(people.id, ids));
+      const rows = await this.db
+        .select()
+        .from(people)
+        .where(inArray(people.id, ids))
+        .limit(LIST_ROW_CAP);
       return rows.map((row) => ({
         id: row.id,
         fullName: row.fullName,
@@ -248,10 +257,12 @@ export class PostgresRepository implements StatsRepository {
         official_date: string;
         start_time_utc: string | null;
         season: number;
+        refreshed_at: Date;
       }>(
         `SELECT id, game_pk, person_id, team_id, sequence, is_starter,
                 innings::text AS innings, batters_faced, pitches, runs, earned_runs,
-                official_date::text AS official_date, start_time_utc::text AS start_time_utc, season
+                official_date::text AS official_date, start_time_utc::text AS start_time_utc,
+                season, refreshed_at
          FROM board_appearances
          WHERE person_id = ANY($1::int[])
            AND ($2::date IS NULL OR official_date <= $2::date)
@@ -273,6 +284,7 @@ export class PostgresRepository implements StatsRepository {
         officialDate: row.official_date,
         startTimeUtc: row.start_time_utc,
         season: row.season,
+        boardRefreshedAt: row.refreshed_at.toISOString(),
       }));
     });
   }
@@ -328,7 +340,8 @@ export class PostgresRepository implements StatsRepository {
         })
         .from(plateAppearances)
         .innerJoin(games, eq(games.gamePk, plateAppearances.gamePk))
-        .where(filters.length === 0 ? undefined : and(...filters));
+        .where(filters.length === 0 ? undefined : and(...filters))
+        .limit(LIST_ROW_CAP);
       return rows.map((row) => ({
         batterId: row.batterId,
         pitcherId: row.pitcherId,
@@ -369,7 +382,8 @@ export class PostgresRepository implements StatsRepository {
         })
         .from(plateAppearances)
         .innerJoin(games, eq(games.gamePk, plateAppearances.gamePk))
-        .where(and(...filters));
+        .where(and(...filters))
+        .limit(LIST_ROW_CAP);
       return listSplitLines(
         rows.map((row) => ({
           batterId: row.batterId,
@@ -390,35 +404,40 @@ export class PostgresRepository implements StatsRepository {
     if (!isCalendarDate(onDate)) {
       return [];
     }
-    const result = await this.pool.query<{
-      id: string;
-      person_id: number;
-      kind: ConstraintKind;
-      value: number | null;
-      window_days: number | null;
-      starts_on: string;
-      ends_on: string | null;
-      reason: string;
-      source: string;
-    }>(
-      `SELECT id, person_id, kind, value, window_days,
-              starts_on::text, ends_on::text, reason, source
-       FROM pitcher_constraints
-       WHERE starts_on <= $1::date AND (ends_on IS NULL OR ends_on >= $1::date)
-       ORDER BY person_id, starts_on, id`,
-      [onDate],
-    );
-    return result.rows.map((row) => ({
-      id: row.id,
-      personId: row.person_id,
-      kind: row.kind,
-      value: row.value,
-      windowDays: row.window_days,
-      startsOn: row.starts_on,
-      endsOn: row.ends_on,
-      reason: row.reason,
-      source: row.source,
-    }));
+    try {
+      const result = await this.pool.query<{
+        id: string;
+        person_id: number;
+        kind: ConstraintKind;
+        value: number | null;
+        window_days: number | null;
+        starts_on: string;
+        ends_on: string | null;
+        reason: string;
+        source: string;
+      }>(
+        `SELECT id, person_id, kind, value, window_days,
+                starts_on::text, ends_on::text, reason, source
+         FROM pitcher_constraints
+         WHERE starts_on <= $1::date AND (ends_on IS NULL OR ends_on >= $1::date)
+         ORDER BY person_id, starts_on, id
+         LIMIT ${LIST_ROW_CAP}`,
+        [onDate],
+      );
+      return result.rows.map((row) => ({
+        id: row.id,
+        personId: row.person_id,
+        kind: row.kind,
+        value: row.value,
+        windowDays: row.window_days,
+        startsOn: row.starts_on,
+        endsOn: row.ends_on,
+        reason: row.reason,
+        source: row.source,
+      }));
+    } catch (error) {
+      mapDatabaseError(error);
+    }
   }
 
   async listPitches(appearanceId: number): Promise<Pitch[]> {

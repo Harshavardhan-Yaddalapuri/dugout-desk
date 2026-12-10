@@ -5,6 +5,7 @@
   "type": "module",
   "license": "MIT",
   "exports": {
+    "./board-cache": "./src/desk/board-cache.ts",
     "./config": "./src/config.ts",
     "./repository": "./src/repository/create.ts",
     "./rules": "./src/rules/index.ts",

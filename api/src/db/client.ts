@@ -4,6 +4,7 @@ import { STATEMENT_TIMEOUT_MS } from "../config.js";
 import { ErrorCode, graphqlError } from "../graphql/guards.js";
 import { prefixSql } from "../observe/context.js";
 import * as schema from "./schema.js";
+import { isStatementTimeout, noteStatementTimeout } from "./timeout.js";
 
 export type Database = NodePgDatabase<typeof schema>;
 
@@ -43,16 +44,13 @@ export function createDatabase(pool: pg.Pool): Database {
 
 export function mapDatabaseError(error: unknown): never {
   if (isStatementTimeout(error)) {
+    noteStatementTimeout();
     throw graphqlError(
       ErrorCode.StatementTimeout,
       "the database canceled the query (statement timeout)",
     );
   }
   throw error;
-}
-
-function isStatementTimeout(error: unknown): boolean {
-  return typeof error === "object" && error !== null && "code" in error && error.code === "57014";
 }
 
 export async function ping(pool: pg.Pool): Promise<"ok" | "down"> {

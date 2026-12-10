@@ -1,4 +1,4 @@
-import { type AlertRow, PostgresAlertSink } from "./alerts/sink.js";
+import { type AbandonedDelivery, type AlertRow, PostgresAlertSink } from "./alerts/sink.js";
 import { sharedPool } from "./db/pool.js";
 import { REFRESH_FAILED, runNightly } from "./refresh/nightly.js";
 import { type IngestRunRow, PostgresIngestRunStore } from "./refresh/store.js";
@@ -30,15 +30,18 @@ export async function opsRecords(
 ): Promise<{
   ingest: IngestRunRow[];
   alerts: AlertRow[];
+  abandoned: AbandonedDelivery[];
   latest: IngestRunRow | null;
   lastOk: IngestRunRow | null;
   oldestRunning: IngestRunRow | null;
 }> {
   const pool = sharedPool(databaseUrl);
   const runs = new PostgresIngestRunStore(pool);
+  const alerts = new PostgresAlertSink(pool);
   return {
     ingest: await runs.since(since),
-    alerts: await new PostgresAlertSink(pool).list(),
+    alerts: await alerts.list(),
+    abandoned: await alerts.listAbandoned(),
     latest: await runs.latest(),
     lastOk: await runs.lastOk(),
     oldestRunning: await runs.oldestRunning(),

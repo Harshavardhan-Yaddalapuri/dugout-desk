@@ -51,6 +51,35 @@ export type MatchupGrid = {
   rows: GridRow[];
 };
 
+export function estimateVsHand(
+  plates: readonly DatedSplitInput[],
+  pitcherId: number,
+  batterHand: "L" | "R",
+  beforeDate: string,
+): { estimate: number; pa: number; confidence: PaConfidence } | null {
+  const samples = new Map<number, CountPair>();
+  for (const row of plates) {
+    if (!row.countsInObp || row.officialDate >= beforeDate || row.batSide !== batterHand) {
+      continue;
+    }
+    const group = samples.get(row.pitcherId) ?? { pa: 0, onBase: 0 };
+    group.pa += 1;
+    if (row.onBase) {
+      group.onBase += 1;
+    }
+    samples.set(row.pitcherId, group);
+  }
+  const mine = samples.get(pitcherId);
+  if (!mine || mine.pa === 0) {
+    return null;
+  }
+  const rows = [...samples.values()];
+  const shrunk = shrink(mine, leagueMean(rows), fitPriorWeight(rows));
+  return { estimate: shrunk.estimate, pa: mine.pa, confidence: paConfidence(mine.pa) };
+}
+
+type CountPair = { pa: number; onBase: number };
+
 export function paConfidence(pa: number): PaConfidence {
   if (pa < PA_LOW_BELOW) {
     return "low";

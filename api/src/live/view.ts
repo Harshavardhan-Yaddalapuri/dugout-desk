@@ -1,7 +1,7 @@
 import { defaultRules } from "../rules/defaults.js";
 import { readLiveFeed } from "./poll.js";
 import { cannotReturnTomorrow, type LiveArm, rankLive } from "./rank.js";
-import { type GameState, gameStateAt, type RecordedFeed, WARMUP_STATUS } from "./state.js";
+import { feedState, type GameState, WARMUP_STATUS } from "./state.js";
 
 export type LiveBullpenArm = LiveArm & { outings: number[] };
 
@@ -57,19 +57,58 @@ export async function loadPolledState(
 }
 
 export function stateFromBody(body: unknown): GameState | null {
+  return feedState(decodeBody(body));
+}
+
+export function recordedBullpen(body: unknown): {
+  arms: LiveBullpenArm[];
+  burned: number[];
+  date: string | null;
+} | null {
+  const json = decodeBody(body);
+  if (!json || typeof json !== "object" || !("bullpen" in json)) {
+    return null;
+  }
+  const record = json as { bullpen?: unknown; burned?: unknown; date?: unknown };
+  if (!Array.isArray(record.bullpen)) {
+    return null;
+  }
+  return {
+    arms: record.bullpen as LiveBullpenArm[],
+    burned: numberList(record.burned),
+    date: typeof record.date === "string" ? record.date : null,
+  };
+}
+
+export function burnedPitcherIds(body: unknown): number[] {
   const json = decodeBody(body);
   if (!json || typeof json !== "object") {
-    return null;
+    return [];
   }
-  const feed = json as RecordedFeed;
-  if (!Array.isArray(feed.plays) || feed.plays.length === 0) {
-    return null;
+  const record = json as { burned?: unknown; liveData?: unknown };
+  const listed = numberList(record.burned);
+  if (listed.length > 0) {
+    return listed;
   }
-  try {
-    return gameStateAt(feed, feed.plays.length - 1);
-  } catch {
-    return null;
+  const live = record.liveData;
+  if (!live || typeof live !== "object" || !("boxscore" in live)) {
+    return [];
   }
+  const box = (live as { boxscore?: unknown }).boxscore;
+  if (!box || typeof box !== "object" || !("teams" in box)) {
+    return [];
+  }
+  const teams = (box as { teams?: unknown }).teams;
+  if (!teams || typeof teams !== "object") {
+    return [];
+  }
+  const ids: number[] = [];
+  for (const side of Object.values(teams)) {
+    if (side && typeof side === "object" && "pitchers" in side) {
+      ids.push(...numberList((side as { pitchers?: unknown }).pitchers));
+    }
+  }
+  return ids;
 }
 
 export function liveDocument(input: {
@@ -90,15 +129,25 @@ export function liveDocument(input: {
 function renderPanels(panels: LivePanels): string {
   const ranked = panels.ranked
     .map((arm) => {
-      const estimate = arm.estimate === null ? "no data" : arm.estimate.toFixed(3);
+      const estimate =
+        arm.estimate === null
+          ? "no data"
+          : `estimate ${arm.estimate.toFixed(3)} PA ${arm.pa} ${arm.confidence}`;
       const tomorrow = arm.tomorrow ? " Down tomorrow if used now" : "";
-      return `<li data-person="${arm.personId}">${escapeHtml(arm.name)} estimate ${estimate} PA ${arm.pa} ${arm.confidence}${tomorrow}</li>`;
+      return `<li data-person="${arm.personId}">${escapeHtml(arm.name)} ${estimate}${tomorrow}</li>`;
     })
     .join("");
   const burned = panels.burned
     .map((arm) => `<li data-person="${arm.personId}">${escapeHtml(arm.name)}</li>`)
     .join("");
   return `<h2>Ranked</h2><ol data-ranked>${ranked}</ol><h2>Burned</h2><ul data-burned>${burned}</ul>`;
+}
+
+function numberList(value: unknown): number[] {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+  return value.filter((item): item is number => typeof item === "number");
 }
 
 function decodeBody(body: unknown): unknown {

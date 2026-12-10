@@ -2,16 +2,21 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { CLUB_TEAM_ID, USER_AGENT } from "@dugout-desk/api/config";
 import {
+  burnedPitcherIds,
+  type GameState,
   gameStateAt,
   type LiveBullpenArm,
   liveDocument,
   livePanels,
   livePollEnabled,
   loadPolledState,
+  recordedBullpen,
   replayStep,
 } from "@dugout-desk/api/live";
+import { estimateVsHand } from "@dugout-desk/api/matchup";
 import { createFetchTransport, DiskCache, MlbClient } from "@dugout-desk/api/mlb";
 import { defaultCacheDir } from "@dugout-desk/api/paths";
+import { createRepository } from "@dugout-desk/api/repository";
 import { boardRows, defaultRules, resolveAsOf } from "@dugout-desk/api/rules";
 import { loadBoardPitchers, loadConstraints, loadHeaderGames } from "../../lib/desk";
 
@@ -81,10 +86,10 @@ async function polledResponse(gamePk: number): Promise<Response> {
   if (loaded.failed || !loaded.state) {
     return html(await notLiveDocument(loaded.failed ? "live feed failed" : "not live"), 200);
   }
-  const feed = decodeFeed(loaded.body);
-  const panels = feed?.bullpen
-    ? livePanels(feed.bullpen, feed.burned ?? [], feed.date ?? DESK_DATE)
-    : (await deskPanels()).panels;
+  const recorded = recordedBullpen(loaded.body);
+  const panels = recorded
+    ? livePanels(recorded.arms, recorded.burned, recorded.date ?? DESK_DATE)
+    : await deskRanked(loaded.state, burnedPitcherIds(loaded.body));
   return html(
     liveDocument({
       heading: `Live ${gamePk}`,
@@ -97,8 +102,10 @@ async function polledResponse(gamePk: number): Promise<Response> {
   );
 }
 
-function liveClient(): { get(url: string): Promise<unknown> } {
-  return new MlbClient({
+let sharedClient: MlbClient | null = null;
+
+function liveClient(): MlbClient {
+  sharedClient ??= new MlbClient({
     transport: createFetchTransport(),
     cache: new DiskCache(defaultCacheDir()),
     clock: {
@@ -107,55 +114,62 @@ function liveClient(): { get(url: string): Promise<unknown> } {
     },
     userAgent: USER_AGENT,
   });
+  return sharedClient;
 }
 
-async function deskPanels(): Promise<{ panels: ReturnType<typeof livePanels>; board: string }> {
+async function deskRanked(
+  state: GameState,
+  burned: readonly number[],
+): Promise<ReturnType<typeof livePanels>> {
+  const { rows, pitchers } = await deskRows();
+  const plates = await createRepository().listPlateAppearances(DESK_DATE);
+  const arms: LiveBullpenArm[] = rows.map((row) => {
+    const pitcher = pitchers.find((item) => item.personId === row.personId);
+    const split =
+      state.batterHand === null
+        ? null
+        : estimateVsHand(plates, row.personId, state.batterHand, DESK_DATE);
+    return {
+      personId: row.personId,
+      name: row.name,
+      state: row.state,
+      estimate: split?.estimate ?? null,
+      pa: split?.pa ?? 0,
+      confidence: split?.confidence ?? "low",
+      outings: (pitcher?.appearances ?? []).flatMap((item) =>
+        item.pitches === null ? [] : [item.pitches],
+      ),
+    };
+  });
+  return livePanels(arms, burned, DESK_DATE);
+}
+
+async function deskBoard(): Promise<string> {
+  const { rows } = await deskRows();
+  return `<ul>${rows.map((row) => `<li>${row.name} ${row.state}</li>`).join("")}</ul>`;
+}
+
+async function deskRows() {
   const [loaded, games, constraints] = await Promise.all([
     loadBoardPitchers(DESK_DATE),
     loadHeaderGames(DESK_DATE),
     loadConstraints(DESK_DATE),
   ]);
   const asOf = resolveAsOf(DESK_DATE, CLUB_TEAM_ID, games);
-  const rows = boardRows(loaded.pitchers, asOf, defaultRules, { constraints });
-  const arms: LiveBullpenArm[] = rows.map((row) => ({
-    personId: row.personId,
-    name: row.name,
-    state: row.state,
-    estimate: null,
-    pa: 0,
-    confidence: "low",
-    outings: [],
-  }));
-  const board = `<ul>${rows.map((row) => `<li>${row.name} ${row.state}</li>`).join("")}</ul>`;
-  return { panels: livePanels(arms, [], DESK_DATE), board };
+  return {
+    pitchers: loaded.pitchers,
+    rows: boardRows(loaded.pitchers, asOf, defaultRules, { constraints }),
+  };
 }
 
 async function notLiveDocument(banner: string): Promise<string> {
-  const desk = await deskPanels();
   return liveDocument({
     heading: "Not live",
     banner,
     state: null,
-    panels: desk.panels,
-    board: desk.board,
+    panels: null,
+    board: await deskBoard(),
   });
-}
-
-function decodeFeed(body: unknown): ReplayFile | null {
-  if (body && typeof body === "object" && "body" in body) {
-    const inner = (body as { body: unknown }).body;
-    if (inner instanceof Uint8Array) {
-      try {
-        return JSON.parse(new TextDecoder().decode(inner)) as ReplayFile;
-      } catch {
-        return null;
-      }
-    }
-  }
-  if (body && typeof body === "object" && "plays" in body) {
-    return body as ReplayFile;
-  }
-  return null;
 }
 
 function replayFile(gamePk: number): string {

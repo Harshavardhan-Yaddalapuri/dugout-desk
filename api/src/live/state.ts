@@ -9,6 +9,7 @@ export type GameState = {
   runners: { first: number | null; second: number | null; third: number | null };
   batter: { id: number; name: string };
   onDeck: { id: number; name: string };
+  batterHand: "L" | "R" | null;
 };
 
 export type RecordedFeed = {
@@ -53,7 +54,118 @@ export function gameStateAt(feed: RecordedFeed, step: number): GameState {
     runners: play.runners,
     batter: { id: play.matchup.batter.id, name: play.matchup.batter.fullName },
     onDeck: { id: play.matchup.onDeck.id, name: play.matchup.onDeck.fullName },
+    batterHand: null,
   };
 }
 
+export function feedState(body: unknown): GameState | null {
+  if (isRecord(body) && Array.isArray(body.plays) && body.plays.length > 0) {
+    try {
+      return gameStateAt(body as RecordedFeed, body.plays.length - 1);
+    } catch {
+      return null;
+    }
+  }
+  if (!isRecord(body) || !isRecord(body.liveData)) {
+    return null;
+  }
+  const live = body.liveData;
+  if (!isRecord(live.linescore)) {
+    return null;
+  }
+  return linescoreState(live.linescore, live.plays);
+}
+
 export const WARMUP_STATUS = "warm-up status: not in the public feed";
+
+function linescoreState(linescore: Record<string, unknown>, plays: unknown): GameState | null {
+  const half = halfOf(linescore.inningHalf);
+  const inning = linescore.currentInning;
+  const teams = isRecord(linescore.teams) ? linescore.teams : null;
+  const away = teams && isRecord(teams.away) ? teams.away.runs : null;
+  const home = teams && isRecord(teams.home) ? teams.home.runs : null;
+  const offense = isRecord(linescore.offense) ? linescore.offense : null;
+  const batter = personOf(offense?.batter);
+  const onDeck = personOf(offense?.onDeck);
+  if (
+    half === null ||
+    typeof inning !== "number" ||
+    typeof linescore.outs !== "number" ||
+    typeof away !== "number" ||
+    typeof home !== "number" ||
+    !batter ||
+    !onDeck
+  ) {
+    return null;
+  }
+  return {
+    inning,
+    half,
+    outs: linescore.outs,
+    awayScore: away,
+    homeScore: home,
+    runners: {
+      first: runnerId(offense?.first),
+      second: runnerId(offense?.second),
+      third: runnerId(offense?.third),
+    },
+    batter,
+    onDeck,
+    batterHand: handOf(linescore, plays),
+  };
+}
+
+function handOf(linescore: Record<string, unknown>, plays: unknown): "L" | "R" | null {
+  const fromPlay = currentBatSide(plays);
+  if (fromPlay) {
+    return fromPlay;
+  }
+  const offense = isRecord(linescore.offense) ? linescore.offense : null;
+  const batter = offense && isRecord(offense.batter) ? offense.batter : null;
+  const side = batter && isRecord(batter.batSide) ? batter.batSide.code : null;
+  return side === "L" || side === "R" ? side : null;
+}
+
+function currentBatSide(plays: unknown): "L" | "R" | null {
+  if (!isRecord(plays) || !isRecord(plays.currentPlay)) {
+    return null;
+  }
+  const matchup = plays.currentPlay.matchup;
+  if (!isRecord(matchup) || !isRecord(matchup.batSide)) {
+    return null;
+  }
+  const code = matchup.batSide.code;
+  return code === "L" || code === "R" ? code : null;
+}
+
+function halfOf(value: unknown): GameHalf | null {
+  if (typeof value !== "string") {
+    return null;
+  }
+  const text = value.toLowerCase();
+  if (text.startsWith("top")) {
+    return "top";
+  }
+  if (text.startsWith("bot")) {
+    return "bottom";
+  }
+  return null;
+}
+
+function personOf(value: unknown): { id: number; name: string } | null {
+  if (!isRecord(value) || typeof value.id !== "number" || typeof value.fullName !== "string") {
+    return null;
+  }
+  return { id: value.id, name: value.fullName };
+}
+
+function runnerId(value: unknown): number | null {
+  if (!isRecord(value) || typeof value.id !== "number") {
+    return null;
+  }
+  return value.id;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}

@@ -2,7 +2,7 @@
 
 ## 2026-12-10 p5.1
 
-- `/live` with `LIVE_POLL=1` fetches through the rate-limited client and the page refreshes every 20 seconds. A failed fetch shows the not-live board.
+- `/live` with `LIVE_POLL=1` fetches through one shared rate-limited client and reads `liveData.linescore`. The page refreshes every 20 seconds. A failed fetch shows the not-live board.
 - Replay and live pages list ranked arms, burned arms, and who is Down tomorrow. The median outing is rounded up.
 - A date that is not a real calendar day is 400. `pnpm constraints:load fixtures/constraints.json` works from the repo root, and `seed:fixtures` loads that file.
 - A replay step past the end is 400. Minors arms are not labeled Triple-A unless the stint says so. The soak log counts the requests it sends.
